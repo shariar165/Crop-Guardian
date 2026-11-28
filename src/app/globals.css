@@ -72,6 +72,28 @@
   outline-offset: -7px;
 }
 
+/* The loading screen's dots (src/app/loading.tsx): each hops in turn, delays set inline. */
+@keyframes loading-hop {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-6px);
+    opacity: 1;
+  }
+}
+
+@utility loading-dot {
+  animation: loading-hop 1.2s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 @utility stitch-lg {
   background: var(--color-paper);
   border: 1.5px solid var(--color-line);

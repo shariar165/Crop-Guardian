@@ -47,10 +47,10 @@ export function FieldStrip() {
   )
 }
 
-export function LogoMark() {
+export function LogoMark({ className = 'size-[34px]' }: { className?: string }) {
   return (
     // Same artwork as src/app/icon.svg (the favicon): a seedling under the sun, on a furrow.
-    <svg aria-hidden="true" viewBox="0 0 32 32" className="size-[34px]">
+    <svg aria-hidden="true" viewBox="0 0 32 32" className={className}>
       <rect width="32" height="32" rx="9" fill="#2F6B3A" />
       <circle cx="22.5" cy="9.5" r="4.5" fill="#E8B931" />
       <path d="M6.5 26.5c3-1.6 6.2-2.4 9.5-2.4s6.5.8 9.5 2.4" stroke="#E8B931" strokeWidth="2" fill="none" strokeLinecap="round" />
