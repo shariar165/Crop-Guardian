@@ -209,12 +209,17 @@ So use FP16 weights now. **Don't quantize activations**: EfficientNet-B0 loses i
     "include_white_background": false,
     "drive_folder": "crop-guardian/paddy-data",
     "other_extra_dirs": [],
-    "datasets": [{ "folder": "RiceLeafBD", "name": "RiceLeafBD", "url": "https://data.mendeley.com/datasets/kx9rx8p2mz/1", "licence": "CC BY 4.0", "place": "Sylhet, Dhaka" }]
+    "datasets": [
+      { "folder": "RiceLeafBD", "name": "RiceLeafBD", "url": "https://data.mendeley.com/datasets/kx9rx8p2mz/1", "licence": "CC BY 4.0", "place": "Sylhet, Dhaka" },
+      { "folder": "PaddyDoctor", "name": "Paddy Doctor", "url": "https://www.kaggle.com/competitions/paddy-disease-classification", "place": "Tirunelveli, Tamil Nadu, India", "only_dirs": ["train_images"] },
+      { "folder": "Weeds", "name": "Rice field weeds", "url": "https://data.mendeley.com/datasets/mt72bmxz73/4", "place": "Narsingdi, Munshiganj", "other_only": true, "max_photos": 1000 }
+    ]
   }
   ```
 
 - **Data gate.** After the data cell, print the count of photos for each class and dataset. Stop if a named class has photos from fewer than 2 datasets and isn't in `single_source_ok`. You decide the final classes from this table, before any training.
 - **Augmented copies.** Drop paths that match `exclude_path_patterns`. Group near-duplicates by the smallest pHash distance over the 8 rotations and flips, not plain pHash. A rotated copy has a different plain pHash, so it could otherwise sit in both train and test. Print the number of groups per dataset.
+- **Per-dataset limits.** `only_dirs` reads only those folders of a dataset (Paddy Doctor's `test_images/` has no labels). A dataset with `other_only: true` feeds only "other", and `max_photos` samples it down with a fixed seed, so a 7.8 GB set doesn't swamp the classes or the Colab disk.
 - **Other crops count as "other".** Add a sample of the other crops' photos to "other", so a brinjal leaf on the paddy model comes out «চিনি না». LODO still holds out whole datasets.
 - **Export**
   - Write `public/model/<crop>/crop_guardian_<crop>_v<N>_fp16w.onnx` with `fp16_weights()` from PR 2, copied verbatim, and its config.
@@ -231,15 +236,15 @@ So use FP16 weights now. **Don't quantize activations**: EfficientNet-B0 loses i
 
 ## PR 5 — Paddy v2 with pests
 
-**Data** (download into `MyDrive/crop-guardian/paddy-data/`; only the originals):
+**Data** (download into `MyDrive/crop-guardian/paddy-data/`; only the originals). The notebook names each dataset after its zip, so the spec's `folder` is the zip's name without `.zip`. In Drive now: `RiceLeafBD.zip`, `RiceLeafDisease-BD5.zip`, `Dhan-Shomadhan.zip`, `BacterialFungal.zip` (Bacterial and Fungal, v2), `StemBorer.zip`, `Weeds.zip`; `PaddyDoctor.zip` is still to come.
 
 | Dataset | Place | Adds | Note |
 |---|---|---|---|
 | RiceLeafBD, RiceLeafDisease-BD5, Dhan-Shomadhan | Sylhet, Dhaka, Savar | the 6 classes today | as now |
 | [Rice Leaf Bacterial and Fungal Disease Dataset](https://data.mendeley.com/datasets/hx6f852hw4/2) (v2) | Sirajganj, Pabna, Jul–Oct 2023 | hispa, narrow brown spot, leaf scald, and 5 classes paddy already has | 1,701 originals plus 5,188 augmented: keep the originals. RiceyLeafDisease (`t46kkgh2yw`) has the same authors, places and 1,701 originals. Use one of the two, never both, or LODO leaks. |
 | [Rice stem borer symptoms](https://data.mendeley.com/datasets/hnfjs42d5g/1) | Bangladesh | healthy, dead heart, white head | the 2,096 originals only |
-| [Paddy Doctor](https://ieee-dataport.org/node/10108) (CC BY) | Tirunelveli, Tamil Nadu, India | hispa, leaf roller, stem borers, plus blast, brown spot, BLB and tungro | the second source for the pests. Another country makes a hard LODO fold. Use the 480×640 "medium" zip, and look at a few stem-borer photos before mapping them. |
-| [Rice field weeds](https://data.mendeley.com/datasets/mt72bmxz73/4) | Narsingdi, Munshiganj | — | add to "other": a photo of a weed should come out «চিনি না» |
+| [Paddy Doctor](https://www.kaggle.com/competitions/paddy-disease-classification) (Kaggle competition `paddy-disease-classification`) | Tirunelveli, Tamil Nadu, India | hispa, dead heart (stem borer), bacterial leaf streak, plus blast, brown spot, BLB and tungro | the second source for the pests. Another country makes a hard LODO fold. Use `train_images/` only (`test_images/` has no labels). Map `dead_heart` → `stem_borer` and `hispa` → `hispa`; `bacterial_leaf_streak` is the unseen test. Licence and credit as the competition's data page states. |
+| [Rice field weeds](https://data.mendeley.com/datasets/mt72bmxz73/4) | Narsingdi, Munshiganj | — | feeds "other" only, so a photo of a weed comes out «চিনি না». `Weeds.zip` is 7.8 GB: sample at most about 1,000 photos (`max_photos`). |
 
 **Classes** (decide from the notebook's table):
 
@@ -249,7 +254,7 @@ So use FP16 weights now. **Don't quantize activations**: EfficientNet-B0 loses i
 - `narrow_brown_spot`, which is no longer the unseen test
 - `leaf_folder` (পাতা মোড়ানো পোকা), only if a second source has it
 
-The unseen test becomes a disease none of the sources trains, for example Paddy Doctor's bacterial leaf streak. Leaf scald stays in "other".
+The unseen test becomes a disease none of the sources trains: Paddy Doctor's `bacterial_leaf_streak`. Leaf scald stays in "other".
 
 **App**
 
@@ -261,7 +266,7 @@ The unseen test becomes a disease none of the sources trains, for example Paddy 
 
 **You**
 
-1. Download the datasets. Paddy Doctor needs a free IEEE DataPort account.
+1. Download the datasets. Paddy Doctor needs a free Kaggle account that has accepted the competition's rules; save it as `PaddyDoctor.zip`.
 2. Run the notebook in Colab (T4, about 1–2 hours with LODO).
 3. Unzip `paddy_export.zip` at the repo root.
 4. Read the new advice.
@@ -399,7 +404,7 @@ The unseen test becomes a disease none of the sources trains, for example Paddy 
 
 ## Later (Could)
 
-- **Insect photo mode («পোকা চিনুন»)**: a photo of the insect itself. Sources: the [Paddy Field Pest dataset](https://data.mendeley.com/datasets/y5hwbhrn5m/3) (brown planthopper, green leafhopper, leaf folder, rice bug, stem borer, whorl maggot; augmented copies mixed in) and Paddy Doctor's pest photos as the second source. Insect photos skip the green check.
+- **Insect photo mode («পোকা চিনুন»)**: a photo of the insect itself. Sources: the [Paddy Field Pest dataset](https://data.mendeley.com/datasets/y5hwbhrn5m/3) (brown planthopper, green leafhopper, leaf folder, rice bug, stem borer, whorl maggot; augmented copies mixed in) and, as the second source, the full Paddy Doctor release on IEEE DataPort, which has stem borer and leaf roller classes the Kaggle copy lacks. Insect photos skip the green check.
 - **Potato v3** with the new notebook: the Indonesian set, [BARI Chattogram](https://data.mendeley.com/datasets/d5b3fzpw3g/1) (soft rot, late blight, leaf roll, PVX, PVY), [Peru](https://data.mendeley.com/datasets/kh8xjh2zyh/1) and [Ethiopia](https://data.mendeley.com/datasets/v4w72bsts5/2) for late blight. Find out first how notebook 03/04 made `early_blight`.
 - **A bulk SMS provider** in place of the single SMS Gate phone.
 
@@ -449,11 +454,11 @@ Claude Code uses these defaults unless you change them.
 **Week 1**
 
 - [ ] Download the Mendeley zips into Google Drive:
-  - paddy: `hx6f852hw4`, `hnfjs42d5g`, `mt72bmxz73`
+  - [x] paddy: `hx6f852hw4` (`BacterialFungal.zip`), `hnfjs42d5g` (`StemBorer.zip`), `mt72bmxz73` (`Weeds.zip`)
   - brinjal: `ngc58fsxgd`, `6k94t3fydy`, `pvsv534ccg`, `nft66vt53x`
   - maize: `3myfctrgk3`, `vy629dngm8`, `sb4wwjs8bz`
   - mango: `hxsnvwty3r`, `rjr2jvhdfy`, `9v2jh3mnx9`
-- [ ] Download Paddy Doctor (IEEE DataPort account) and KaraAgro AI Maize (Harvard Dataverse).
+- [ ] Download Paddy Doctor (Kaggle competition `paddy-disease-classification`, as `PaddyDoctor.zip`) and KaraAgro AI Maize (Harvard Dataverse).
 - [ ] Collect the advice sources:
   - the BRRI–CIMMYT rice brochure (2024, Bengali) and the maize one from the same series
   - the DAE fall armyworm IPM fact sheet
