@@ -146,7 +146,7 @@ function PerennialForm({ season, field, back }: { season: SeasonId; field: Field
         </p>
       )}
       <button type="button" onClick={save} className={`${primaryClass} min-h-[64px] font-display text-[1.375rem] font-extrabold`}>
-        গাছ আছে, রাখুন
+        জমি যোগ করুন
       </button>
       {field && <DeleteField season={season} back={back} />}
     </>

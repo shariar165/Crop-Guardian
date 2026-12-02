@@ -81,12 +81,12 @@ PRs 2 and 3 don't depend on PR 1. In PRs 5–8, the content (advice, questions, 
     - `/api/risk` and `/api/risk/season`, which return 400 naming the crops that have a rule
   - Perennials: `SeasonSpec.perennial?: true` means there is no planting date and the crop is always in the field. `Field.planted` becomes `string | null`, and `validFields` allows null only for a perennial season. Give `seasonFor` (`src/lib/season.ts`) a pure core that takes a `SeasonSpec`, so perennials can be tested before mango exists.
 - Home (`src/app/page.tsx`, `FieldsGate.tsx`)
-  - A field whose crop has no rule gets a panel without risk colours or a 5-day strip. It shows the crop's name, «এই ফসলের আবহাওয়া-ঝুঁকি এখনো নেই», «নিয়মিত পাতা দেখুন। দাগ বা পোকা দেখলে ছবি তুলুন।» and the camera button for that crop. Area reports fill this panel in PR 9.
+  - A field whose crop has no rule gets a panel without risk colours or a 5-day strip. It shows the crop's name, «এই ফসলের আবহাওয়ার ঝুঁকির খবর এখনো নেই», «নিয়মিত পাতা দেখুন। দাগ বা পোকা দেখলে ছবি তুলুন।» and the camera button for that crop. Area reports fill this panel in PR 9.
   - `CropPanels.risk` becomes `Risk | null`. The riskiest-first choice and `HomeCameraButton` treat null as no risk, and the `{ potato: 'safe', paddy: 'safe' }` literal goes.
 - Ledger (`LedgerView`, `LedgerPill`, `useLedger`): only fields whose crop has a rule. Other fields get no pill.
 - `/planting` (`PlantingPicker.tsx`)
   - The crop choice comes from `CROP_IDS`, as a grid that wraps after 3. Paddy's বোরো / আমন choice stays.
-  - A perennial crop skips the date form and saves with one button («গাছ আছে, রাখুন»).
+  - A perennial crop skips the date form and saves with one button («জমি যোগ করুন»).
   - In `FieldList`, a perennial field shows no «রোপণ» date.
 - Assistant
   - `ASK_CROP` becomes «কোন ফসলের কথা বলছেন?», answered with the crop buttons `AskChat` already draws from `CROP_IDS`.

@@ -153,7 +153,7 @@ function cropPanels(crop: CropId, live: RiskAssessment, place: string, viewer: V
 // only the crop and a reminder to look at the leaves, with the camera for that crop if it has a model.
 function noRulePanels(crop: CropId, place: string): CropPanels {
   const spec = CROPS[crop]
-  const title = 'এই ফসলের আবহাওয়া-ঝুঁকি এখনো নেই'
+  const title = 'এই ফসলের আবহাওয়ার ঝুঁকির খবর এখনো নেই'
   const photo = canDiagnose(crop)
   const advice = photo ? 'নিয়মিত পাতা দেখুন। দাগ বা পোকা দেখলে ছবি তুলুন।' : 'নিয়মিত পাতা দেখুন।'
   return {
