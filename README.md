@@ -20,7 +20,7 @@ This is a deliberate focus: one crop and one disease done honestly, rather than 
 
 - **More crops and diseases.** Crops are a registry (`src/lib/crops.ts`), and paddy blast already runs on it as a draft rule (experimental). A crop and its weather rule are separate, so a crop with no validated rule (most of them) can still be added: Home shows it without a risk, and `/planting`, the camera and the assistant list it like the others. Tree crops (no planting date) are supported too. The plan for more crops, pests and districts is [docs/quantity-plan.md](docs/quantity-plan.md).
 - **More photo classes and crops.** Each crop's photo model, classes and thresholds come from its own exported config (`src/lib/diagnosis/crops.ts`). Paddy diagnosis runs end to end on a model trained by [`notebooks/paddy_training.ipynb`](notebooks/paddy_training.ipynb), labelled experimental; pests such as potato tuber moth or aphids would be new classes the same way.
-- **More places.** The area list already covers the 17 potato districts of Rangpur and Rajshahi divisions and Munshiganj, down to unions.
+- **Every place.** The area list covers all 64 districts, down to unions, so a farmer anywhere can pick their own union for the forecast.
 
 See [Limitations and next steps](#limitations-and-next-steps) for what is not yet validated.
 
@@ -161,19 +161,27 @@ Confident opens `/result`, uncertain `/result/uncertain`, unknown `/unknown`. Fr
 
 ### Areas
 
-The app covers the main potato belt: every district of the Rangpur division (Rangpur, Dinajpur, Thakurgaon, Panchagarh, Nilphamari, Lalmonirhat, Kurigram, Gaibandha) and the Rajshahi division (Rajshahi, Chapainawabganj, Naogaon, Natore, Bogura, Joypurhat, Sirajganj, Pabna), and Munshiganj: 131 upazilas and 1,247 unions and paurashavas (city corporation wards are left out). `src/lib/areas.ts` reads `src/lib/geo/areas.json` (division → district → upazila → union, Bengali names and centroids); each upazila's outlines are in `src/lib/geo/shapes/<upazilaId>.json`, loaded one at a time by `src/lib/shapes.ts` for the map. The index is server-only.
+The app covers all 64 districts in the 8 divisions: 495 upazilas and 4,815 unions and paurashavas. City corporation wards and the Sundarbans' forest ranges are left out: nobody farms there. `/planting` lists the potato divisions first (Rangpur, Rajshahi, then Dhaka), as before the other districts were added. `src/lib/areas.ts` reads `src/lib/geo/areas.json` (division → district → upazila → union, Bengali names and centroids); each upazila's outlines are in `src/lib/geo/shapes/<upazilaId>.json`, loaded one at a time by `src/lib/shapes.ts` for the map. The index is server-only.
 
-Ids carry their district, since two upazilas are called Shibganj (Bogura and Chapainawabganj): `bogura`, `bogura-shibganj`, `bogura-shibganj.kichak`. Before more districts were added, union ids were bare Shibganj names (`kichak`); `unionById` still accepts them, and `npm run db:migrate` rewrites the ones saved in cases.
+Ids carry their district, since two upazilas are called Shibganj (Bogura and Chapainawabganj): `bogura`, `bogura-shibganj`, `bogura-shibganj.kichak`. A new district's id is its OCHA name as a slug (`coxs-bazar`, `coxs-bazar-teknaf`). **Ids never change**: cookies, cases, alerts and phones store them. `src/lib/geo/ids-2026-11.json` freezes the 1,399 ids from before the 64 districts, and `areas.test.ts` checks each still exists with the same Bengali name. Before more districts were added, union ids were bare Shibganj names (`kichak`); `unionById` still accepts them, and `npm run db:migrate` rewrites the ones saved in cases.
 
 On `/planting`, «আমার অবস্থান থেকে বেছে নিন» asks the browser for the phone's location (10-second timeout, a coarse fix is enough), and the server action `findUnionNear` returns the union whose centroid is nearest (`nearestUnion` in `areas.ts`, haversine, within 20 km). The farmer sees its name and confirms «এটাই?» before it is saved through `chooseUnion`, as a tap on the list would. Centroids, not boundaries, so near a border it can pick the neighbour, which is why it asks. The coordinates are neither stored nor logged. A farmer who refuses permission, has no fix, or is outside the covered areas («আপনার এলাকা এখনো যুক্ত হয়নি — তালিকা থেকে বেছে নিন») picks from the list as before.
 
-Boundaries are geoBoundaries BGD ADM4 (unions), each placed in the OCHA COD-AB upazila its centroid lies in; both follow the BBS 2020 boundaries. The May 2026 Mokamtala upazila (carved out of Shibganj, Bogura) and the union changes gazetted in June–July 2026 are not in either dataset yet, so the map still shows the old Shibganj. Bengali names come from [bangladesh-geocode](https://github.com/nuhil/bangladesh-geocode) (MIT), matched on the English spelling within each upazila; 83 that didn't match are written by hand in the script's `BN` table, which should be checked by someone who knows the area. To rebuild, download the three sources (links at the top of the script) and run:
+Boundaries are geoBoundaries BGD ADM4 (unions), each placed in the OCHA COD-AB upazila (2026-01-26 release) its centroid lies in; both follow the BBS 2020 boundaries. Upazilas created since (Eidgaon, Lalmai, Guimara, Dasar, Madhyanagar, Shantiganj, Shayestaganj) are in OCHA's list. The May 2026 Mokamtala upazila (carved out of Shibganj, Bogura) and the union changes gazetted in June–July 2026 are not in either dataset yet, so the map still shows the old Shibganj.
+
+Bengali names come from [bangladesh-geocode](https://github.com/nuhil/bangladesh-geocode) (MIT) at commit `5622f68`; its master was regenerated in November 2026 with other spellings, and the names here were matched on the older one. A union is matched on its English spelling within its upazila, then by direction («আখাউড়া (দঃ)» for "Dakshin Akhaura"), then by the same spelling anywhere in its district, for upazilas the source still lists under the one they were split from. The rest are written by hand in the script's `BN` table, which should be checked by someone who knows the area:
+
+- 83 for the first 17 districts;
+- 137 for the other 47 that copy the source's Bengali name for a union it spells differently;
+- 108 marked "to check first", where no source name was found and the English is written in Bengali letters, or the pairing is a guess.
+
+`UPAZILA_ALIAS` and `UPAZILA_BN` do the same for upazilas (Indurkani was Zianagar). The build stops on an unmatched name, a source union claimed by two shapes, or a `BN` entry that names no union. To rebuild, download the three sources (links at the top of the script) and run:
 
 ```bash
 npx tsx scripts/build-areas.ts <geoBoundaries-BGD-ADM4_simplified.geojson> <bgd_admin3.geojson> <bangladesh-geocode dir>
 ```
 
-It stops and lists any name it can't match. To add a district, add its OCHA pcode to `DISTRICTS`.
+It stops and lists any name it can't match, with the source's unused names in that upazila.
 
 The farmer picks district, upazila and union on `/planting`. The union id is kept in the `cg-union` cookie so the server can forecast for it, and its name in `cg-place` so a case shared from the phone can name the place without the index (neither is httpOnly; they hold nothing private). Home rewrites `cg-place` if it is missing or stale.
 

@@ -1,5 +1,5 @@
-// Builds the areas the app covers: the potato districts of the Rangpur and Rajshahi divisions and
-// Munshiganj, down to their unions, with real boundaries for the map and centroids for the forecast.
+// Builds the areas the app covers: all 64 districts, down to their unions, with real boundaries for
+// the map and centroids for the forecast.
 //   - src/lib/geo/areas.json: division → district → upazila → union, names and centroids, no shapes.
 //   - src/lib/geo/shapes/<upazilaId>.json: each upazila's unions drawn for the map.
 //   - src/lib/geo/shapes/index.ts: a loader per upazila, so the server only reads the one it needs.
@@ -8,12 +8,13 @@
 //   - geoBoundaries BGD ADM4 (unions), simplified:
 //     https://github.com/wmgeolab/geoBoundaries/raw/9469f09/releaseData/gbOpen/BGD/ADM4/geoBoundaries-BGD-ADM4_simplified.geojson
 //   - OCHA COD-AB admin 3 (upazilas, with their district and division), bgd_admin3.geojson from
-//     https://data.humdata.org/dataset/cod-ab-bgd (bgd_admin_boundaries.geojson.zip)
-//   - Bengali names: districts.json, upazilas.json and unions.json from
-//     https://github.com/nuhil/bangladesh-geocode (MIT)
+//     https://data.humdata.org/dataset/cod-ab-bgd (bgd_admin_boundaries.geojson.zip, 2026-01-26)
+//   - Bengali names: districts.json, upazilas.json and unions.json from nuhil/bangladesh-geocode (MIT)
+//     at 5622f68, e.g. https://raw.githubusercontent.com/nuhil/bangladesh-geocode/5622f68/unions/unions.json.
+//     Its master was regenerated in Nov 2026 with other spellings; the names below were matched on 5622f68.
 // A union belongs to the upazila its centroid lies in. Bengali names are matched on the English
-// spelling within the same upazila; any name that doesn't match must be added to BN by hand
-// (checked against Banglapedia), and the build stops until it is.
+// spelling within the same upazila, then (second pass) by direction and within the district; any name
+// that doesn't match must be added to BN by hand, and the build stops until it is.
 //
 // Run: npx tsx scripts/build-areas.ts <adm4.geojson> <bgd_admin3.geojson> <bangladesh-geocode dir>
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -29,10 +30,17 @@ const DIVISIONS: { pcode: string; id: string; nameBn: string }[] = [
   { pcode: 'BD55', id: 'rangpur', nameBn: 'রংপুর বিভাগ' },
   { pcode: 'BD50', id: 'rajshahi', nameBn: 'রাজশাহী বিভাগ' },
   { pcode: 'BD30', id: 'dhaka', nameBn: 'ঢাকা বিভাগ' },
+  // Added after the potato divisions above, which stay first in the picker.
+  { pcode: 'BD45', id: 'mymensingh', nameBn: 'ময়মনসিংহ বিভাগ' },
+  { pcode: 'BD60', id: 'sylhet', nameBn: 'সিলেট বিভাগ' },
+  { pcode: 'BD20', id: 'chattogram', nameBn: 'চট্টগ্রাম বিভাগ' },
+  { pcode: 'BD40', id: 'khulna', nameBn: 'খুলনা বিভাগ' },
+  { pcode: 'BD10', id: 'barishal', nameBn: 'বরিশাল বিভাগ' },
 ]
 
-// OCHA district pcode → id. Every district of Rangpur and Rajshahi divisions, and Munshiganj.
-const DISTRICTS: Record<string, string> = {
+// OCHA district pcode → id for the first 17 districts, whose ids must not change (OCHA now spells
+// Chapainawabganj "Chapainababganj"). Every other district's id is its OCHA name as a slug.
+const KEPT_DISTRICTS: Record<string, string> = {
   BD5585: 'rangpur',
   BD5527: 'dinajpur',
   BD5594: 'thakurgaon',
@@ -52,9 +60,11 @@ const DISTRICTS: Record<string, string> = {
   BD3059: 'munshiganj',
 }
 
-// City corporations are wards, not unions, and grow no potato.
+// City corporations are wards, not unions, and have no farms to speak of.
 const SKIP_UPAZILA = /City Corporation/
 const CITY_WARD = /^Ward No/
+// The Sundarbans' forest ranges are in ADM4 as if they were unions; nobody farms there.
+const FOREST_RANGE = / Range$/
 
 // Upazila spellings too far apart to match on their own: OCHA name → bangladesh-geocode name.
 const UPAZILA_ALIAS: Record<string, string> = {
@@ -65,6 +75,25 @@ const UPAZILA_ALIAS: Record<string, string> = {
   'Dupchachia': 'Dupchanchia',
   'Ishwardi': 'Ishurdi',
   'Louhajang': 'Louhajanj',
+  'Matlab Dakkhin': 'Matlab South',
+  'Matlab Uttar': 'Matlab North',
+  'Adarsha Sadar': 'Comilla Sadar',
+  'Sadar Dakkhin': 'Sadarsouth',
+  'Lakkhichhari': 'Laxmichhari',
+  'Bhuanpur': 'Bhuapur',
+  'Dacope': 'Dakop',
+  'Paikgachha': 'Paikgasa',
+  'Ujirpur': 'Wazirpur',
+  'Kanthalia': 'Kathalia',
+  'Indurkani': 'Zianagar',
+}
+
+// Upazilas whose Bengali name the source lacks or has under an old name, by upazila id. With an
+// UPAZILA_ALIAS entry the source's unions are still used; without one, the second pass finds them.
+const UPAZILA_BN: Record<string, string> = {
+  'cumilla-adarsha-sadar': 'কুমিল্লা আদর্শ সদর',
+  'pirojpur-indurkani': 'ইন্দুরকানী', // was Zianagar (জিয়ানগর)
+  'habiganj-shayestaganj': 'শায়েস্তাগঞ্জ', // carved out of Habiganj Sadar
 }
 
 // Misspellings in bangladesh-geocode's Bengali names.
@@ -73,8 +102,14 @@ const BN_FIX: Record<string, string> = {
   'মুন্সিগঞ্জ': 'মুন্সীগঞ্জ',
   'মুন্সিগঞ্জ সদর': 'মুন্সীগঞ্জ সদর',
 }
-// The sources mix precomposed য়/ড় with য/ড + nukta; NFC makes one spelling of each name.
-const nfc = (s: string) => s.trim().normalize('NFC')
+// The sources mix precomposed য়/ড় with য/ড + nukta; NFC makes one spelling of each name. Some names
+// also carry invisible direction marks (U+200F in Araihazar's Brahmandi). ZWJ and ZWNJ stay, since
+// Bengali spelling uses them.
+const nfc = (s: string) =>
+  s
+    .replace(/[\u200B\u200E\u200F\u202A-\u202E\uFEFF]/g, '')
+    .trim()
+    .normalize('NFC')
 const fixBn = (s: string) => {
   const n = nfc(s)
   return Object.entries(BN_FIX).find(([bad]) => nfc(bad) === n)?.[1].normalize('NFC') ?? n
@@ -182,6 +217,259 @@ const BN: Record<string, [string | null, string]> = {
   'pabna-sujanagar/Sujanagar': [null, 'সুজানগর'],
   'munshiganj-sadar/Mirkadim Paurashava': [null, 'মিরকাদিম পৌরসভা'],
   'munshiganj-tongibari/Arial': [null, 'আড়িয়ল'],
+
+  // Added by hand in Dec 2026 for the other 47 districts, in two groups.
+  // Paired: the Bengali name is bangladesh-geocode's (5622f68, or its Nov 2026 data where noted) for a
+  // union it spells too differently to match, an unused name in the same upazila. Most were confirmed
+  // by the union's position in the Nov 2026 data, within about 1 km.
+  'bandarban-alikadam/Chokhyong': [null, 'চৈক্ষ্যং'],
+  'bandarban-naikkhongchhari/Dochhari': [null, 'দোছড়ি'],
+  'brahmanbaria-ashuganj/Ashugang': [null, 'আশুগঞ্জ সদর'],
+  'brahmanbaria-bijoynagar/Dakshin Singerbil': [null, 'সিংগারবিল'],
+  'brahmanbaria-bijoynagar/Uttar Ichhapur': [null, 'ইছাপুরা'],
+  'brahmanbaria-sadar/Dakshin Shuhilpur': [null, 'সুহিলপুর'],
+  'brahmanbaria-sadar/Purba Talsahar': [null, 'তালশহর'],
+  'brahmanbaria-sarail/Uttar Panisar': [null, 'পানিশ্বর'],
+  'chandpur-faridganj/Paschim Baluthupa': [null, 'বালিথুবা (পশ্চিম)'],
+  'chandpur-faridganj/Purba Baluthupa': [null, 'বালিথুবা (পূর্ব)'], // Nov 2026
+  'chandpur-matlab-dakkhin/Uttar Nayergaon': [null, 'নায়েরগাঁও (উত্তর)'],
+  'chattogram-banshkhali/Silkup': [null, 'শীলকুপ'],
+  'chattogram-fatikchhari/Jafarnagar': [null, 'জাফতনগর'],
+  'chattogram-hathazari/Chhibatali': [null, 'ছিপাতলী'],
+  'chattogram-mirsarai/Zorwarganj': [null, 'জোরারগঞ্জ'],
+  'chattogram-rangunia/Rangunia': [null, 'স্বনির্ভর রাঙ্গুনিয়া'],
+  'coxs-bazar-chakaria/Purba Barabheola': [null, 'পূর্ব বড় ভেওলা'], // Nov 2026 has পশ্চিম বড় ভেওলা
+  'coxs-bazar-sadar/Jhilwanja': [null, 'ঝিলংঝা'],
+  'coxs-bazar-sadar/Patali Machhuakhali': [null, 'পিএমখালী'],
+  'coxs-bazar-kutubdia/Baraghop': [null, 'বড়ঘোপ'],
+  'coxs-bazar-ramu/Kauarkhop': [null, 'কাউয়ারখোপ'],
+  'coxs-bazar-teknaf/St.Martin Dwip': [null, 'সেন্ট মার্টিন'],
+  'cumilla-barura/Dakshin Khosbas': [null, 'দক্ষিন খোশবাস'],
+  'cumilla-barura/Uttar Payalgachha': [null, 'পয়ালগাছা'],
+  'cumilla-chandina/Bara Karai (uttar Bara Karai)': [null, 'বরকরই'],
+  'cumilla-chandina/Barkait (purba Chandina Uni)': [null, 'বরকইট'],
+  'cumilla-chandina/Batakashi (purba Silpur)': [null, 'বাতাঘাসি'],
+  'cumilla-daudkandi/Paschim Panchgachhia': [null, 'পশ্চিম পাঁচগাছিয়া'],
+  'cumilla-daudkandi/Uttar Daudkandi': [null, 'দাউদকান্দি'],
+  'cumilla-laksam/Laksam': [null, 'লাকসাম পূর্ব'],
+  'cumilla-lalmai/Baghmara': [null, 'বাগমারা (দক্ষিন)'],
+  'cumilla-lalmai/Belghar': [null, 'বেলঘর (দক্ষিন)'],
+  'cumilla-lalmai/Bholain (Uttar)': [null, 'ভূলইন (উত্তর)'],
+  'cumilla-manoharganj/Lakshmanpur': [null, 'লক্ষনপুর'],
+  'cumilla-muradnagar/Andikot': [null, 'আন্দিকোট'],
+  'cumilla-muradnagar/Kanalla': [null, 'কামাল্লা'],
+  'cumilla-nangalkot/Daulkhar': [null, 'দৌলখাঁড়'],
+  'cumilla-sadar-dakkhin/Chouara': [null, 'চৌয়ারা'],
+  'feni-sadar/Sanua': [null, 'ছনুয়া'],
+  'khagrachhari-guimara/Hapchhari': [null, 'হাফছড়ি'],
+  'lakshmipur-sadar/Dakshin Hamchadi': [null, 'হামছাদী (দক্ষিন)'],
+  'lakshmipur-sadar/Uttar Hamchadi': [null, 'হামছাদী (উত্তর)'],
+  'lakshmipur-sadar/Uttar Joypur': [null, 'উত্তর জয়পুর'],
+  'noakhali-sadar/Ewazbalia': [null, 'এওজবালিয়া'],
+  'noakhali-sadar/Niazpur': [null, 'নিয়াজপুর'],
+  'rangamati-barkal/Aiba Chhara': [null, 'আইমাছড়া'],
+  'faridpur-bhanga/Kaolibera': [null, 'কাউলিবেড়া'],
+  'faridpur-madhukhali/Noapara': [null, 'নওপাড়া'],
+  'faridpur-saltha/Majhardia': [null, 'মাঝারদিয়া'],
+  'gazipur-kaliakair/Dhaljora': [null, 'ঢালজোড়া'],
+  'gazipur-kaliganj/Jamalpur': [null, 'জামালপুর'],
+  'gopalganj-muksudpur/Nanikshir': [null, 'ননীক্ষীর'],
+  'kishoreganj-austagram/Deoghar': [null, 'দেওঘর'],
+  'kishoreganj-itna/Chauganga': [null, 'চৌগাংগা'],
+  'kishoreganj-sadar/Chauddasata': [null, 'চৌদ্দশত'],
+  'manikganj-daulatpur/Dhamsar': [null, 'ধামশ্বর'],
+  'narayanganj-araihazar/Haizadi': [null, 'হাইজাদী'],
+  'narayanganj-bandar/Kalagachhia': [null, 'কলাগাছিয়া'],
+  'narayanganj-sonargaon/Kachpur': [null, 'কাচপুর'],
+  'narsingdi-sadar/Kanthalia': [null, 'কাঠালিয়া'],
+  'rajbari-baliakandi/Jangal': [null, 'জঙ্গল'],
+  'rajbari-kalukhali/Saorail': [null, 'সাওরাইল'],
+  'shariatpur-bhedarganj/Chhaygaon': [null, 'ছয়গাঁও'],
+  'shariatpur-bhedarganj/Digar Mahishkhali': [null, 'ডি.এম খালি'],
+  'shariatpur-naria/Noapara': [null, 'নওপাড়া'],
+  'shariatpur-zajira/Bara Krishnagar': [null, 'বি. কে. নগর'],
+  'shariatpur-zajira/Naodoba': [null, 'নাওডোবা'],
+  'shariatpur-zajira/Zanjira': [null, 'জাজিরা সদর'],
+  'tangail-mirzapur/Uarsi': [null, 'ওয়ার্শী'],
+  'tangail-nagarpur/Bekra': [null, 'বেকরা আটগ্রাম'],
+  'bagerhat-mongla/Chandpi': [null, 'চাঁদপাই'],
+  'bagerhat-rampal/Banshtali': [null, 'বাঁশতলী'],
+  'bagerhat-rampal/Bhojpatia': [null, 'ভোজপাতিয়া'],
+  'bagerhat-sharankhola/Dakshin Khali Union': [null, 'সাউথখালী'],
+  'jashore-abhaynagar/Subha Para': [null, 'শুভরাড়া'],
+  'jashore-sadar/Diara': [null, 'দেয়ারা মডেল'],
+  'jashore-jhikargachha/Ganganandapur': [null, 'গংগানন্দপুর'],
+  'jhenaidah-harinakundu/Palsi': [null, 'ফলসী'],
+  'jhenaidah-maheshpur/S.k.b.(sundarpur)': [null, 'এস, বি, কে'],
+  'khulna-dacope/Dacope': [null, 'দাকোপ'],
+  'khulna-dumuria/Sarappur': [null, 'শরাফপুর'],
+  'khulna-rupsa/Aijganti': [null, 'আইচগাতী'],
+  'khulna-rupsa/T. S. Bahirdia': [null, 'টিএসবি'],
+  'khulna-terokhada/Sagladah': [null, 'ছাগলাদহ'],
+  'kushtia-kumarkhali/Sadipur': [null, 'চরসাদীপুর'],
+  'magura-sadar/Chaulia': [null, 'চাউলিয়া'],
+  'meherpur-sadar/Amjhupi': [null, 'আমঝুপি'],
+  'meherpur-mujibnagar/Bagoan': [null, 'বাগোয়ান'],
+  'narail-kalia/Babra Hachla': [null, 'বাবরা-হাচলা'],
+  'narail-sadar/Bichhali': [null, 'বিছালী'],
+  'satkhira-kalaroa/Nangalthara': [null, 'লাঙ্গলঝাড়া'],
+  'barguna-sadar/Gaurichanna': [null, 'গৌরিচন্না'],
+  'barishal-babuganj/Dehergati': [null, 'দেহেরগতি'],
+  'barishal-sadar-kotwali/Char Kowa': [null, 'চরকাউয়া'],
+  'barishal-muladi/Gachhua': [null, 'গাছুয়া'],
+  'bhola-sadar/Char Shibpur': [null, 'শিবপুর'],
+  'bhola-sadar/Paschim Illisha': [null, 'পশ্চিম ইলিশা'],
+  'bhola-charfasson/Char Kukri Mukri': [null, 'কুকরীমূকরী'],
+  'bhola-charfasson/Ewajpur': [null, 'আওয়াজপুর'],
+  'bhola-tazumuddin/Bara Malancha': [null, 'বড় মলংচড়া'],
+  'jhalokati-kanthalia/Adrabunia': [null, 'আওরাবুনিয়া'],
+  'patuakhali-bauphal/Noamala': [null, 'নওমালা'],
+  'pirojpur-mathbaria/Bara Machhua': [null, 'বড়মাছুয়া'],
+  'pirojpur-mathbaria/Gulishakhali': [null, 'হলতাগুলিশাখালী'],
+  'pirojpur-nesarabad-swarupkathi/Nesarabad (Swarupkati)': [null, 'স্বরূপকাঠী'],
+  'jamalpur-bakshiganj/Nilakshmia': [null, 'নিলক্ষিয়া'],
+  'jamalpur-dewanganj/Char Aomkhaoa': [null, 'চর আমখাওয়া'],
+  'jamalpur-islampur/Patharsi': [null, 'পাথশী'],
+  'jamalpur-sadar/Ghoradhap': [null, 'ঘোড়াধাপ'],
+  'jamalpur-sadar/Sreepur': [null, 'শ্রীপুর'],
+  'mymensingh-gouripur/Dowhakhala': [null, 'ডৌহাখলা'],
+  'mymensingh-tarakanda/Balikhan': [null, 'বালিখা'],
+  'netrakona-durgapur/Gaokandia': [null, 'গাঁওকান্দিয়া'],
+  'netrakona-mohanganj/Loneshwar': [null, 'লুনেশ্বর'],
+  'netrakona-mohanganj/Tentulia': [null, 'তেতুলিয়া'],
+  'netrakona-sadar/Lakshmiganj': [null, 'লক্ষীগঞ্জ'],
+  'sherpur-jhenaigati/Kangsha': [null, 'কাংশা'],
+  'sherpur-nalitabari/Poragaon': [null, 'পোড়াগাও'],
+  'sherpur-sreebardi/Tantihati': [null, 'তাতীহাটি'],
+  'habiganj-baniachong/Dakshin Paschim Baniyachang': [null, 'বানিয়াচং দক্ষিণ পশ্চিম'],
+  'habiganj-baniachong/Dakshin Purba Baniyachang': [null, 'বানিয়াচং দক্ষিণ পূর্ব'],
+  'habiganj-baniachong/Uttar Paschim Baniyachang': [null, 'বানিয়াচং উত্তর পশ্চিম'],
+  'habiganj-baniachong/Uttar Purba Baniachang': [null, 'বানিয়াচং উত্তর পূর্ব'],
+  'habiganj-chunarughat/Mirahi': [null, 'মিরাশী'],
+  'habiganj-madhabpur/Andiurauk': [null, 'আন্দিউড়া'],
+  'habiganj-madhabpur/Chowmohani': [null, 'চৌমুহনী'],
+  'habiganj-nabiganj/Paniunda': [null, 'পানিউমদা'],
+  'moulvibazar-juri/Purba Juri': [null, 'পূর্ব জুড়ী'],
+  'moulvibazar-sadar/Chandighat': [null, 'চাঁদনীঘাট'],
+  'sunamganj-chhatak/Jawar Bazar': [null, 'জাউয়া বাজার'],
+  'sunamganj-tahirpur/Dakshin Badal': [null, 'বড়দল দক্ষিণ'],
+  'sunamganj-tahirpur/Uttar Badal': [null, 'বড়দল উত্তর'], // Nov 2026
+  'sylhet-balaganj/Boaljur Bazar': [null, 'বোয়ালজুর'],
+  'sylhet-bishwanath/Deokalas': [null, 'দেওকলস'],
+  'sylhet-bishwanath/Khazanchigaon': [null, 'খাজাঞ্চী'],
+  'sylhet-companiganj/Ranikhai Dakshin': [null, 'দক্ষিন রনিখাই'],
+  'sylhet-kanaighat/Paschim Lakshmip Rasad': [null, 'লক্ষীপ্রাসাদ পশ্চিম'],
+
+  // To check first: no union of that name in the source, or the pairing is a guess. Written from the
+  // English name in Bengali letters, or a source name with the direction ADM4 gives.
+  'bandarban-naikkhongchhari/Ghandung': [null, 'ঘুনদুং'],
+  'brahmanbaria-banchharampur/Dakshin Banchharampur': [null, 'বাঞ্ছারামপুর (দক্ষিণ)'], // Uttar Banchharampur has বাঞ্ছারামপুর
+  'chandpur-sadar/Sakhua': [null, 'সাখুয়া'], // a Sakhua elsewhere in the Nov 2026 data
+  'chattogram-satkania/Dharmapur': [null, 'ধর্মপুর'], // a Dharmapur elsewhere in the Nov 2026 data
+  'brahmanbaria-banchharampur/Paschim Saifullakandi': [null, 'ছয়ফুল্লাকান্দি (পশ্চিম)'],
+  'brahmanbaria-banchharampur/Purba Saifullakandi': [null, 'ছয়ফুল্লাকান্দি (পূর্ব)'],
+  'brahmanbaria-banchharampur/Paschim Ujan Char': [null, 'উজানচর পশ্চিম'],
+  'brahmanbaria-banchharampur/Purba Rupasdi': [null, 'রুপসদী পূর্ব'],
+  'chandpur-matlab-dakkhin/Matlab Paurashava': [null, 'মতলব পৌরসভা'],
+  'chandpur-matlab-uttar/Sengarchar Paurashava': [null, 'ছেংগারচর পৌরসভা'],
+  'chandpur-shahrasti/Tamta Paschim': [null, 'টামটা (পশ্চিম)'],
+  'chandpur-shahrasti/Tamta Purba': [null, 'টামটা (পূর্ব)'],
+  'chattogram-fatikchhari/Dhurung': [null, 'ধুরুং'],
+  'chattogram-fatikchhari/Khiram': [null, 'খিরাম'],
+  'chattogram-fatikchhari/Rangamatia': [null, 'রাঙ্গামাটিয়া'],
+  'chattogram-hathazari/Burir Char': [null, 'বুড়িশ্চর'],
+  'chattogram-mirsarai/Baroiar Hat Paurashava': [null, 'বারইয়ারহাট পৌরসভা'],
+  'chattogram-rangunia/Chandraghona Kadamtali': [null, 'চন্দ্রঘোনা কদমতলী'],
+  'chattogram-rangunia/Padua': [null, 'পদুয়া'],
+  'chattogram-sandwip/Digghapar': [null, 'দীর্ঘাপাড়'],
+  'coxs-bazar-chakaria/Lakhyarchar': [null, 'লক্ষ্যারচর'],
+  'coxs-bazar-ramu/Naikhongchhari': [null, 'নাইক্ষ্যংছড়ি'],
+  'cumilla-adarsha-sadar/Kalir Bazar (Dakshin)': [null, 'কালীর বাজার (দক্ষিণ)'],
+  'cumilla-adarsha-sadar/Kalir Bazar (Uttar)': [null, 'কালীর বাজার (উত্তর)'],
+  'cumilla-barura/Deora': [null, 'দেওড়া'],
+  'cumilla-chauddagram/Chauddagram': [null, 'চৌদ্দগ্রাম'],
+  'cumilla-chauddagram/Ujirpur': [null, 'উজিরপুর'],
+  'cumilla-debidwar/Dakshin Dhamti': [null, 'ধামতী (দক্ষিণ)'],
+  'cumilla-debidwar/Uttar Dhamti': [null, 'ধামতী (উত্তর)'],
+  'cumilla-debidwar/Debidwar': [null, 'দেবিদ্বার'],
+  'cumilla-debidwar/Isab Pur': [null, 'ইউসুফপুর'], // the source's only unused name in Debidwar that is close
+  'cumilla-homna/Homna Union': [null, 'হোমনা'],
+  'cumilla-nangalkot/Nangalkot': [null, 'নাঙ্গলকোট'],
+  'feni-sonagazi/Musapur': [null, 'মুছাপুর'],
+  'khagrachhari-guimara/Beimar': [null, 'বাইমার'],
+  'khagrachhari-guimara/Sindukchari': [null, 'সিন্দুকছড়ি'],
+  'khagrachhari-panchhari/Ulta Chari': [null, 'উল্টাছড়ি'],
+  'lakshmipur-sadar/Mandari': [null, 'মান্দারী'],
+  'noakhali-begumganj/Chaumohani Paurashava': [null, 'চৌমুহনী পৌরসভা'],
+  'noakhali-companiganj/Basurhat Paurashava': [null, 'বসুরহাট পৌরসভা'],
+  'noakhali-hatiya/Chandnandi': [null, 'চানন্দী'],
+  'noakhali-hatiya/Harni': [null, 'হরণী'],
+  'noakhali-subarnachar/Char Gazi': [null, 'চর গাজী'],
+  'dhaka-savar/Banagram': [null, 'বনগাঁও'], // the source's Bongaon; ADM4 spells it Banagram
+  'faridpur-nagarkanda/Maharajpur': [null, 'মহারাজপুর'],
+  'gazipur-kaliganj/Kaliganj': [null, 'কালীগঞ্জ'],
+  'gopalganj-kotalipara/Nabagram': [null, 'নবগ্রাম'],
+  'gopalganj-kotalipara/Suagram': [null, 'সুয়াগ্রাম'],
+  'kishoreganj-katiadi/Katiadi': [null, 'কটিয়াদী'],
+  'manikganj-daulatpur/Bhadra': [null, 'ভাদ্রা'],
+  'narayanganj-araihazar/Araihazar': [null, 'আড়াইহাজার'],
+  'narayanganj-araihazar/Sadasardi': [null, 'সদাসদী'],
+  'narayanganj-sadar/Fatullah (part)': [null, 'ফতুল্লা'],
+  'narayanganj-rupganj/Kanchan Paurashava': [null, 'কাঞ্চন পৌরসভা'],
+  'narayanganj-rupganj/Tarabo Paurashava': [null, 'তারাব পৌরসভা'],
+  'narsingdi-sadar/Madhabdi Paurashava': [null, 'মাধবদী পৌরসভা'],
+  'narsingdi-palash/Ghorashal Paurashava': [null, 'ঘোড়াশাল পৌরসভা'],
+  'narsingdi-raipura/Mirzapur': [null, 'মির্জাপুর'],
+  'narsingdi-raipura/Radhanagar': [null, 'রাধানগর'],
+  'rajbari-goalanda/Goalandaghat Paurashava': [null, 'গোয়ালন্দ পৌরসভা'],
+  'shariatpur-bhedarganj/Tarabunia': [null, 'উত্তর তারাবুনিয়া'], // the source's only unused Tarabunia
+  'shariatpur-gosairhat/Gariber Char': [null, 'গরিবেরচর'],
+  'shariatpur-naria/Chamta': [null, 'চামটা'],
+  'shariatpur-zajira/Zanjira Paurashava': [null, 'জাজিরা পৌরসভা'],
+  'tangail-bhuanpur/Birhati': [null, 'বিরহাটি'],
+  'tangail-dhanbari/Dhanbari': [null, 'ধনবাড়ী'],
+  'tangail-kalihati/Elenga': [null, 'এলেঙ্গা'],
+  'bagerhat-chitalmari/Matibhanga': [null, 'মাটিভাঙ্গা'],
+  'bagerhat-mollahat/Pahardanga': [null, 'পাহাড়ডাঙ্গা'],
+  'bagerhat-mongla/Mongla Port Paurashava': [null, 'মোংলা পোর্ট পৌরসভা'],
+  'chuadanga-damurhuda/Darshana Paurashava': [null, 'দর্শনা পৌরসভা'],
+  'jashore-abhaynagar/Noapara Paurashava': [null, 'নওয়াপাড়া পৌরসভা'],
+  'jhenaidah-harinakundu/Manohardia': [null, 'মনোহরদিয়া'],
+  'khulna-dacope/Chalna Paurashava': [null, 'চালনা পৌরসভা'],
+  'khulna-paikgachha/Jalalpur': [null, 'জালালপুর'],
+  'khulna-paikgachha/Paikgachha Paurashava': [null, 'পাইকগাছা পৌরসভা'],
+  'kushtia-sadar/Jagati': [null, 'জগতি'],
+  'magura-mohammadpur/Kamarkhali': [null, 'কামারখালী'],
+  'narail-kalia/Chanchari': [null, 'চাচুড়ী'], // the source's Chacuri, 2 consonants apart
+  'barishal-babuganj/Agarpur': [null, 'আগরপুর'],
+  'barishal-bakerganj/Dapdapia': [null, 'দপদপিয়া'],
+  'barishal-banaripara/Baisari Para': [null, 'বাইশারী'],
+  'barishal-ujirpur/Shikarpur': [null, 'শিকারপুর উজিরপুর'], // the source's Shikerpur Wazirpur
+  'bhola-borhanuddin/Gangapur': [null, 'গঙ্গাপুর'],
+  'bhola-borhanuddin/Hassan Nagar': [null, 'হাসাননগর'],
+  'bhola-borhanuddin/Sachra': [null, 'সাচড়া'],
+  'bhola-borhanuddin/Tabgi': [null, 'টবগী'],
+  'patuakhali-galachipa/Kalyankalas': [null, 'কল্যাণকলস'],
+  'patuakhali-kalapara/Khaprabhanga': [null, 'খাপড়াভাঙ্গা'],
+  'pirojpur-kawkhali/Chira Para Parsaturia': [null, 'চিরাপাড়া পারসাতুরিয়া'],
+  'pirojpur-nazirpur/Purba Deulbaridobra': [null, 'পূর্ব দেউলবাড়ী দোবড়া'],
+  'pirojpur-sadar/Maghia': [null, 'মাঘিয়া'],
+  'netrakona-kendua/Roailbari': [null, 'রোয়াইলবাড়ী আমতলা'], // the source's Roailbari Amtala
+  'sherpur-jhenaigati/Hatibandha Malijhikanda': [null, 'হাতিবান্দা মালিঝিকান্দা'],
+  'sherpur-nalitabari/Ramchandrakura Mandalia': [null, 'রামচন্দ্রকুড়া মন্ডলিয়া'],
+  'sherpur-sadar/Rauha Betmari': [null, 'রৌহা'], // the source's Rouha
+  'habiganj-shayestaganj/Shayestagang Paurashava': [null, 'শায়েস্তাগঞ্জ পৌরসভা'],
+  'sunamganj-chhatak/Dakshin Islampur': [null, 'দক্ষিণ ইসলামপুর'],
+  'sunamganj-chhatak/Saidergaon': [null, 'সৈদেরগাঁও'],
+  'sunamganj-dowarabazar/Dakshin Dowarabazar': [null, 'দোয়ারাবাজার'], // the source's Dowarabazar
+  'sunamganj-jagannathpur/Haldipur': [null, 'চিলাউড়া হলদিপুর'], // the source's Chilaura Holdipur
+  'sunamganj-jagannathpur/Syed Pur': [null, 'সৈয়দপুর'],
+  'sunamganj-tahirpur/Uttar Badaghat': [null, 'বাদাঘাট উত্তর'],
+  'sylhet-beanibazar/Beani Bazar': [null, 'বিয়ানীবাজার'],
+  'sylhet-golapganj/Amura': [null, 'আমুড়া'],
+  'sylhet-golapganj/Bagha': [null, 'বাঘা'],
+  'sylhet-kanaighat/Paschim Dighirpar': [null, 'দিঘিরপার পশ্চিম'],
+  'sylhet-osmaninagar/Burunga': [null, 'বুরুঙ্গা'],
 }
 
 type Ring = [number, number][]
@@ -220,17 +508,20 @@ function centroid(g: Geometry): [number, number] {
 const readFeatures = (path: string): Feature[] => (JSON.parse(readFileSync(path, 'utf8')) as { features: Feature[] }).features
 
 // bangladesh-geocode files are phpMyAdmin exports: the rows are in the one "table" entry.
-// Some union names carry the end of their website's name ("Ramnathpurupb", "Kurshaupk").
+// Some union names carry the end of their website's name ("Ramnathpurupb", "Kurshaupk"); only
+// unions, since an upazila may really end that way (Shailkupa).
 function readGeocode(dir: string, name: string): (Named & Record<string, string>)[] {
   const rows = JSON.parse(readFileSync(join(dir, `${name}.json`), 'utf8')) as { type: string; data?: (Named & Record<string, string>)[] }[]
+  const clip = (s: string) => (name === 'unions' ? s.replace(/(?<=\w{4})up[a-z]$/, '') : s)
   return rows
     .find((r) => r.type === 'table')!
-    .data!.map((r) => ({ ...r, name: r.name.trim().replace(/(?<=\w{4})up[a-z]$/, ''), bn_name: fixBn(r.bn_name) }))
+    .data!.map((r) => ({ ...r, name: clip(r.name.trim()), bn_name: fixBn(r.bn_name) }))
 }
 
 const slug = (s: string) =>
   s
     .toLowerCase()
+    .replace(/'/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 
@@ -276,6 +567,35 @@ function match<T extends { name: string }>(name: string, candidates: T[], strict
   return null
 }
 
+// "Dakshin Akhaura", "Bholain (Uttar)": the direction is matched against the one in the source's
+// Bengali name («আখাউড়া (দঃ)»), and only the rest of the name is compared, because the source's English
+// is often clipped from a website name with the direction's letter left on ("Akhauras").
+// The Bengali direction must be a word of its own: «দক্ষিণভাগ (উত্তর)» is the north one.
+const bnWord = (words: string) => new RegExp(`(^|[\\s(])(${words})($|[\\s)])`)
+const DIRECTIONS: { letter: string; en: RegExp; bn: RegExp }[] = [
+  { letter: 'n', en: /\b(uttar|uttor|north)\b/i, bn: bnWord('উত্তর|উঃ') },
+  { letter: 's', en: /\b(dakshin|dakkhin|dakhin|dakhsin|dhakhin|south)\b/i, bn: bnWord('দক্ষিণ|দক্ষিন|দঃ') },
+  { letter: 'e', en: /\b(purba|purbo|east)\b/i, bn: bnWord('পূর্ব|পুর্ব|পূঃ') },
+  { letter: 'w', en: /\b(paschim|pashchim|pachim|west)\b/i, bn: bnWord('পশ্চিম|পঃ') },
+]
+const SOURCE_DIRECTION = /\(?\b(north|south|east|west|uttar|uttor|dakshin|dakkhin|purba|purbo|paschim)\b\)?|(north|south|east|west)$/gi
+
+function byDirection<T extends Named>(en: string, candidates: T[], strict = false): T | null {
+  const dir = DIRECTIONS.find((d) => d.en.test(en))
+  if (!dir) return null
+  const stem = en.replace(dir.en, '').replace(/[()]/g, '').trim()
+  const same = candidates
+    .filter((c) => dir.bn.test(c.bn_name))
+    .map((c) => ({
+      c,
+      name: c.name
+        .replace(SOURCE_DIRECTION, '')
+        .trim()
+        .replace(new RegExp(`(?<=[a-z]{4})${dir.letter}$`), ''),
+    }))
+  return match(stem, same, strict)?.c ?? null
+}
+
 function projector(features: Feature[]) {
   const points = features.flatMap((f) => outerRings(f.geometry).flat())
   const lons = points.map((p) => p[0])
@@ -303,7 +623,14 @@ if (!adm4Path || !adm3Path || !geocodeDir) {
 const gDistricts = readGeocode(geocodeDir, 'districts')
 const gUpazilas = readGeocode(geocodeDir, 'upazilas')
 const gUnions = readGeocode(geocodeDir, 'unions')
-const adm3 = readFeatures(adm3Path).filter((f) => DISTRICTS[String(f.properties.adm2_pcode)] && !SKIP_UPAZILA.test(String(f.properties.adm3_name)))
+const allAdm3 = readFeatures(adm3Path)
+// Every district, in OCHA's order: "Cox's Bazar" → coxs-bazar.
+const DISTRICTS: Record<string, string> = {}
+for (const f of allAdm3) {
+  const pcode = String(f.properties.adm2_pcode)
+  DISTRICTS[pcode] ??= KEPT_DISTRICTS[pcode] ?? slug(String(f.properties.adm2_name))
+}
+const adm3 = allAdm3.filter((f) => !SKIP_UPAZILA.test(String(f.properties.adm3_name)))
 const adm4 = readFeatures(adm4Path).map((f) => ({ f, c: centroid(f.geometry) }))
 
 const problems: string[] = []
@@ -319,11 +646,15 @@ type DistrictOut = { id: string; nameBn: string; nameEn: string; upazilas: Upazi
 const districts: (DistrictOut & { division: string })[] = []
 const shapes: Record<string, { viewBox: number[]; unions: { id: string; label: [number, number]; path: string }[] }> = {}
 const claimed = new Set<Feature>()
+const usedBn = new Set<string>()
+
+type Item = { f: Feature; en: string; fixedId: string | null; nameBn: string | null; isTown: boolean }
+type UpazilaIn = { upa: Feature; upaName: string; upazilaId: string; gUpa: Named; items: Item[] }
 
 for (const [pcode, districtId] of Object.entries(DISTRICTS)) {
   const upas = adm3.filter((f) => f.properties.adm2_pcode === pcode)
   const nameEn = String(upas[0]?.properties.adm2_name)
-  const gDistrict = match(districtId, gDistricts)
+  const gDistrict = match(districtId, gDistricts) ?? match(nameEn, gDistricts)
   if (!gDistrict) {
     problems.push(`district ${districtId}: no Bengali name`)
     continue
@@ -337,13 +668,27 @@ for (const [pcode, districtId] of Object.entries(DISTRICTS)) {
   }
   note(nameEn, gDistrict.name)
 
+  const candidates = gUpazilas.filter((u) => u.district_id === gDistrict.id)
+  // Each bangladesh-geocode union names one shape at most.
+  const used = new Set<Named>()
+  const take = (u: Named, item: Item, upazilaId: string) => {
+    if (used.has(u)) problems.push(`${upazilaId}/${item.en}: ${u.name} (${u.bn_name}) already names another union`)
+    used.add(u)
+    item.nameBn = u.bn_name.trim()
+    note(item.en, u.name)
+  }
+
+  // First pass: each union by the names of its own upazila.
+  const upazilas: UpazilaIn[] = []
   for (const upa of upas) {
     const upaName = String(upa.properties.adm3_name)
     const upaSlug = slug(upaName)
     const upazilaId = upaSlug.startsWith(`${districtId}-`) ? upaSlug : `${districtId}-${upaSlug}`
-    const candidates = gUpazilas.filter((u) => u.district_id === gDistrict.id)
     const alias = UPAZILA_ALIAS[upaName]
-    const gUpa = alias ? candidates.find((u) => u.name === alias) : match(upaName, candidates)
+    const found = (alias ? candidates.find((u) => u.name === alias) : match(upaName, candidates)) ?? undefined
+    const bn = UPAZILA_BN[upazilaId]
+    // An upazila the source lacks has no unions of its own there; they are found by the second pass.
+    const gUpa: Named | undefined = bn ? { ...(found ?? { id: '', name: upaName }), bn_name: nfc(bn) } : found
     if (!gUpa) {
       problems.push(`upazila ${upazilaId} (${upaName}): no Bengali name`)
       continue
@@ -355,17 +700,16 @@ for (const [pcode, districtId] of Object.entries(DISTRICTS)) {
     inside.forEach((f) => claimed.add(f))
     const gUnionsHere = gUnions.filter((u) => u.upazilla_id === gUpa.id)
 
-    const unions: (UnionOut & { f: Feature })[] = []
-    const ids = new Set<string>()
-    const used = new Set<Named>()
-    const missing: string[] = []
+    const items: Item[] = []
     for (const f of inside) {
       const en = String(f.properties.shapeName)
-      if (CITY_WARD.test(en)) continue
+      if (CITY_WARD.test(en) || FOREST_RANGE.test(en)) continue
       const fixed = BN[`${upazilaId}/${en}`]
-      let nameBn = fixed && nfc(fixed[1])
-      const isTown = /Paurashav/.test(en)
-      if (!nameBn && isTown) {
+      if (fixed) usedBn.add(`${upazilaId}/${en}`)
+      const item: Item = { f, en, fixedId: fixed?.[0] ?? null, nameBn: fixed ? nfc(fixed[1]) : null, isTown: /Paurashav/.test(en) }
+      items.push(item)
+      if (item.nameBn) continue
+      if (item.isTown) {
         // A town: named after its upazila, its district, one of its unions or another upazila, in that
         // order. Only exact spellings, since a town's name is often close to an unrelated upazila's.
         const stem = en.replace(/\s*\(.*?\)|\s*Paurashava?$/g, '')
@@ -373,31 +717,47 @@ for (const [pcode, districtId] of Object.entries(DISTRICTS)) {
           ? [[gUpa], [gDistrict], gUnionsHere, candidates].reduce<Named | null>((found, list) => found ?? match(stem, list, true), null)
           : gUpa
         if (town) {
-          nameBn = `${town.bn_name.replace(/\s*সদর$/, '')} পৌরসভা`
+          item.nameBn = `${town.bn_name.replace(/\s*সদর$/, '')} পৌরসভা`
           if (stem) note(stem, town.name)
         }
-      }
-      if (!nameBn && !isTown) {
-        const u = match(en, gUnionsHere)
-        if (u) {
-          used.add(u)
-          nameBn = u.bn_name.trim()
-          note(en, u.name)
-        }
-      }
-      if (!nameBn) {
-        missing.push(en)
         continue
       }
-      let id = `${upazilaId}.${fixed?.[0] ?? slug(en)}`
+      const u = match(en, gUnionsHere)
+      if (u) take(u, item, upazilaId)
+    }
+    upazilas.push({ upa, upaName, upazilaId, gUpa, items })
+  }
+
+  // Second pass, for unions the first left unnamed: a direction name ("Dakshin Akhaura") among the
+  // upazila's unused names, then the district's, which also covers upazilas split off after the
+  // source was made (it still lists Eidgaon's unions under Cox's Bazar Sadar). District-wide, only
+  // the same spelling counts, since nearby unions often have similar names.
+  const gUpazilaIds = new Set(candidates.map((u) => u.id))
+  const inDistrict = gUnions.filter((u) => gUpazilaIds.has(u.upazilla_id))
+  for (const { upazilaId, gUpa, items } of upazilas) {
+    for (const item of items) {
+      if (item.nameBn || item.isTown) continue
+      const free = inDistrict.filter((u) => !used.has(u))
+      const u = byDirection(item.en, free.filter((x) => x.upazilla_id === gUpa.id)) ?? match(item.en, free, true) ?? byDirection(item.en, free, true)
+      if (u) take(u, item, upazilaId)
+    }
+  }
+
+  for (const { upa, upaName, upazilaId, gUpa, items } of upazilas) {
+    const unions: (UnionOut & { f: Feature })[] = []
+    const ids = new Set<string>()
+    const missing = items.filter((x) => !x.nameBn).map((x) => x.en)
+    if (missing.length) {
+      const left = gUnions.filter((u) => u.upazilla_id === gUpa.id && !used.has(u)).map((u) => `${u.name}=${u.bn_name}`)
+      problems.push(`${upazilaId} (${gUpa.bn_name}): ${missing.join(', ')}  [unused: ${left.join(', ')}]`)
+    }
+    for (const { f, en, fixedId, nameBn } of items) {
+      if (!nameBn) continue
+      let id = `${upazilaId}.${fixedId ?? slug(en)}`
       for (let n = 2; ids.has(id); n++) id = `${upazilaId}.${slug(en)}-${n}`
       ids.add(id)
       const [lon, lat] = centroid(f.geometry)
       unions.push({ id, nameBn: nfc(nameBn), nameEn: en, lat: round4(lat), lon: round4(lon), f })
-    }
-    if (missing.length) {
-      const left = gUnionsHere.filter((u) => !used.has(u)).map((u) => `${u.name}=${u.bn_name}`)
-      problems.push(`${upazilaId} (${gUpa.bn_name}): ${missing.join(', ')}  [unused: ${left.join(', ')}]`)
     }
     if (unions.length === 0) {
       problems.push(`upazila ${upazilaId}: no unions`)
@@ -429,6 +789,9 @@ for (const [pcode, districtId] of Object.entries(DISTRICTS)) {
   district.upazilas.sort((a, b) => a.nameBn.localeCompare(b.nameBn, 'bn'))
   districts.push(district)
 }
+
+// A misspelled key would leave its union to the matcher without anyone noticing.
+for (const key of Object.keys(BN)) if (!usedBn.has(key)) problems.push(`BN['${key}'] names no union`)
 
 if (fuzzy.length) console.log(`Matched by spelling (check):\n  ${fuzzy.join('\n  ')}`)
 if (problems.length) {

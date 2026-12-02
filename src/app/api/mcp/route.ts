@@ -31,7 +31,7 @@ const handler = createMcpHandler(
       'find_union',
       {
         title: 'Find a union',
-        description: 'Find union ids by a union, upazila or district name, in Bengali or English. The app covers the Rangpur and Rajshahi divisions and Munshiganj.',
+        description: 'Find union ids by a union, upazila or district name, in Bengali or English. The app covers all 64 districts, down to unions (city corporations excluded).',
         inputSchema: z.object({ query: z.string().min(1) }),
         annotations: { readOnlyHint: true },
       },

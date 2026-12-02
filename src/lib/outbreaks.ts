@@ -10,7 +10,8 @@
 
 export type ReportKind = 'outbreak' | 'little' | 'warning'
 
-// A place the text names: the app's area id (an upazila, or a district) when the app covers it.
+// A place the text names: the app's area id (an upazila, or a district), or null for a place the
+// humidity comparison leaves out (scripts/outbreak-humidity.ts).
 export type ReportPlace = { name: string; area: string | null }
 
 export type BlightReport = {
@@ -208,6 +209,8 @@ export const BLIGHT_REPORTS: BlightReport[] = [
     places: [
       { name: 'Gaibandha (seven upazilas)', area: 'gaibandha' },
       { name: 'Hatibandha, Lalmonirhat (0.37 ha)', area: 'lalmonirhat-hatibandha' },
+      // The app covers Haimchar (chandpur-haimchar) now, but it is about 250 km from the three stations
+      // docs/rule-comparison.md compares, so it stays out of that table.
       { name: 'Haimchar, Chandpur', area: null },
     ],
     alsoNamed: [],

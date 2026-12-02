@@ -1,5 +1,5 @@
-// The areas the app covers: every district of the Rangpur and Rajshahi divisions and Munshiganj,
-// down to their unions (built by scripts/build-areas.ts). Server-side only: the index is too big
+// The areas the app covers: all 64 districts, down to their unions (built by
+// scripts/build-areas.ts). Server-side only: the index is too big
 // for the phone, which reads the farmer's place from cookies instead (src/lib/placeCookies.ts).
 import { DEFAULT_LOCATION } from '@/lib/weather'
 import data from './geo/areas.json'
