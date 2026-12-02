@@ -6,7 +6,7 @@ import { unionById } from '@/lib/areas'
 import { DAY_STATE, RISKS } from '@/lib/data'
 import { toBnDigits } from '@/lib/bn'
 import { confirmedCounts } from '@/lib/caseDb'
-import { CROP_IDS, type CropId, CROPS } from '@/lib/crops'
+import { type CropId, CROPS, ruleOf, WEATHER_CROPS } from '@/lib/crops'
 import { todayIn } from '@/lib/dates'
 import { getPlace } from '@/lib/place'
 import { shapesOf } from '@/lib/shapes'
@@ -14,13 +14,13 @@ import { fetchHourlyForecastMany } from '@/lib/weather'
 
 export const metadata = { title: 'এলাকার ঝুঁকি ম্যাপ — সবুজবিধি' }
 
-// Today's weather risk for every crop at each union's centroid, from one forecast request.
-async function unionRisks(unions: { id: string; lat: number; lon: number }[]): Promise<Record<CropId, UnionRisk[]> | null> {
+// Today's weather risk for every crop with a rule at each union's centroid, from one forecast request.
+async function unionRisks(unions: { id: string; lat: number; lon: number }[]): Promise<Partial<Record<CropId, UnionRisk[]>> | null> {
   try {
     const forecasts = await fetchHourlyForecastMany(unions)
     const today = todayIn()
-    const forCrop = (c: CropId) => unions.map((u, i) => ({ id: u.id, risk: CROPS[c].assess(forecasts[i], today).today }))
-    return Object.fromEntries(CROP_IDS.map((c) => [c, forCrop(c)])) as Record<CropId, UnionRisk[]>
+    const forCrop = (c: CropId) => unions.map((u, i) => ({ id: u.id, risk: ruleOf(c).assess(forecasts[i], today).today }))
+    return Object.fromEntries(WEATHER_CROPS.map((c) => [c, forCrop(c)]))
   } catch (err) {
     console.error('Union forecasts unavailable:', err)
     return null
@@ -47,14 +47,14 @@ async function caseCounts(ids: Set<string>): Promise<CaseCounts | null> {
   }
 }
 
-function speechFor(area: MapArea, risks: Record<CropId, UnionRisk[]> | null, counts: CaseCounts | null): string {
+function speechFor(area: MapArea, risks: Partial<Record<CropId, UnionRisk[]>> | null, counts: CaseCounts | null): string {
   if (!risks) return 'এলাকার আবহাওয়ার তথ্য এখন আনা যায়নি।'
-  const perCrop = CROP_IDS.map((c) => {
+  const perCrop = WEATHER_CROPS.map((c) => {
     const groups = [...RISKS].reverse().flatMap((r) => {
-      const names = area.unions.filter((u) => risks[c].find((x) => x.id === u.id)?.risk === r).map((u) => u.nameBn)
+      const names = area.unions.filter((u) => risks[c]?.find((x) => x.id === u.id)?.risk === r).map((u) => u.nameBn)
       return names.length ? [`${names.join(', ')}: ${DAY_STATE[r].word}`] : []
     })
-    return `${CROPS[c].ofBn} ${CROPS[c].diseaseBn} রোগ। ${groups.join('। ')}।`
+    return `${CROPS[c].ofBn} ${ruleOf(c).diseaseBn} রোগ। ${groups.join('। ')}।`
   })
   const cases = counts ? Object.values(counts.week).reduce((a, b) => a + b, 0) : null
   const caseText =

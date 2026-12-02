@@ -3,7 +3,7 @@ import { afterEach, mock, test } from 'node:test'
 import { ask, historyMessages } from './answer'
 import { answerKey, KB_VERSION, normalizeQuestion } from './cache'
 import { aboutMedicine, answerProblem, ASK_CROP, BRAND_REFERRAL, checkQuestion, DOSE_LINE, hasBrand, hasBrokenBengali, hasDose, hasForeignText, HISTORY_TURNS, KEEP_CHECKING_LINE, MAX_ANSWER, MAX_HISTORY_ANSWER, MAX_QUESTION, NO_SOURCE, neverOffTopic, PASSAGE_INTRO, PHONE_MASK, redactPhones, OUT_OF_SCOPE, sanitizeAnswer, saysNoNeed, validSources } from './guard'
-import { idsInScope, KB, questionScope, RULE_CHUNK, searchText } from './kb'
+import { idsInScope, KB, namedCrops, questionScope, RULE_CHUNK, searchText } from './kb'
 import { MODELS, withFallback } from './models'
 import { ANSWER_INSTRUCTIONS, answerPrompt, REWRITE_INSTRUCTIONS } from './prompts'
 import { keywordQuery, rrf, searchKb } from './retrieve'
@@ -11,11 +11,11 @@ import { stemBn, stemmedText, wordsOf } from './tokens'
 import { PHOTO_SPECS } from '@/lib/diagnosis/crops'
 import { fieldCrop } from '@/lib/fieldList'
 import { alertMessage } from '@/lib/alerts'
-import { CROP_IDS, CROPS } from '@/lib/crops'
+import { CROP_IDS, ruleOf, WEATHER_CROPS } from '@/lib/crops'
 import { RISK_VIEW } from '@/lib/data'
 import { CLASS_CONTENT } from '@/lib/diagnosis/content'
 import { GUIDE, GUIDE_SUMMARY, INTRO, RISK_MEANING, RISK_RULE } from '@/lib/guide'
-import { POTATO_GUIDE } from '@/lib/potatoGuide'
+import { GUIDE_CROPS, GUIDES } from '@/lib/cropGuides'
 
 test('Bengali suffixes are stripped so inflected words find their root', () => {
   assert.equal(stemBn('আলুর'), 'আলু')
@@ -116,14 +116,16 @@ test('no text the app shows says spraying is not needed or that money is saved',
     ...RISK_MEANING.map((m): [string, string] => [`RISK_MEANING.${m.risk}`, m.text]),
     ...Object.entries(RISK_VIEW).map(([r, v]): [string, string] => [`RISK_VIEW.${r}`, v.title]),
     ...GUIDE.flatMap((g) => [g.title, ...g.lines].map((t): [string, string] => [`GUIDE.${g.id}`, t])),
-    ...POTATO_GUIDE.flatMap((g) => [g.title, ...g.lines].map((t): [string, string] => [`POTATO_GUIDE.${g.id}`, t])),
+    ...GUIDE_CROPS.flatMap((crop) => GUIDES[crop]!.flatMap((g) => [g.title, ...g.lines].map((t): [string, string] => [`GUIDES.${crop}.${g.id}`, t]))),
     ...INTRO.flatMap((c) => [c.title, c.text].map((t): [string, string] => [`INTRO.${c.icon}`, t])),
     ...GUIDE_SUMMARY.map((t): [string, string] => ['GUIDE_SUMMARY', t]),
-    ...CROP_IDS.flatMap((crop) => [
-      ...Object.entries(CROPS[crop].decision).map(([r, t]): [string, string] => [`${crop}.decision.${r}`, t]),
+    ...WEATHER_CROPS.flatMap((crop) => [
+      ...Object.entries(ruleOf(crop).decision).map(([r, t]): [string, string] => [`${crop}.decision.${r}`, t]),
       [`${crop}.sms`, alertMessage(crop, [{ date: '2026-12-01', risk: 'danger' }], 0)] as [string, string],
-      ...Object.entries(CLASS_CONTENT[crop]).flatMap(([id, c]) => [c.banner.text, ...c.steps].map((t): [string, string] => [`${crop}.${id}`, t])),
     ]),
+    ...CROP_IDS.flatMap((crop) =>
+      Object.entries(CLASS_CONTENT[crop]).flatMap(([id, c]) => [c.banner.text, ...c.steps].map((t): [string, string] => [`${crop}.${id}`, t])),
+    ),
     ...KB.map((c): [string, string] => [c.id, `${c.title} ${c.text}`]),
   ]
   for (const [where, t] of texts) assert.ok(!saysNoNeed(t), `${where}: ${t}`)
@@ -283,12 +285,46 @@ test('no passage holds a brand, since one can reach a farmer word for word', () 
 })
 
 test('the rules the assistant quotes are the ones the guide shows, with their numbers', () => {
-  for (const crop of ['potato', 'paddy'] as const) {
-    assert.ok(GUIDE.some((s) => s.lines.includes(RISK_RULE[crop])), crop)
-    assert.ok(KB.find((c) => c.id === RULE_CHUNK[crop])!.text.includes(RISK_RULE[crop]), crop)
+  // Every crop with a weather rule has its rule quoted, and only those.
+  assert.deepEqual(Object.keys(RISK_RULE).sort(), [...WEATHER_CROPS].sort())
+  assert.deepEqual(Object.keys(RULE_CHUNK).sort(), [...WEATHER_CROPS].sort())
+  for (const crop of WEATHER_CROPS) {
+    const rule = RISK_RULE[crop]!
+    assert.ok(GUIDE.some((s) => s.lines.includes(rule)), crop)
+    assert.ok(KB.find((c) => c.id === RULE_CHUNK[crop])!.text.includes(rule), crop)
   }
-  assert.match(RISK_RULE.potato, /১০°সে.*৬ ঘণ্টা.*৯০%/)
-  assert.match(RISK_RULE.paddy, /১৮–২৮°সে.*১০ ঘণ্টা.*৯০%/)
+  assert.match(RISK_RULE.potato!, /১০°সে.*৬ ঘণ্টা.*৯০%/)
+  assert.match(RISK_RULE.paddy!, /১৮–২৮°সে.*১০ ঘণ্টা.*৯০%/)
+})
+
+test('risk passages exist only for crops with a weather rule', () => {
+  assert.deepEqual(KB.filter((c) => c.id.startsWith('risk.')).map((c) => c.id), WEATHER_CROPS.map((c) => `risk.${c}`))
+})
+
+// A crop word counts only whole, with its endings: once mango (আম) joins, আমার and আমি must not
+// read as mango, as আমন্ত্রণ doesn't read as paddy now. Each new crop adds its rows here.
+test('a crop is named only by whole words', () => {
+  const cases: [string, string[]][] = [
+    ['আলুর পাতায় দাগ', ['potato']],
+    ['আলুতে কালো দাগ', ['potato']],
+    ['আলুসহ সব ফসল', ['potato']],
+    ['হিমাগারে রাখলে কি ওজন কমে?', ['potato']],
+    ['নাবি ধসার ওষুধ কী?', ['potato']],
+    ['ধানের পাতায় দাগ', ['paddy']],
+    ['আমার ধানে দাগ', ['paddy']],
+    ['আমন ধান কবে লাগাব?', ['paddy']],
+    ['আমনের চারা', ['paddy']],
+    ['বোরো মৌসুমে ব্লাস্ট', ['paddy']],
+    ['শীষের গোড়া কালো হয়েছে', ['paddy']],
+    ['ধানক্ষেতে পানি', ['paddy']],
+    ['rice blast', ['paddy']],
+    ['potato late blight', ['potato']],
+    ['আলু আর ধানে কী তফাত?', ['potato', 'paddy']],
+    ['এর সমাধান প্রধান সমস্যা, আমন্ত্রণ', []],
+    ['আমার জমিতে আমি কী করব?', []],
+    ['আলুথালু ধানসিঁড়ি', []],
+  ]
+  for (const [text, crops] of cases) assert.deepEqual(namedCrops(text), crops, text)
 })
 
 test("the farmer's own words set the crop, and the model only fills in what they leave open", () => {
@@ -302,8 +338,10 @@ test("the farmer's own words set the crop, and the model only fills in what they
   // Things only one crop has name it too.
   assert.equal(questionScope('হিমাগারে রাখলে কি ওজন কমে?').crop, 'potato')
   assert.equal(questionScope('শীষের গোড়া কালো হয়েছে').crop, 'paddy')
-  // Both crops named, and words that only contain ধান or আমন.
+  // Two crops named (a comparison, whatever the model or the field says), and words that only
+  // contain ধান or আমন.
   assert.equal(questionScope('আলু আর ধানে কী তফাত?', { crop: 'paddy' }).crop, null)
+  assert.equal(questionScope('আলু আর ধানে কী তফাত?', {}, 'potato').crop, null)
   assert.equal(questionScope('এর সমাধান প্রধান সমস্যা, আমন্ত্রণ').crop, null)
   // A model's disease of the other crop is ignored.
   assert.deepEqual(questionScope('আলুর পাতায় দাগ', { disease: 'blast' }), { crop: 'potato', disease: null })
@@ -441,7 +479,7 @@ test('advice for every crop needs no crop, and another crop\'s passage is kept f
 })
 
 test('a question about the rule is answered with the rule itself, with no answer model', async () => {
-  for (const crop of ['potato', 'paddy'] as const) {
+  for (const crop of WEATHER_CROPS) {
     mock.restoreAll()
     const calls = fakeGroq({ answer: 'never', sources: [], escalate: false }, 'question', null, { wantsRule: true })
     const r = await ask({ question: 'অ্যাপ কীভাবে বোঝে কবে বিপদ?', today, field: crop }, withDb)

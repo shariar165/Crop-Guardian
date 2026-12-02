@@ -2,7 +2,7 @@
 // (src/app/api/cron/alerts, run by src/lib/alertRun.ts) keeps the promise Home's decision makes:
 // "… বিকেলে SMS-এ জানাব".
 import { ALERT_QUIET_DAYS } from '@/lib/backtest'
-import { CROP_IDS, type CropId, CROPS, SEASONS } from '@/lib/crops'
+import { type CropId, ruleOf, SEASONS, WEATHER_CROPS } from '@/lib/crops'
 import { daysBetween } from '@/lib/dates'
 import { type Field, inSeason } from '@/lib/fieldList'
 import { dangerFrom, type StripDay } from '@/lib/risk'
@@ -11,11 +11,12 @@ import { riskActive, seasonFor } from '@/lib/season'
 // A Bengali SMS is UCS-2: anything longer is sent, and paid for, as two.
 export const SMS_MAX_CHARS = 70
 
-// The crops in the field today. With no field given, the usual potato season, as Home assumes.
+// The crops with a weather rule in the field today. With no field given, the usual potato season,
+// as Home assumes. A crop without a rule has nothing to warn about.
 export function cropsToAlert(fields: Field[], today: string): CropId[] {
   if (fields.length === 0) return riskActive(seasonFor(today, null, 'potato')) ? ['potato'] : []
   const crops = new Set(fields.filter((f) => inSeason(f, today)).map((f) => SEASONS[f.season].crop))
-  return CROP_IDS.filter((c) => crops.has(c))
+  return WEATHER_CROPS.filter((c) => crops.has(c))
 }
 
 // What one afternoon run does for one crop. `days` start today. `send` is the index of the danger
@@ -37,5 +38,5 @@ export function nextAlert(days: StripDay[], lastDanger: string | null): { send: 
 
 export function alertMessage(crop: CropId, days: StripDay[], index: number): string {
   const from = index === 0 ? 'আজ' : dangerFrom(days, index)
-  return `সবুজবিধি: ${from} থেকে ${CROPS[crop].smsWarning}`
+  return `সবুজবিধি: ${from} থেকে ${ruleOf(crop).smsWarning}`
 }

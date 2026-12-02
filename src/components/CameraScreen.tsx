@@ -59,11 +59,12 @@ function useLinkParam(name: string): string | null {
   )
 }
 
-// Shown only once more than one crop has a model. Switching starts a fresh pair of photos.
+// Shown only once more than one crop has a model. Switching starts a fresh pair of photos. More than
+// four crops wrap onto a second row rather than squeeze.
 function CropSwitch({ crop, onPick, disabled }: { crop: CropId; onPick: (c: CropId) => void; disabled: boolean }) {
   if (PHOTO_CROPS.length < 2) return null
   return (
-    <div role="radiogroup" aria-label="কোন ফসলের পাতা" className="flex justify-center gap-2">
+    <div role="radiogroup" aria-label="কোন ফসলের পাতা" className="flex flex-wrap justify-center gap-2">
       {PHOTO_CROPS.map((c) => (
         <button
           key={c}

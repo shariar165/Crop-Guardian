@@ -1,5 +1,7 @@
-// Every crop the weather risk covers, and its seasons. Screens read names, disease rule and
-// season windows from here, so none of them hard-codes আলু, ধসা or Hutton.
+// Every crop the app knows, its seasons, and the weather rule of those that have one. Screens read
+// names, disease rule and season windows from here, so none of them hard-codes আলু, ধসা or Hutton.
+// A crop and its weather rule are separate: most crops have no validated rule, so `weather` is null
+// for them and every screen that reads a rule loops over WEATHER_CROPS.
 // Paddy's rule and windows are drafts to confirm with BRRI and the backtest (docs/blast-backtest.md).
 import { assessBlast, BLAST_DECISION, classifyBlastDays, summarizeBlastDays } from '@/lib/blast'
 import type { Risk } from '@/lib/data'
@@ -25,6 +27,8 @@ export type SeasonSpec = {
   endDays: number
   // The usual window when no date is given; it may run across the new year.
   fallback: { start: MonthDay; end: MonthDay }
+  // A tree crop (mango): no planting date, always in the field. Its field has `planted: null`.
+  perennial?: true
 }
 
 export const SEASONS: Record<SeasonId, SeasonSpec> = {
@@ -33,24 +37,13 @@ export const SEASONS: Record<SeasonId, SeasonSpec> = {
   aman: { crop: 'paddy', nameBn: 'আমন ধান', startDays: 15, endDays: 110, fallback: { start: { month: 7, day: 15 }, end: { month: 11, day: 15 } } },
 }
 
-export type CropSpec = {
-  nameBn: string
-  // "আলুর", "ধানের"
-  ofBn: string
+// What only a weather rule needs: the disease it forecasts, the words around its risk, and the rule.
+export type WeatherSpec = {
   diseaseBn: string
   // "ধসার", "ব্লাস্টের": diseaseBn with the possessive ending, which depends on its last letter.
   diseaseOfBn: string
   riskTitle: string
   offSeasonTitle: string
-  // "আলু কবে লাগিয়েছেন?"
-  plantedQuestion: string
-  // When alerts start, before the date: "চারা গজালে, … থেকে ঝুঁকির খবর দেব".
-  startPhrase: string
-  afterHarvest: string
-  // Shown as "পরীক্ষামূলক" until the rule is validated against real outbreaks.
-  experimental: boolean
-  // Under the decision while leaf photos can't diagnose this crop (no model in diagnosis/crops.ts).
-  photoNote: string | null
   // Whether the ledger may count weeks without danger as calendar sprays saved. Only where the
   // farmers' usual habit is known to be one spray a week and the rule is validated. None is yet.
   calendarBaseline: boolean
@@ -62,16 +55,29 @@ export type CropSpec = {
   classify: (hourly: HourlyForecast) => StripDay[]
 }
 
+export type CropSpec = {
+  nameBn: string
+  // "আলুর", "ধানের"
+  ofBn: string
+  // "আলু কবে লাগিয়েছেন?"
+  plantedQuestion: string
+  // When alerts start, before the date: "চারা গজালে, … থেকে ঝুঁকির খবর দেব".
+  startPhrase: string
+  afterHarvest: string
+  // Shown as "পরীক্ষামূলক" until the rule (or the photo model) is validated in the field.
+  experimental: boolean
+  // Under the decision while leaf photos can't diagnose this crop (no model in diagnosis/crops.ts).
+  photoNote: string | null
+  // Null for a crop with no weather rule: Home shows it without risk, and no SMS, map or ledger.
+  weather: WeatherSpec | null
+}
+
 const strip = (days: StripDay[]): StripDay[] => days.map(({ date, risk }) => ({ date, risk }))
 
 export const CROPS: Record<CropId, CropSpec> = {
   potato: {
     nameBn: 'আলু',
     ofBn: 'আলুর',
-    diseaseBn: 'ধসা',
-    diseaseOfBn: 'ধসার',
-    riskTitle: 'আজকের ধসা রোগের ঝুঁকি',
-    offSeasonTitle: 'এখন ধসা রোগের মৌসুম নয়',
     plantedQuestion: 'আলু কবে লাগিয়েছেন?',
     startPhrase: 'চারা গজালে',
     afterHarvest: 'ফসল তোলার সময় পেরিয়ে গেছে। নতুন আলু লাগালে তারিখ দিন।',
@@ -79,33 +85,55 @@ export const CROPS: Record<CropId, CropSpec> = {
     // weekly-spray habit is measured, so the ledger counts no money saved either.
     experimental: true,
     photoNote: null,
-    calendarBaseline: false,
-    smsWarning: 'আলুতে ধসার ঝুঁকি (পরীক্ষামূলক)। পাতা দেখুন।',
-    decision: DECISION,
-    assess: assessRisk,
-    classify: (hourly) => strip(classifyDays(summarizeDays(hourly))),
+    weather: {
+      diseaseBn: 'ধসা',
+      diseaseOfBn: 'ধসার',
+      riskTitle: 'আজকের ধসা রোগের ঝুঁকি',
+      offSeasonTitle: 'এখন ধসা রোগের মৌসুম নয়',
+      calendarBaseline: false,
+      smsWarning: 'আলুতে ধসার ঝুঁকি (পরীক্ষামূলক)। পাতা দেখুন।',
+      decision: DECISION,
+      assess: assessRisk,
+      classify: (hourly) => strip(classifyDays(summarizeDays(hourly))),
+    },
   },
   paddy: {
     nameBn: 'ধান',
     ofBn: 'ধানের',
-    diseaseBn: 'ব্লাস্ট',
-    diseaseOfBn: 'ব্লাস্টের',
-    riskTitle: 'আজকের ব্লাস্ট রোগের ঝুঁকি',
-    offSeasonTitle: 'এখন ব্লাস্ট রোগের মৌসুম নয়',
     plantedQuestion: 'ধান কবে রোপণ করেছেন?',
     startPhrase: 'চারা লেগে গেলে',
     afterHarvest: 'ফসল তোলার সময় পেরিয়ে গেছে। নতুন ধান রুইলে তারিখ দিন।',
     experimental: true,
     photoNote: 'ছবি দেখে রোগ চেনা এখন শুধু আলুর পাতায় চলে, ধানের পাতা পরে।',
-    calendarBaseline: false,
-    smsWarning: 'ধানে ব্লাস্ট-ঝুঁকি (পরীক্ষামূলক)। পাতা দেখুন।',
-    decision: BLAST_DECISION,
-    assess: assessBlast,
-    classify: (hourly) => strip(classifyBlastDays(summarizeBlastDays(hourly))),
+    weather: {
+      diseaseBn: 'ব্লাস্ট',
+      diseaseOfBn: 'ব্লাস্টের',
+      riskTitle: 'আজকের ব্লাস্ট রোগের ঝুঁকি',
+      offSeasonTitle: 'এখন ব্লাস্ট রোগের মৌসুম নয়',
+      calendarBaseline: false,
+      smsWarning: 'ধানে ব্লাস্ট-ঝুঁকি (পরীক্ষামূলক)। পাতা দেখুন।',
+      decision: BLAST_DECISION,
+      assess: assessBlast,
+      classify: (hourly) => strip(classifyBlastDays(summarizeBlastDays(hourly))),
+    },
   },
 }
 
 export const cropOf = (season: SeasonId): CropSpec => CROPS[SEASONS[season].crop]
+
+// The crops with a weather rule, in registry order: Home's risk, the map, SMS alerts, the ledger,
+// the assistant's risk passages, /api/risk and the MCP risk tools read only these.
+export const WEATHER_CROPS: CropId[] = CROP_IDS.filter((c) => CROPS[c].weather !== null)
+export const hasWeather = (v: unknown): v is CropId => isCropId(v) && CROPS[v].weather !== null
+
+// The rule of a crop already known to have one (from WEATHER_CROPS or hasWeather).
+export function ruleOf(crop: CropId): WeatherSpec {
+  const rule = CROPS[crop].weather
+  if (!rule) throw new Error(`${crop} has no weather rule`)
+  return rule
+}
+
+export const seasonsOf = (crop: CropId): SeasonId[] => SEASON_IDS.filter((s) => SEASONS[s].crop === crop)
 
 // The paddy season a transplant around `today` most likely belongs to: Boro is planted in winter
 // (Nov–Feb, harvested by May), Aman in the monsoon.

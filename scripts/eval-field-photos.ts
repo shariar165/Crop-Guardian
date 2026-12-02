@@ -11,9 +11,9 @@
 // (--write saves docs/field-photo-test.md, or docs/field-photo-test-paddy.md for paddy)
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { isCropId } from '@/lib/crops'
+import { type CropId } from '@/lib/crops'
 import { modelUrl, parseConfig } from '@/lib/diagnosis/config'
-import { configUrlOf, leafNearOf } from '@/lib/diagnosis/crops'
+import { configUrlOf, leafNearOf, PHOTO_CROPS } from '@/lib/diagnosis/crops'
 import { decide, type PhotoResult } from '@/lib/diagnosis/decide'
 import { resizeGeometry, toTensor } from '@/lib/diagnosis/preprocess'
 import { todayIn } from '@/lib/dates'
@@ -133,7 +133,9 @@ async function main() {
   const argv = process.argv.slice(2)
   const cropAt = argv.indexOf('--crop')
   const crop = cropAt >= 0 ? argv[cropAt + 1] : 'potato'
-  if (!isCropId(crop)) throw new Error(`--crop must be potato or paddy, not ${crop}`)
+  // Only a crop whose model is in place can be run.
+  const isPhotoCrop = (v: string): v is CropId => PHOTO_CROPS.includes(v as CropId)
+  if (!isPhotoCrop(crop)) throw new Error(`--crop must be one of ${PHOTO_CROPS.join(', ')}, not ${crop}`)
   const dir = argv.find((a, i) => !a.startsWith('--') && (cropAt < 0 || i !== cropAt + 1))
   if (!dir) throw new Error('Usage: npx tsx scripts/eval-field-photos.ts <dir> [--crop paddy] [--write]')
   const configUrl = configUrlOf(crop)

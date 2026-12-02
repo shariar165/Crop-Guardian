@@ -51,7 +51,7 @@ export default function AskChat() {
     box.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [turns, pending])
 
-  // `crop` is the farmer's answer to «আলু না ধান?»: the question they asked goes again with it, and
+  // `crop` is the farmer's answer to «কোন ফসলের কথা বলছেন?»: the question they asked goes again with it, and
   // that exchange leaves the chat, so it never goes back to a model as history.
   async function send(question: string, crop?: CropId) {
     const q = question.trim()

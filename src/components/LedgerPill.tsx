@@ -6,7 +6,7 @@ import { toBnDigits } from '@/lib/bn'
 import { cropOf } from '@/lib/crops'
 import { formatTaka } from '@/lib/data'
 import { todayIn } from '@/lib/dates'
-import { type Field, mainField, useChosenSeason, useFields } from '@/lib/fields'
+import { type Field, ledgerFields, mainField, useChosenSeason, useFields } from '@/lib/fields'
 import { useLedger } from '@/lib/useLedger'
 
 const PILL =
@@ -15,12 +15,14 @@ const PILL =
 /**
  * Home's link to a field's ledger (the field Home shows, else the main one), with this season's real
  * savings once there are any. `hidePlantingPrompt`: Home's setup card already asks for the date.
+ * A field without a ledger (a crop with no weather rule, or no date) gets no pill.
  */
 export default function LedgerPill({ field, hidePlantingPrompt = false }: { field?: Field | null; hidePlantingPrompt?: boolean }) {
-  const fields = useFields()
+  const fields = ledgerFields(useFields())
   const chosen = useChosenSeason()
-  const shown = field === undefined ? mainField(fields, todayIn(), chosen) : field
+  const shown = field === undefined ? mainField(fields, todayIn(), chosen) : field && (fields.find((f) => f.season === field.season) ?? null)
   const state = useLedger(shown)
+  if (field && !shown) return null
   const href = shown ? `/ledger?field=${shown.season}` : '/ledger'
   if (state.status === 'ready' && state.ledger.savedCount > 0) {
     return (

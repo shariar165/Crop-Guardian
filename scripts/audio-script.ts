@@ -4,7 +4,7 @@
 // Run: npx tsx scripts/audio-script.ts [--write]   (--write saves docs/audio-script.md)
 import { writeFileSync } from 'node:fs'
 import { AUDIO_KEY } from '@/lib/audioKeys'
-import { CROP_IDS, CROPS } from '@/lib/crops'
+import { CROP_IDS, CROPS, ruleOf, WEATHER_CROPS } from '@/lib/crops'
 import { RISK_VIEW, RISKS } from '@/lib/data'
 import { QUESTIONS } from '@/lib/diagnosis/questions'
 import { INTRO, speechOf } from '@/lib/guide'
@@ -14,10 +14,10 @@ type Line = { key: string; text: string; where: string }
 const lines: Line[] = [
   ...RISKS.map((r) => ({ key: AUDIO_KEY.riskWord(r), text: RISK_VIEW[r].word, where: "Home's শুনুন: the risk word" })),
   ...RISKS.map((r) => ({ key: AUDIO_KEY.riskTitle(r), text: RISK_VIEW[r].title, where: "Home's শুনুন: the decision's title" })),
-  ...CROP_IDS.flatMap((c) =>
+  ...WEATHER_CROPS.flatMap((c) =>
     RISKS.map((r) => ({
       key: AUDIO_KEY.decision(c, r),
-      text: CROPS[c].decision[r],
+      text: ruleOf(c).decision[r],
       where: `Home's শুনুন: ${CROPS[c].nameBn}'s decision (only when no danger day is ahead; that text names the day)`,
     })),
   ),

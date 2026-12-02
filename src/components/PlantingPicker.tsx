@@ -4,10 +4,10 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { syncAlertFields } from '@/app/account/actions'
 import { BN_MONTHS, bnDate, bnDayMonth, toBnDigits } from '@/lib/bn'
-import { type CropId, CROPS, isSeasonId, paddySeasonFor, SEASONS, type SeasonId } from '@/lib/crops'
+import { CROP_IDS, type CropId, CROPS, isSeasonId, paddySeasonFor, SEASONS, type SeasonId, seasonsOf } from '@/lib/crops'
 import { todayIn } from '@/lib/dates'
 import { useHydrated } from '@/lib/deviceStore'
-import { type Field, readFields, saveField, useFields } from '@/lib/fields'
+import { type Field, readFields, removeField, saveField, useFields } from '@/lib/fields'
 import { plantingChips } from '@/lib/plantingChips'
 import { seasonFor } from '@/lib/season'
 import { primaryClass } from './Buttons'
@@ -32,8 +32,13 @@ export default function PlantingPicker({ back, start }: { back: string; start: s
     <div className="mt-3 flex shrink-0 flex-col gap-4 px-4">
       {fields.length > 0 && <FieldList fields={fields} onPick={setSeason} />}
       <CropChoice season={current} onChange={setSeason} />
-      {/* Remount per season and saved date, so the form starts from that field's date. */}
-      <DateForm key={`${current}:${field?.planted ?? 'new'}`} season={current} field={field} back={back} />
+      {/* Remount per season and saved date, so the form starts from that field's date. A tree crop
+          has no date, so it is kept with one button. */}
+      {SEASONS[current].perennial ? (
+        <PerennialForm key={current} season={current} field={field} back={back} />
+      ) : (
+        <DateForm key={`${current}:${field?.planted ?? 'new'}`} season={current} field={field} back={back} />
+      )}
     </div>
   )
 }
@@ -44,6 +49,8 @@ function FieldList({ fields, onPick }: { fields: Field[]; onPick: (s: SeasonId) 
     <ul className="m-0 flex list-none flex-col gap-2 p-0">
       {fields.map((f) => {
         const s = seasonFor(today, f.planted, f.season)
+        // Only a crop with a weather rule has risk news to date.
+        const news = CROPS[SEASONS[f.season].crop].weather !== null && f.planted !== null
         return (
           <li key={f.season}>
             <button
@@ -53,11 +60,14 @@ function FieldList({ fields, onPick }: { fields: Field[]; onPick: (s: SeasonId) 
             >
               <span className="flex flex-col">
                 <span className="text-base font-bold">
-                  {SEASONS[f.season].nameBn} · রোপণ {bnDate(f.planted)}
+                  {SEASONS[f.season].nameBn}
+                  {f.planted !== null && ` · রোপণ ${bnDate(f.planted)}`}
                 </span>
-                <span className="text-sm text-muted">
-                  ঝুঁকির খবর: {bnDate(s.start)} থেকে {bnDate(s.end)}
-                </span>
+                {news && (
+                  <span className="text-sm text-muted">
+                    ঝুঁকির খবর: {bnDate(s.start)} থেকে {bnDate(s.end)}
+                  </span>
+                )}
               </span>
               <span className="shrink-0 text-base font-semibold text-teal">বদলান</span>
             </button>
@@ -68,16 +78,17 @@ function FieldList({ fields, onPick }: { fields: Field[]; onPick: (s: SeasonId) 
   )
 }
 
+// Up to three a row, so more crops wrap onto a second row instead of shrinking.
 function Toggle({ options, value, onChange, label }: { options: [string, string][]; value: string; onChange: (v: string) => void; label: string }) {
   return (
-    <div role="group" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-2">
+    <div role="group" aria-label={label} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(options.length, 3)}, minmax(0, 1fr))` }}>
       {options.map(([id, name]) => (
         <button
           key={id}
           type="button"
           aria-pressed={id === value}
           onClick={() => onChange(id)}
-          className={`h-12 rounded-[14px] border-2 text-lg font-bold ${id === value ? 'border-ink bg-ink text-cream' : 'border-line bg-paper text-ink'}`}
+          className={`min-h-12 rounded-[14px] border-2 text-lg font-bold ${id === value ? 'border-ink bg-ink text-cream' : 'border-line bg-paper text-ink'}`}
         >
           {name}
         </button>
@@ -88,10 +99,9 @@ function Toggle({ options, value, onChange, label }: { options: [string, string]
 
 function CropChoice({ season, onChange }: { season: SeasonId; onChange: (s: SeasonId) => void }) {
   const crop = SEASONS[season].crop
-  const crops: [CropId, string][] = [
-    ['potato', CROPS.potato.nameBn],
-    ['paddy', CROPS.paddy.nameBn],
-  ]
+  const crops: [CropId, string][] = CROP_IDS.map((c) => [c, CROPS[c].nameBn])
+  // Paddy's season follows the month (Boro in winter, Aman in the monsoon); any other crop opens on its first.
+  const seasonOfCrop = (c: CropId): SeasonId => (c === 'paddy' ? paddySeasonFor(todayIn()) : seasonsOf(c)[0])
   return (
     <div className="flex flex-col gap-2">
       <span className="text-sm font-semibold text-muted">কোন ফসল?</span>
@@ -99,7 +109,7 @@ function CropChoice({ season, onChange }: { season: SeasonId; onChange: (s: Seas
         label="ফসল"
         options={crops}
         value={crop}
-        onChange={(c) => onChange(c === 'paddy' ? paddySeasonFor(todayIn()) : 'potato')}
+        onChange={(c) => onChange(seasonOfCrop(c as CropId))}
       />
       {crop === 'paddy' && (
         <Toggle
@@ -116,6 +126,61 @@ function CropChoice({ season, onChange }: { season: SeasonId; onChange: (s: Seas
   )
 }
 
+// A tree crop (mango) has no planting date: the farmer only says the trees are there.
+function PerennialForm({ season, field, back }: { season: SeasonId; field: Field | null; back: string }) {
+  const router = useRouter()
+  const [error, setError] = useState<string | null>(null)
+  function save() {
+    if (!saveField(season, null)) {
+      setError('এই ফোনে জমি রাখা গেল না।')
+      return
+    }
+    syncAlertFields(readFields()).catch(() => {})
+    router.push(back)
+  }
+  return (
+    <>
+      {error && (
+        <p role="alert" className="m-0 text-[0.9375rem] font-semibold text-danger">
+          {error}
+        </p>
+      )}
+      <button type="button" onClick={save} className={`${primaryClass} min-h-[64px] font-display text-[1.375rem] font-extrabold`}>
+        গাছ আছে, রাখুন
+      </button>
+      {field && <DeleteField season={season} back={back} />}
+    </>
+  )
+}
+
+// Deleting loses the field (and its date and ledger), so it asks once, in place.
+function DeleteField({ season, back }: { season: SeasonId; back: string }) {
+  const router = useRouter()
+  const [confirm, setConfirm] = useState(false)
+  function remove() {
+    if (!removeField(season)) return
+    syncAlertFields(readFields()).catch(() => {})
+    router.push(back)
+  }
+  return confirm ? (
+    <div role="alertdialog" aria-labelledby="delete-q" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 py-1">
+      <span id="delete-q" className="text-base font-bold">
+        মুছে ফেলবেন?
+      </span>
+      <button type="button" onClick={remove} className="min-h-11 rounded-full border-0 bg-danger px-4 text-base font-bold text-white">
+        হ্যাঁ, মুছুন
+      </button>
+      <button type="button" autoFocus onClick={() => setConfirm(false)} className="min-h-11 rounded-full border-2 border-ink bg-transparent px-5 text-base font-bold text-ink">
+        না
+      </button>
+    </div>
+  ) : (
+    <button type="button" onClick={() => setConfirm(true)} className="min-h-11 self-center border-0 bg-transparent px-2 text-base font-bold text-danger underline">
+      এই জমি মুছে ফেলুন
+    </button>
+  )
+}
+
 function DateForm({ season, field, back }: { season: SeasonId; field: Field | null; back: string }) {
   const router = useRouter()
   const today = todayIn()
@@ -124,7 +189,6 @@ function DateForm({ season, field, back }: { season: SeasonId; field: Field | nu
   const [error, setError] = useState<string | null>(null)
   const chips = plantingChips(today, season)
   // The dropdowns open for "অন্য তারিখ", or for a saved date no chip matches.
-  const [confirmDelete, setConfirmDelete] = useState(false)
   const [custom, setCustom] = useState(field !== null && !chips.some((c) => c.date === field.planted))
 
   const [year, month, day] = date.split('-').map(Number)
@@ -137,7 +201,7 @@ function DateForm({ season, field, back }: { season: SeasonId; field: Field | nu
     setError(null)
   }
 
-  function save(value: string | null) {
+  function save(value: string) {
     if (!saveField(season, value)) {
       setError('এই ফোনে তারিখ রাখা গেল না।')
       return
@@ -150,7 +214,10 @@ function DateForm({ season, field, back }: { season: SeasonId; field: Field | nu
   return (
     <>
       <p className="m-0 text-[0.9375rem] leading-[1.45]">
-        {crop.plantedQuestion} তারিখ দিলে চারা থেকে ফসল তোলা পর্যন্ত ঠিক সময়ে {crop.diseaseBn} রোগের ঝুঁকির খবর পাবেন, আর মৌসুমের হিসাব শুরু হবে।
+        {/* Only a crop with a weather rule has risk news and a ledger to promise. */}
+        {crop.weather
+          ? `${crop.plantedQuestion} তারিখ দিলে চারা থেকে ফসল তোলা পর্যন্ত ঠিক সময়ে ${crop.weather.diseaseBn} রোগের ঝুঁকির খবর পাবেন, আর মৌসুমের হিসাব শুরু হবে।`
+          : crop.plantedQuestion}
       </p>
 
       <div role="group" aria-label="কবে লাগিয়েছেন" className="grid grid-cols-3 gap-2">
@@ -236,25 +303,7 @@ function DateForm({ season, field, back }: { season: SeasonId; field: Field | nu
       <button type="button" disabled={future} onClick={() => save(date)} className={`${primaryClass} h-[64px] font-display text-[1.375rem] font-extrabold disabled:opacity-50`}>
         তারিখ রাখুন
       </button>
-      {field &&
-        // Deleting loses the field's date and its ledger, so it asks once, in place.
-        (confirmDelete ? (
-          <div role="alertdialog" aria-labelledby="delete-q" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 py-1">
-            <span id="delete-q" className="text-base font-bold">
-              মুছে ফেলবেন?
-            </span>
-            <button type="button" onClick={() => save(null)} className="min-h-11 rounded-full border-0 bg-danger px-4 text-base font-bold text-white">
-              হ্যাঁ, মুছুন
-            </button>
-            <button type="button" autoFocus onClick={() => setConfirmDelete(false)} className="min-h-11 rounded-full border-2 border-ink bg-transparent px-5 text-base font-bold text-ink">
-              না
-            </button>
-          </div>
-        ) : (
-          <button type="button" onClick={() => setConfirmDelete(true)} className="min-h-11 self-center border-0 bg-transparent px-2 text-base font-bold text-danger underline">
-            এই জমি মুছে ফেলুন
-          </button>
-        ))}
+      {field && <DeleteField season={season} back={back} />}
     </>
   )
 }

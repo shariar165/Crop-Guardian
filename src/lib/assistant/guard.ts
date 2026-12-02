@@ -16,7 +16,8 @@ export const OUT_OF_SCOPE = 'আমি শুধু আলু আর ধান�
 export const NO_SOURCE = 'এ বিষয়ে অ্যাপের পরামর্শে কিছু পাইনি। উপসহকারী কৃষি কর্মকর্তাকে জিজ্ঞেস করুন, বা পাতার ছবি তুলে পাঠান।'
 // Said before a passage shown as it stands: it is the closest advice, not an answer to the question.
 export const PASSAGE_INTRO = 'এখন উত্তর লেখা যাচ্ছে না। অ্যাপের পরামর্শের সবচেয়ে কাছের অংশ:'
-export const ASK_CROP = 'আলু না ধান?'
+// Asked when no crop is known; the screen answers it with a button per crop.
+export const ASK_CROP = 'কোন ফসলের কথা বলছেন?'
 export const UNAVAILABLE = 'এখন উত্তর দিতে পারছি না। একটু পরে আবার চেষ্টা করুন, বা «আলু চাষের পরামর্শ» পাতা দেখুন।'
 
 export type QuestionCheck = { ok: true; text: string } | { ok: false; reason: 'empty' | 'long' }

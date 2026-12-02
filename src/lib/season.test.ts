@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addDays } from '@/lib/dates'
-import { EMERGENCE_DAYS, HARVEST_DAYS, offSeasonMessage, riskActive, seasonFor } from '@/lib/season'
+import { SEASONS, type SeasonSpec } from '@/lib/crops'
+import { EMERGENCE_DAYS, HARVEST_DAYS, offSeasonMessage, riskActive, seasonFor, seasonFrom } from '@/lib/season'
 
 const PLANTED = '2025-11-01'
 
@@ -72,5 +73,26 @@ describe('seasonFor paddy', () => {
     assert.equal(seasonFor('2026-10-20', null, 'aman').phase, 'during')
     assert.deepEqual(seasonFor('2026-11-16', null, 'aman'), { phase: 'before', start: '2027-07-15', end: '2027-11-15', source: 'fallback' })
     assert.equal(offSeasonMessage(seasonFor('2026-07-01', null, 'aman'), 'aman'), '১৫ জুলাই ২০২৬ থেকে ঝুঁকির খবর দেব')
+  })
+})
+
+describe('a perennial season (a tree crop, before the registry has one)', () => {
+  const ORCHARD: SeasonSpec = { crop: 'potato', nameBn: 'বাগান', startDays: 0, endDays: 0, fallback: { start: { month: 1, day: 1 }, end: { month: 12, day: 31 } }, perennial: true }
+
+  it('is always in the field, with no planting date', () => {
+    for (const today of ['2026-01-01', '2026-06-15', '2026-12-31']) {
+      const s = seasonFrom(today, null, ORCHARD)
+      assert.equal(s.phase, 'during', today)
+      assert.equal(s.source, 'perennial')
+      assert.equal(riskActive(s), true)
+    }
+  })
+
+  it('ignores a date if one is given', () => {
+    assert.equal(seasonFrom('2026-06-15', '2020-01-01', ORCHARD).phase, 'during')
+  })
+
+  it('leaves the registry seasons as they were', () => {
+    assert.deepEqual(seasonFrom('2026-01-10', PLANTED, SEASONS.potato), seasonFor('2026-01-10', PLANTED, 'potato'))
   })
 })

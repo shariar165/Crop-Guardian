@@ -12,7 +12,7 @@
 // No server-only import: scripts/eval-assistant.ts runs the same code with its own database client.
 import { generateText, type LanguageModelUsage, type ModelMessage, NoObjectGeneratedError, Output } from 'ai'
 import { z } from 'zod'
-import { type CropId } from '@/lib/crops'
+import { type CropId, hasWeather } from '@/lib/crops'
 import { bnDate } from '@/lib/bn'
 import { DAY_STATE, type Risk } from '@/lib/data'
 import { RISK_RULE } from '@/lib/guide'
@@ -49,7 +49,7 @@ export type AskResult = {
   sources: AskSource[]
   escalate: boolean
   kind: 'greeting' | 'off_topic' | 'question'
-  // The answer is ASK_CROP: the screen offers the two crops as buttons.
+  // The answer is ASK_CROP: the screen offers the crops as buttons.
   askCrop: boolean
   // Shown under every model-written answer.
   note: string | null
@@ -195,9 +195,11 @@ export async function ask(
   // question its guess is how a question about the app's colours got paddy's answer.
   const scope = questionScope(question, { ...plan, crop: past.length > 0 ? plan.crop : null }, field)
 
-  if (plan.wantsRule && scope.crop) {
-    const chunk = chunkById(RULE_CHUNK[scope.crop])!
-    return remember({ ...fixed('question', RISK_RULE[scope.crop], { ...spent, shown: [chunk.id] }), sources: [sourceOf(chunk)], note: EXPERIMENTAL_NOTE })
+  const ruleId = scope.crop ? RULE_CHUNK[scope.crop] : undefined
+  const ruleText = scope.crop ? RISK_RULE[scope.crop] : undefined
+  if (plan.wantsRule && ruleId && ruleText) {
+    const chunk = chunkById(ruleId)!
+    return remember({ ...fixed('question', ruleText, { ...spent, shown: [chunk.id] }), sources: [sourceOf(chunk)], note: EXPERIMENTAL_NOTE })
   }
 
   const found = await searchKb(deps.query, question, plan.queries, scope)
@@ -211,7 +213,8 @@ export async function ask(
   const chunks = cropOpen ? found.filter((c) => !cropOf(c)) : found
   const shown = new Map<string, KbPassage>(chunks.map((c) => [c.id, c]))
 
-  const riskCrops = plan.wantsRisk ? (scope.crop ? [scope.crop] : namedCrops(question)) : []
+  // Only a crop with a weather rule has a forecast risk to put in the prompt.
+  const riskCrops = (plan.wantsRisk ? (scope.crop ? [scope.crop] : namedCrops(question)) : []).filter(hasWeather)
   const forecast = (
     await Promise.all(
       riskCrops.map((crop) =>

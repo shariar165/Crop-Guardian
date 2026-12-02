@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useId, useState } from 'react'
 import { toBnDigits } from '@/lib/bn'
-import { type CropId, CROP_IDS, CROPS, SEASONS } from '@/lib/crops'
+import { type CropId, CROPS, hasWeather, ruleOf, SEASONS, WEATHER_CROPS } from '@/lib/crops'
 import { DAY_STATE, type Risk } from '@/lib/data'
 import { todayIn } from '@/lib/dates'
 import { mainField, useChosenSeason, useFields } from '@/lib/fields'
@@ -55,7 +55,7 @@ export default function MapView({
   mine,
 }: {
   area: MapArea
-  risksByCrop: Record<CropId, UnionRisk[]> | null
+  risksByCrop: Partial<Record<CropId, UnionRisk[]>> | null
   counts: CaseCounts | null
   mine: string | null
 }) {
@@ -64,9 +64,11 @@ export default function MapView({
   const fields = useFields()
   const chosen = useChosenSeason()
   const [picked, setPicked] = useState<CropId | null>(null)
-  // Open on the crop of the field Home shows, until the farmer picks one here.
+  // Open on the crop of the field Home shows, until the farmer picks one here. The map colours by
+  // weather risk, so only a crop with a rule.
   const main = mainField(fields, todayIn(), chosen)
-  const crop = picked ?? (main ? SEASONS[main.season].crop : 'potato')
+  const mainCrop = main ? SEASONS[main.season].crop : null
+  const crop = picked ?? (hasWeather(mainCrop) ? mainCrop : WEATHER_CROPS[0])
   const risks = risksByCrop?.[crop] ?? null
   const uid = useId().replace(/:/g, '')
   const hatch = `hatch-${uid}`
@@ -95,7 +97,7 @@ export default function MapView({
   return (
     <>
       <div role="group" aria-label="কোন ফসলের ঝুঁকি" className="mx-4 mt-3 flex shrink-0 gap-2">
-        {CROP_IDS.map((c) => (
+        {WEATHER_CROPS.map((c) => (
           <button
             key={c}
             type="button"
@@ -105,7 +107,7 @@ export default function MapView({
               c === crop ? 'border-ink bg-ink text-cream' : 'border-line bg-paper text-ink'
             }`}
           >
-            {CROPS[c].nameBn} · {CROPS[c].diseaseBn}
+            {CROPS[c].nameBn} · {ruleOf(c).diseaseBn}
           </button>
         ))}
       </div>
@@ -198,7 +200,7 @@ export default function MapView({
 
       <div className="mx-[18px] mt-2.5 flex shrink-0 flex-wrap gap-3 text-sm font-semibold">
         <span className="text-muted">
-          আজকের {CROPS[crop].diseaseBn} ঝুঁকি{CROPS[crop].experimental ? ' (পরীক্ষামূলক)' : ''}:
+          আজকের {ruleOf(crop).diseaseBn} ঝুঁকি{CROPS[crop].experimental ? ' (পরীক্ষামূলক)' : ''}:
         </span>
         {ORDER.map((r) => (
           <span key={r} className="flex items-center gap-[5px]">
@@ -260,7 +262,7 @@ export default function MapView({
           name={openUnion.nameBn}
           id={openUnion.id}
           risk={riskOf(openUnion.id)}
-          disease={CROPS[crop].diseaseBn}
+          disease={ruleOf(crop).diseaseBn}
           cases={caseCount(openUnion.id)}
           mine={openUnion.id === mine}
           onClose={() => setOpen(null)}
