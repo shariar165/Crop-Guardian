@@ -1,5 +1,5 @@
 {
-  "model_file": "crop_guardian_v2.onnx",
+  "model_file": "crop_guardian_v2_fp16w.onnx",
   "input_name": "image",
   "output_name": "logits",
   "classes": [

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
+import { basename, dirname } from 'node:path'
 import { describe, it } from 'node:test'
 import { CROP_IDS } from '@/lib/crops'
 import { classesOf, cropOfRecord, PHOTO_CROPS, PHOTO_SPECS } from '@/lib/diagnosis/crops'
@@ -12,6 +13,15 @@ describe('each crop the camera can diagnose', () => {
       const config = configOf(crop)
       assert.ok(config, `${configPathOf(crop)} is missing`)
       assert.ok(existsSync(modelPathOf(crop, config)), `${config.modelFile} is missing`)
+    })
+
+    // Models ship with FP16 weights (scripts/compress_model.py), about 8 MB. A 16 MB FP32 export, or an
+    // old model left next to the new one, would double what every phone downloads.
+    it(`${crop}: ships one compressed model, and nothing else, in its folder`, () => {
+      const path = modelPathOf(crop, configOf(crop)!)
+      assert.ok(statSync(path).size < 10_000_000, `${basename(path)} is ${statSync(path).size} bytes: compress it`)
+      const models = readdirSync(dirname(path)).filter((f) => f.endsWith('.onnx'))
+      assert.deepEqual(models, [basename(path)])
     })
 
     it(`${crop}: the config names the classes and Bengali labels the advice was written for`, () => {

@@ -108,6 +108,19 @@ export const cacheAvailable = () => typeof caches !== 'undefined'
 // The model sits next to its config.
 export const modelUrl = (configUrl: string, modelFile: string) => configUrl.slice(0, configUrl.lastIndexOf('/') + 1) + modelFile
 
+// The cached models a new config has replaced: every other .onnx in the same folder as the current
+// model, so an update doesn't leave 16 MB behind on a farmer's phone. The folder must match exactly:
+// potato's /model/ is the parent of paddy's /model/paddy/, and loading one must not drop the other.
+export function staleModels(cachedUrls: string[], currentModelUrl: string): string[] {
+  const path = (u: string) => new URL(u, 'http://x').pathname
+  const folder = (p: string) => p.slice(0, p.lastIndexOf('/') + 1)
+  const current = path(currentModelUrl)
+  return cachedUrls.filter((u) => {
+    const p = path(u)
+    return p !== current && p.endsWith('.onnx') && folder(p) === folder(current)
+  })
+}
+
 // The latest config when online, else the copy cached last time.
 export async function loadConfig(url: string): Promise<DiagnosisConfig> {
   try {
