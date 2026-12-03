@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import BottomNav from '@/components/BottomNav'
 import { PrimaryLink } from '@/components/Buttons'
-import FieldsGate, { type CropPanels, ExperimentalNote, HomeCameraButton } from '@/components/FieldsGate'
+import FieldsGate, { type CropPanels, type CropRisks, ExperimentalNote, GuideLink, HomeCameraButton } from '@/components/FieldsGate'
 import FirstRunIntro from '@/components/FirstRunIntro'
 import HomeHeader from '@/components/HomeHeader'
 import InstallButton from '@/components/InstallButton'
@@ -10,12 +10,14 @@ import { DayGlyph } from '@/components/illustrations'
 import LedgerPill from '@/components/LedgerPill'
 import SmsOffer from '@/components/SmsOffer'
 import SprayButton from '@/components/SprayButton'
-import { CROP_IDS, type CropId, CROPS } from '@/lib/crops'
+import { CROP_IDS, type CropId, CROPS, ruleOf, WEATHER_CROPS } from '@/lib/crops'
 import { DAY_STATE, type Risk, RISK_VIEW } from '@/lib/data'
 import { viewerAlerts } from '@/lib/alertDb'
 import { AUDIO_KEY, type SpeechPart } from '@/lib/audioKeys'
 import { bnWeekday } from '@/lib/bn'
+import { GUIDE_CROPS } from '@/lib/cropGuides'
 import { todayIn } from '@/lib/dates'
+import { canDiagnose } from '@/lib/diagnosis/crops'
 import { getPlace } from '@/lib/place'
 import { showcaseActive } from '@/lib/showcase'
 import { buildDecision, type RiskAssessment } from '@/lib/risk'
@@ -31,11 +33,11 @@ async function loadForecast(lat: number, lon: number): Promise<HourlyForecast | 
   }
 }
 
-// Every crop's risk from the one forecast, or null if any rule can't read it.
-function assessAll(hourly: HourlyForecast): Record<CropId, RiskAssessment> | null {
+// Every rule's risk from the one forecast, or null if any rule can't read it.
+function assessAll(hourly: HourlyForecast): Partial<Record<CropId, RiskAssessment>> | null {
   try {
     const today = todayIn()
-    return Object.fromEntries(CROP_IDS.map((c) => [c, CROPS[c].assess(hourly, today)])) as Record<CropId, RiskAssessment>
+    return Object.fromEntries(WEATHER_CROPS.map((c) => [c, ruleOf(c).assess(hourly, today)]))
   } catch (err) {
     console.error('Live risk unavailable:', err)
     return null
@@ -69,7 +71,7 @@ type Viewer = { signedIn: boolean; alerts: boolean; hasUnion: boolean }
 // Home's header, 5-day strip and decision for one crop. `viewer.alerts`: they get SMS alerts.
 function cropPanels(crop: CropId, live: RiskAssessment, place: string, viewer: Viewer): CropPanels {
   const { alerts } = viewer
-  const spec = CROPS[crop]
+  const spec = ruleOf(crop)
   const { today: risk, reason } = live
   const view = RISK_VIEW[risk]
   const BadgeIcon = BADGE_ICON[risk]
@@ -147,6 +149,44 @@ function cropPanels(crop: CropId, live: RiskAssessment, place: string, viewer: V
   }
 }
 
+// Home's parts for a crop with no weather rule: no risk colour, 5-day strip or weather decision,
+// only the crop and a reminder to look at the leaves, with the camera for that crop if it has a model.
+function noRulePanels(crop: CropId, place: string): CropPanels {
+  const spec = CROPS[crop]
+  const title = 'এই ফসলের আবহাওয়ার ঝুঁকির খবর এখনো নেই'
+  const photo = canDiagnose(crop)
+  const advice = photo ? 'নিয়মিত পাতা দেখুন। দাগ বা পোকা দেখলে ছবি তুলুন।' : 'নিয়মিত পাতা দেখুন।'
+  return {
+    risk: null,
+    header: (
+      <HomeHeader view={RISK_VIEW.safe} place={place} speech={`${place}। ${spec.nameBn}। ${title}। ${advice}`}>
+        <span className="text-[0.9375rem] font-medium">{spec.nameBn}</span>
+        <h1 className="m-0 font-display text-[1.625rem] leading-[1.15] font-extrabold">{title}</h1>
+      </HomeHeader>
+    ),
+    strip: null,
+    decision: (
+      <section className="stitch-lg mx-4 mt-3.5 flex shrink-0 items-start gap-3.5 rounded-[20px] p-4">
+        <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-mist text-teal">
+          <SproutIcon size={32} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="text-sm font-semibold text-muted">আজকের পরামর্শ</span>
+          <p className="m-0 text-[0.9375rem] leading-[1.45]">{advice}</p>
+          {photo ? (
+            <PrimaryLink href={`/camera?crop=${crop}`} className="mt-1.5 min-h-12 gap-2 self-start px-4 text-base font-bold">
+              <CameraIcon size={22} weight={2.2} />
+              পাতার ছবি তুলুন
+            </PrimaryLink>
+          ) : (
+            spec.photoNote && <p className="m-0 text-sm leading-[1.4] font-semibold text-amber">{spec.photoNote}</p>
+          )}
+        </div>
+      </section>
+    ),
+  }
+}
+
 // Today's live risk at the farmer's union (or the upazila) for each field in season (see FieldsGate).
 export default async function Home() {
   const [place, sms] = await Promise.all([getPlace(), viewerAlerts()])
@@ -157,7 +197,7 @@ export default async function Home() {
   const live = hourly && assessAll(hourly)
   const showcase = showcaseActive()
 
-  const riskByCrop = live ? (Object.fromEntries(CROP_IDS.map((c) => [c, live[c].today])) as Record<CropId, Risk>) : null
+  const riskByCrop: CropRisks | null = live ? Object.fromEntries(CROP_IDS.map((c) => [c, live[c]?.today ?? null])) : null
   let gate: React.ReactNode
   if (!live) {
     gate = (
@@ -167,7 +207,12 @@ export default async function Home() {
       </>
     )
   } else {
-    const panels = Object.fromEntries(CROP_IDS.map((c) => [c, cropPanels(c, live[c], placeLabel, viewer)])) as Record<CropId, CropPanels>
+    const panels = Object.fromEntries(
+      CROP_IDS.map((c) => {
+        const assessed = live[c]
+        return [c, assessed ? cropPanels(c, assessed, placeLabel, viewer) : noRulePanels(c, placeLabel)]
+      }),
+    ) as Record<CropId, CropPanels>
     gate = <FieldsGate today={todayIn()} place={placeLabel} hasUnion={place.union !== null} panels={panels} />
   }
 
@@ -179,9 +224,7 @@ export default async function Home() {
 
       <div className="flex shrink-0 flex-col gap-2.5 px-4 pb-3.5">
         <HomeCameraButton today={todayIn()} risks={riskByCrop} />
-        <Link href="/potato" className="self-center text-base font-bold text-teal">
-          আলু চাষের পরামর্শ →
-        </Link>
+        <GuideLink today={todayIn()} risks={riskByCrop} guides={GUIDE_CROPS} />
         <InstallButton />
         {/* Showcase mode only (src/lib/showcase.ts): the English page for a competition's judges. */}
         {showcase && (

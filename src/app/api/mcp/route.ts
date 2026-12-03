@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { placeOf, unionById } from '@/lib/areas'
 import { KB, questionScope } from '@/lib/assistant/kb'
 import { searchKb } from '@/lib/assistant/retrieve'
-import { CROPS } from '@/lib/crops'
+import { type CropId, ruleOf, WEATHER_CROPS } from '@/lib/crops'
 import { daysBetween, isIsoDate, todayIn } from '@/lib/dates'
 import { db } from '@/lib/db'
 import { diagnosisClasses, findUnions } from '@/lib/mcpTools'
@@ -14,7 +14,12 @@ import { fetchHourlyPast, MAX_PAST_DAYS } from '@/lib/weather'
 // another agent can use the same risk engine, area index and advice as the app. Read-only.
 // With MCP_SECRET set, every call needs "Authorization: Bearer <MCP_SECRET>".
 
-const crop = z.enum(['potato', 'paddy']).describe('potato: late blight (Hutton criteria, experimental); paddy: rice blast (experimental rule)')
+// What each crop's weather rule forecasts, for the tools' description.
+const CROP_RULE_EN: Partial<Record<CropId, string>> = { potato: 'late blight (Hutton criteria)', paddy: 'rice blast (draft rule)' }
+// Only the crops with a weather rule; the others have no risk to ask for.
+const crop = z
+  .enum(WEATHER_CROPS as [CropId, ...CropId[]])
+  .describe(WEATHER_CROPS.map((c) => `${c}: ${CROP_RULE_EN[c] ?? 'weather rule'} (experimental)`).join('; '))
 const unionId = z.string().describe('A union id from find_union, e.g. "bogura-shibganj.kichak"')
 
 const json = (value: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(value, null, 2) }] })
@@ -68,7 +73,7 @@ const handler = createMcpHandler(
         const place = placeOf(union)
         try {
           const hourly = await fetchHourlyPast(place.lat, place.lon, Math.min(daysBetween(from, today) + 1, MAX_PAST_DAYS))
-          return json({ place: place.name, crop, days: CROPS[crop].classify(hourly).filter((d) => d.date >= from && d.date <= today) })
+          return json({ place: place.name, crop, days: ruleOf(crop).classify(hourly).filter((d) => d.date >= from && d.date <= today) })
         } catch {
           return fail('Past weather is unavailable right now.')
         }

@@ -4,9 +4,9 @@
 import { useMemo } from 'react'
 import { isSeasonId, type SeasonId } from '@/lib/crops'
 import { store, useStored } from '@/lib/deviceStore'
-import { bySeason, type Field, inSeason, parseFields } from '@/lib/fieldList'
+import { bySeason, type DatedField, type Field, inSeason, ledgerFields, parseFields } from '@/lib/fieldList'
 
-export { type Field, inSeason, parseFields }
+export { type DatedField, type Field, inSeason, ledgerFields, parseFields }
 
 const FIELDS_KEY = 'crop-guardian:fields'
 // Before fields, the phone kept one potato planting date. It still becomes the potato field,
@@ -36,10 +36,14 @@ function writeFields(fields: Field[]): boolean {
   return true
 }
 
-// Sets (or with null, removes) the season's field. Returns false if the device would not store it.
+// Sets the season's field: its date, or null for a perennial crop, which has none. Returns false
+// if the device would not store it.
 export function saveField(season: SeasonId, planted: string | null): boolean {
-  const others = readFields().filter((f) => f.season !== season)
-  return writeFields(planted ? [...others, { season, planted }] : others)
+  return writeFields([...readFields().filter((f) => f.season !== season), { season, planted }])
+}
+
+export function removeField(season: SeasonId): boolean {
+  return writeFields(readFields().filter((f) => f.season !== season))
 }
 
 export function useChosenSeason(): SeasonId | null {
@@ -51,6 +55,6 @@ export const chooseSeason = (season: SeasonId) => store(CHOSEN_KEY, season)
 
 // The field the ledger and Home's pill follow when none is picked: the one last chosen on Home,
 // else the first in season, else the first. Null with no fields.
-export function mainField(fields: Field[], today: string, chosen: SeasonId | null): Field | null {
+export function mainField<F extends Field>(fields: F[], today: string, chosen: SeasonId | null): F | null {
   return fields.find((f) => f.season === chosen) ?? fields.find((f) => inSeason(f, today)) ?? fields[0] ?? null
 }

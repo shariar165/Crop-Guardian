@@ -72,7 +72,7 @@ export function buildLedger({
   season?: SeasonId
 }): Ledger {
   const span = ledgerSpan(planting, today, season)
-  const quietKind: WeekKind = CROPS[SEASONS[season].crop].calendarBaseline ? 'saved' : 'calm'
+  const quietKind: WeekKind = CROPS[SEASONS[season].crop].weather?.calendarBaseline ? 'saved' : 'calm'
   const weeks: LedgerWeek[] = []
   if (span) {
     const riskOn = new Map(days.map((d) => [d.date, d.risk]))

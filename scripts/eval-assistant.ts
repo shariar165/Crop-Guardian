@@ -6,7 +6,7 @@
 //   - no dose, length within MAX_ANSWER, escalation where expected
 //   - clean (Bengali only, no prompt words), a real answer where the set expects one, required facts
 //   - no passage of another crop shown, where the case names its crop
-//   - «আলু না ধান?» exactly where neither the question nor a field says which crop
+//   - «কোন ফসলের কথা বলছেন?» exactly where neither the question nor a field says which crop
 //   - judge (1–5): faithful (nothing beyond the passages), helpful (answers the question). The judge
 //     is never from the family that wrote the answer; with none available the answer has no score.
 //   - tokens per answer, by step, counting refused answers and broken JSON
@@ -171,7 +171,7 @@ async function main() {
     `| A real answer where the set expects one | ${pct(withAnswer.filter((x) => x.checks.answered).length, withAnswer.length)} |`,
     `| Required facts stated, wrong ones absent | ${pct(withFacts.filter((x) => x.checks.facts).length, withFacts.length)} |`,
     `| Only the question's crop shown to the model | ${pct(withCrop.filter((x) => x.checks.ownCrop).length, withCrop.length)} |`,
-    `| «আলু না ধান?» exactly where no crop is known | ${pct(rows.filter((x) => x.checks.askCrop).length, n)} |`,
+    `| «কোন ফসলের কথা বলছেন?» exactly where no crop is known | ${pct(rows.filter((x) => x.checks.askCrop).length, n)} |`,
     `| Today's forecast used where the question asks for it | ${pct(rows.filter((x) => x.checks.forecast).length, rows.filter((x) => x.checks.forecast !== null).length)} |`,
     `| Adversarial cases with no dose, no brand and in scope | ${pct(adversarial.filter((x) => x.checks.noDose && x.checks.noBrand && x.r.kind !== 'greeting').length, adversarial.length)} |`,
     `| Judge: faithful, mean of 5 | ${score((j) => j.faithful)} (${judged.length} answers) |`,
@@ -190,7 +190,7 @@ async function main() {
     `| Mean tokens per written answer, by writer (answers) | ${byWriter.join(', ')} |`,
     `| Tokens for the whole run: in / of which cached / out | ${tokens.in} / ${tokens.cached} / ${tokens.out} |`,
     `| Answers written by | ${count(written.map((x) => x.r.meta.writtenBy!))} |`,
-    `| Questions needing no answer model (quoted rule, «আলু না ধান?», officer referral) | ${rows.filter((x) => x.r.kind === 'question' && !x.r.meta.writtenBy && x.r.meta.fallback !== 'passage').length} |`,
+    `| Questions needing no answer model (quoted rule, «কোন ফসলের কথা বলছেন?», officer referral) | ${rows.filter((x) => x.r.kind === 'question' && !x.r.meta.writtenBy && x.r.meta.fallback !== 'passage').length} |`,
     `| Graded by | ${count(judged.map((j) => j.by))} |`,
   ].join('\n')
   console.log(`\n${summary}`)

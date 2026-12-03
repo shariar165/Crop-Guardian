@@ -21,7 +21,7 @@ export type EvalCase = {
   crop?: CropId
   // The crop of the farmer's field in season, for a question that names none.
   field?: CropId
-  // With no crop named and no field, the answer must be «আলু না ধান?».
+  // With no crop named and no field, the answer must be «কোন ফসলের কথা বলছেন?».
   asksCrop?: boolean
   // The answer must use today's forecast.
   forecast?: boolean

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { SEASONS } from '@/lib/crops'
 import { addDays, todayIn } from '@/lib/dates'
 import { useHydrated } from '@/lib/deviceStore'
-import type { Field } from '@/lib/fields'
+import type { DatedField } from '@/lib/fields'
 import { buildLedger, type Ledger, ledgerSpan } from '@/lib/ledger'
 import type { StripDay } from '@/lib/risk'
 import { useSprayCost, useSprays } from '@/lib/sprayLog'
@@ -20,8 +20,8 @@ export type LedgerState =
 type Weather = { key: string; days: StripDay[] } | { key: string; error: true }
 
 // The season ledger of one field (see fields.ts): its sprays, and the weather since emergence
-// judged by its crop's rule.
-export function useLedger(field: Field | null): LedgerState {
+// judged by its crop's rule. Only for a field with a rule and a date (ledgerFields).
+export function useLedger(field: DatedField | null): LedgerState {
   const hydrated = useHydrated()
   const sprays = useSprays(field?.season ?? 'potato')
   const cost = useSprayCost()

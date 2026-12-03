@@ -2,12 +2,12 @@
 // never know more (or say anything riskier) than the screens. Built into the "kb_chunk" table by
 // scripts/build-kb.ts. Each chunk carries a sentence saying where it sits in the app (contextual
 // retrieval), which is embedded and searched along with the text.
-import { CROPS, CROP_IDS, type CropId } from '@/lib/crops'
+import { CROPS, CROP_IDS, type CropId, ruleOf, WEATHER_CROPS } from '@/lib/crops'
 import { DAY_STATE } from '@/lib/data'
 import { CLASS_CONTENT, sourceOf } from '@/lib/diagnosis/content'
 import { PHOTO_CROPS, PHOTO_SPECS } from '@/lib/diagnosis/crops'
 import { GUIDE, type GuideSection, RISK_COLOURS, RISK_MEANING } from '@/lib/guide'
-import { POTATO_GUIDE } from '@/lib/potatoGuide'
+import { GUIDES } from '@/lib/cropGuides'
 import { wordsOf } from './tokens'
 
 // What the database returns for a passage.
@@ -28,7 +28,7 @@ export type KbChunk = KbPassage & { crop: CropId | null; disease: string | null 
 
 const APP_SOURCE = 'সবুজবিধি নির্দেশিকা'
 
-const potato: KbChunk[] = POTATO_GUIDE.map((s) => ({
+const potato: KbChunk[] = (GUIDES.potato ?? []).map((s) => ({
   id: `potato.${s.id}`,
   title: s.title,
   source: s.source,
@@ -67,8 +67,9 @@ const guide: KbChunk[] = [
   guideChunk({ ...riskSection, id: 'sms', title: 'বিপদের SMS' }, riskSection.lines.filter((l) => SMS_LINE.test(l))),
 ]
 
-// Where the guide's own words for each crop's rule live, for quoting them with their source.
-export const RULE_CHUNK: Record<CropId, string> = { potato: 'guide.risk', paddy: 'guide.paddy' }
+// Where the guide's own words for each crop's rule live, for quoting them with their source. Only
+// crops with a weather rule have one.
+export const RULE_CHUNK: Partial<Record<CropId, string>> = { potato: 'guide.risk', paddy: 'guide.paddy' }
 
 // The guide's photo section, minus the line each crop has for itself below.
 const ONE_CROP_LINE = /^(আলুতে|ধানে):/
@@ -110,17 +111,18 @@ const disease: KbChunk[] = PHOTO_CROPS.flatMap((crop) => {
   })
 })
 
-const risk: KbChunk[] = CROP_IDS.map((crop) => {
+const risk: KbChunk[] = WEATHER_CROPS.map((crop) => {
   const spec = CROPS[crop]
-  const levels = (['safe', 'watch', 'danger'] as const).map((r) => `${DAY_STATE[r].word}: ${spec.decision[r]}`)
+  const rule = ruleOf(crop)
+  const levels = (['safe', 'watch', 'danger'] as const).map((r) => `${DAY_STATE[r].word}: ${rule.decision[r]}`)
   // The colour meanings in RISK_MEANING are written for potato late blight.
   const meaning = crop === 'potato' ? RISK_MEANING.map((m) => m.text) : []
   return {
     id: `risk.${crop}`,
-    title: `${spec.ofBn} ${spec.diseaseBn} ঝুঁকির রং${spec.experimental ? ' (পরীক্ষামূলক)' : ''}`,
+    title: `${spec.ofBn} ${rule.diseaseBn} ঝুঁকির রং${spec.experimental ? ' (পরীক্ষামূলক)' : ''}`,
     source: APP_SOURCE,
     href: '/',
-    context: `হোম পাতায় ${spec.ofBn} ${spec.diseaseBn} রোগের আজকের ঝুঁকির রং কী বোঝায়।`,
+    context: `হোম পাতায় ${spec.ofBn} ${rule.diseaseBn} রোগের আজকের ঝুঁকির রং কী বোঝায়।`,
     text: [RISK_COLOURS, ...levels, ...meaning].join(' '),
     crop,
     disease: crop === 'potato' ? 'late_blight' : 'blast',
@@ -138,15 +140,28 @@ export const inScope = (c: KbChunk, s: KbScope): boolean =>
 
 export const idsInScope = (s: KbScope): string[] => KB.filter((c) => inScope(c, s)).map((c) => c.id)
 
-// Whole words, so প্রধান, সমাধান and আমন্ত্রণ don't read as paddy. Things only one crop has count too.
-const CROP_WORD: Record<CropId, RegExp> = {
-  potato: /^(আলু|ধসা|হিমাগার|potato)/,
-  paddy: /^(ধান|বোরো|আমন$|আমনে|ব্লাস্ট|টুংরো|শীষ|paddy|rice)/,
+// The endings a crop word takes in a question (আলুর, আলুতে, ধানের, ধানে, শীষে, হিমাগারে), and a few
+// compounds (ধানক্ষেত, আলুচাষ). Nothing else, so a word only counts whole: প্রধান, সমাধান and
+// আমন্ত্রণ aren't paddy, and once mango joins, আমার and আমি won't be mango.
+const ENDINGS = new Set(
+  ['', 'র', 'ের', 'এর', 'ে', 'তে', 'য়', 'কে', 'টা', 'টি', 'ও', 'ই', 'সহ', 'গুলো', 'গুলোর', 'গুলোতে', 'চাষ', 'চাষে', 'চাষের', 'ক্ষেত', 'ক্ষেতে', 'ক্ষেতের', 'গাছ', 'গাছে', 'গাছের', 's'].map((e) =>
+    e.normalize('NFC'),
+  ),
+)
+const cropWord = (stems: string[]) => {
+  const list = stems.map((s) => s.normalize('NFC'))
+  return (word: string) => list.some((s) => word.startsWith(s) && ENDINGS.has(word.slice(s.length)))
+}
+
+// The crop's name and things only that crop has.
+const CROP_WORD: Record<CropId, (word: string) => boolean> = {
+  potato: cropWord(['আলু', 'ধসা', 'হিমাগার', 'potato', 'potatoe']),
+  paddy: cropWord(['ধান', 'বোরো', 'আমন', 'ব্লাস্ট', 'টুংরো', 'শীষ', 'paddy', 'rice']),
 }
 
 export const namedCrops = (text: string): CropId[] => {
   const words = wordsOf(text)
-  return CROP_IDS.filter((c) => words.some((w) => CROP_WORD[c].test(w)))
+  return CROP_IDS.filter((c) => words.some((w) => CROP_WORD[c](w)))
 }
 
 // The farmer's own words beat everything: naming a crop is not a judgement call, and a wrong guess
@@ -154,7 +169,8 @@ export const namedCrops = (text: string): CropId[] => {
 // follow-up, see ask()), then the field in season on the farmer's phone.
 export function questionScope(question: string, model: { crop?: string | null; disease?: string | null } = {}, field: CropId | null = null): KbScope {
   const named = namedCrops(question)
-  const crop = named.length === 2 ? null : (named[0] ?? CROP_IDS.find((c) => c === model.crop) ?? field)
+  // Two or more named crops are a comparison, which needs every crop's advice.
+  const crop = named.length > 1 ? null : (named[0] ?? CROP_IDS.find((c) => c === model.crop) ?? field)
   if (!crop) return NO_SCOPE
   const labels = Object.entries(PHOTO_SPECS[crop].labelsBn).filter(([id]) => id !== 'healthy')
   const diseases = labels.filter(([, bn]) => question.includes(bn)).map(([id]) => id)

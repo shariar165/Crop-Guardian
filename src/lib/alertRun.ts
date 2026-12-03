@@ -4,7 +4,7 @@ import 'server-only'
 import { claimAlert, listSubscribers, releaseAlert, type Subscriber } from '@/lib/alertDb'
 import { alertMessage, cropsToAlert, nextAlert } from '@/lib/alerts'
 import { type Place, placeOf, unionById } from '@/lib/areas'
-import { type CropId, CROPS } from '@/lib/crops'
+import { type CropId, ruleOf } from '@/lib/crops'
 import { todayIn } from '@/lib/dates'
 import type { RiskAssessment } from '@/lib/risk'
 import { sendSms } from '@/lib/sms'
@@ -52,7 +52,7 @@ export async function runAlerts(today = todayIn()): Promise<AlertRunResult> {
       const hourly = byPlace.get(place)
       let risk: RiskAssessment | null = null
       try {
-        risk = hourly ? CROPS[crop].assess(hourly, today) : null
+        risk = hourly ? ruleOf(crop).assess(hourly, today) : null
       } catch (err) {
         console.error(`Alert risk failed for ${key}`, err)
       }

@@ -9,11 +9,11 @@ import PlantingDays from '@/components/PlantingDays'
 import SprayButton from '@/components/SprayButton'
 import { bnDate, bnDateRange, toBnDigits } from '@/lib/bn'
 import { getCases } from '@/lib/captureStore'
-import { cropOf, isSeasonId, SEASONS, type SeasonId } from '@/lib/crops'
+import { cropOf, isSeasonId, ruleOf, SEASONS, type SeasonId } from '@/lib/crops'
 import { DAY_STATE, formatTaka } from '@/lib/data'
 import { LOCAL_TZ, todayIn } from '@/lib/dates'
 import { cropOfRecord, PHOTO_SPECS } from '@/lib/diagnosis/crops'
-import { mainField, useChosenSeason, useFields } from '@/lib/fields'
+import { ledgerFields, mainField, useChosenSeason, useFields } from '@/lib/fields'
 import type { Ledger, LedgerWeek, WeekKind } from '@/lib/ledger'
 import { caseVerdict } from '@/lib/shareCase'
 import { MAX_SPRAY_COST, saveSprayCost } from '@/lib/sprayLog'
@@ -54,9 +54,13 @@ function weekText(w: LedgerWeek): { note: string; action: string } {
 
 const dangerWeeks = (ledger: Ledger) => ledger.onTimeCount + ledger.missedCount
 
+// Every season here has a weather rule: the ledger lists only those fields (ledgerFields).
+const ruleOfSeason = (season: SeasonId) => ruleOf(SEASONS[season].crop)
+
 function speechFor(ledger: Ledger, season: SeasonId): string {
-  if (!cropOf(season).calendarBaseline) {
-    const parts = [`এই মৌসুমে ${toBnDigits(dangerWeeks(ledger))} সপ্তাহে ${cropOf(season).diseaseOfBn} বিপদ ছিল।`]
+  const rule = ruleOfSeason(season)
+  if (!rule.calendarBaseline) {
+    const parts = [`এই মৌসুমে ${toBnDigits(dangerWeeks(ledger))} সপ্তাহে ${rule.diseaseOfBn} বিপদ ছিল।`]
     parts.push(`${toBnDigits(ledger.onTimeCount)} সপ্তাহে সময়মতো স্প্রে করেছেন, মোট ${toBnDigits(ledger.sprayCount)}টা স্প্রে লেখা আছে।`)
     if (ledger.missedCount) parts.push(`${toBnDigits(ledger.missedCount)} সপ্তাহে বিপদ ছিল কিন্তু স্প্রে লেখা নেই।`)
     return parts.join(' ')
@@ -193,7 +197,7 @@ const TOTALS = 'mx-4 mt-3.5 flex shrink-0 flex-col gap-1 rounded-[22px] bg-ink p
 function DangerTotals({ ledger, season }: { ledger: Ledger; season: SeasonId }) {
   return (
     <section className={TOTALS}>
-      <span className="text-[0.9375rem] font-medium text-line">এই মৌসুমে {cropOf(season).diseaseOfBn} বিপদ ছিল</span>
+      <span className="text-[0.9375rem] font-medium text-line">এই মৌসুমে {ruleOfSeason(season).diseaseOfBn} বিপদ ছিল</span>
       <span className="font-display text-[3.125rem] leading-[1.05] font-extrabold text-sun">{toBnDigits(dangerWeeks(ledger))} সপ্তাহে</span>
       <div className="mt-2 grid grid-cols-2 gap-3 border-t-[1.5px] border-dashed border-[#6E5A45] pt-2.5">
         <div className="flex flex-col">
@@ -211,6 +215,7 @@ function DangerTotals({ ledger, season }: { ledger: Ledger; season: SeasonId }) 
 
 function Body({ state, season }: { state: LedgerState; season: SeasonId }) {
   const crop = cropOf(season)
+  const rule = ruleOfSeason(season)
   if (state.status === 'loading') {
     return <p className="mx-4 mt-6 text-center text-[0.9375rem] text-muted">হিসাব করছি…</p>
   }
@@ -241,13 +246,13 @@ function Body({ state, season }: { state: LedgerState; season: SeasonId }) {
   }
 
   const { ledger, cost } = state
-  if (!crop.calendarBaseline) {
+  if (!rule.calendarBaseline) {
     return (
       <>
         <DangerTotals ledger={ledger} season={season} />
         <Weeks ledger={ledger} />
         <p className="mx-[18px] mt-2 mb-0 text-sm leading-[1.45] text-muted">
-          পরীক্ষামূলক: {crop.diseaseOfBn} এই হিসাব এখনো মাঠে যাচাই হয়নি, তাই টাকার হিসাব দেখাই না। শুধু দেখাই কোন সপ্তাহে বিপদ ছিল আর আপনি স্প্রে করেছেন কি না।
+          পরীক্ষামূলক: {rule.diseaseOfBn} এই হিসাব এখনো মাঠে যাচাই হয়নি, তাই টাকার হিসাব দেখাই না। শুধু দেখাই কোন সপ্তাহে বিপদ ছিল আর আপনি স্প্রে করেছেন কি না।
         </p>
       </>
     )
@@ -308,9 +313,10 @@ function SentCases() {
   )
 }
 
-// One field's ledger: `start` (?field=) picks it, else the field Home last showed; a chip per field switches.
+// One field's ledger: `start` (?field=) picks it, else the field Home last showed; a chip per field
+// switches. Only fields of a crop with a weather rule have one.
 export default function LedgerView({ place, start }: { place: string; start: string | null }) {
-  const fields = useFields()
+  const fields = ledgerFields(useFields())
   const chosen = useChosenSeason()
   const [picked, setPicked] = useState<SeasonId | null>(isSeasonId(start) ? start : null)
   const field = fields.find((f) => f.season === picked) ?? mainField(fields, todayIn(), chosen)

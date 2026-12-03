@@ -42,10 +42,9 @@ export const RISK_MEANING = [
 
 // Each crop's rule as the guide states it. The assistant quotes these word for word: models asked to
 // write the rule left its numbers out.
-export const RISK_RULE: Record<CropId, string> = {
-  potato: `ঝুঁকি আসে আবহাওয়ার পূর্বাভাস থেকে। রাতে ${toBnDigits(MIN_TEMP_C)}°সে-এর বেশি গরম আর দিনে ${toBnDigits(HUTTON_HUMID_HOURS)} ঘণ্টার বেশি ${toBnDigits(HUMID_RH)}% আর্দ্রতা টানা দুই দিন থাকলে বিপদ।`,
-  paddy: `ধানের জমিতে দেখাই ব্লাস্টের ঝুঁকি। ${toBnDigits(WET_MIN_C)}–${toBnDigits(WET_MAX_C)}°সে তাপমাত্রায় দিনে ${toBnDigits(BLAST_WET_HOURS)} ঘণ্টার বেশি ${toBnDigits(HUMID_RH)}% আর্দ্রতা টানা দুই দিন থাকলে বিপদ।`,
-}
+const POTATO_RULE = `ঝুঁকি আসে আবহাওয়ার পূর্বাভাস থেকে। রাতে ${toBnDigits(MIN_TEMP_C)}°সে-এর বেশি গরম আর দিনে ${toBnDigits(HUTTON_HUMID_HOURS)} ঘণ্টার বেশি ${toBnDigits(HUMID_RH)}% আর্দ্রতা টানা দুই দিন থাকলে বিপদ।`
+const PADDY_RULE = `ধানের জমিতে দেখাই ব্লাস্টের ঝুঁকি। ${toBnDigits(WET_MIN_C)}–${toBnDigits(WET_MAX_C)}°সে তাপমাত্রায় দিনে ${toBnDigits(BLAST_WET_HOURS)} ঘণ্টার বেশি ${toBnDigits(HUMID_RH)}% আর্দ্রতা টানা দুই দিন থাকলে বিপদ।`
+export const RISK_RULE: Partial<Record<CropId, string>> = { potato: POTATO_RULE, paddy: PADDY_RULE }
 
 // "এক নজরে" at the top of /guide: the whole app in four lines, for a farmer who reads nothing else.
 export const GUIDE_SUMMARY = [
@@ -91,7 +90,7 @@ export const GUIDE: GuideSection[] = [
     title: 'হোম: আজকের ঝুঁকির রং',
     icon: 'risk',
     lines: [
-      RISK_RULE.potato,
+      POTATO_RULE,
       'নিচে ৫ দিনের পূর্বাভাস থাকে। সামনে বিপদ আসলে আগেই জানিয়ে দিই।',
       'মোবাইল নম্বর দিয়ে ঢুকে «সেটিংস» → «আমার অ্যাকাউন্ট ও SMS»-এ SMS চালু করলে বিপদের আগের দিন বিকেলে ফোনে SMS পাবেন, অ্যাপ না খুললেও।',
       'মৌসুম না থাকলে (চারা গজানোর আগে বা ফসল তোলার পরে) ঝুঁকি দেখাই না।',
@@ -102,7 +101,7 @@ export const GUIDE: GuideSection[] = [
     title: 'ধান: ব্লাস্ট রোগের ঝুঁকি (পরীক্ষামূলক)',
     icon: 'risk',
     lines: [
-      RISK_RULE.paddy,
+      PADDY_RULE,
       `চারা রোয়ার ${toBnDigits(SEASONS.boro.startDays)} দিন পর থেকে ${toBnDigits(SEASONS.boro.endDays)} দিন পর্যন্ত খবর দিই, বোরো আর আমন দুই মৌসুমেই।`,
       'বিপদের দিনে পাতায় চোখের মতো দাগ আর শীষের গোড়া দেখুন। এই হিসাব এখনো মাঠে যাচাই হয়নি, সন্দেহ হলে কৃষি কর্মকর্তাকে জিজ্ঞেস করুন।',
     ],

@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server'
-import { CROPS, isCropId } from '@/lib/crops'
+import { hasWeather, ruleOf, WEATHER_CROPS } from '@/lib/crops'
 import { todayIn } from '@/lib/dates'
 import { getPlace } from '@/lib/place'
 import { fetchHourlyForecast } from '@/lib/weather'
@@ -10,12 +10,12 @@ function parseCoord(value: string | null, fallback: number, limit: number): numb
   return Number.isFinite(n) && Math.abs(n) <= limit ? n : null
 }
 
-// Today's risk for `crop` (potato by default) at `lat`/`lon`, by default at the farmer's union (or
+// Today's risk for `crop` (potato by default; only a crop with a weather rule) at `lat`/`lon`, by default at the farmer's union (or
 // Shibganj, Bogura, when none is set).
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams
   const crop = params.get('crop') ?? 'potato'
-  if (!isCropId(crop)) return Response.json({ error: 'crop must be potato or paddy' }, { status: 400 })
+  if (!hasWeather(crop)) return Response.json({ error: `crop must be one of: ${WEATHER_CROPS.join(', ')}` }, { status: 400 })
   const place = await getPlace()
   const lat = parseCoord(params.get('lat'), place.lat, 90)
   const lon = parseCoord(params.get('lon'), place.lon, 180)
@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    return Response.json(CROPS[crop].assess(await fetchHourlyForecast(lat, lon), todayIn()))
+    return Response.json(ruleOf(crop).assess(await fetchHourlyForecast(lat, lon), todayIn()))
   } catch (err) {
     console.error('Risk forecast failed:', err)
     return Response.json({ error: 'Weather forecast unavailable' }, { status: 502 })

@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { createContext, useContext, useEffect } from 'react'
 import { bnDate } from '@/lib/bn'
-import { type CropId, CROPS, cropOf, SEASONS, type SeasonId } from '@/lib/crops'
+import { type CropId, CROPS, cropOf, hasWeather, SEASONS, type SeasonId } from '@/lib/crops'
 import { type Risk, RISK_VIEW } from '@/lib/data'
 import { useHydrated } from '@/lib/deviceStore'
 import { canDiagnose } from '@/lib/diagnosis/crops'
@@ -16,8 +16,12 @@ import HomeHeader from './HomeHeader'
 import { CameraIcon, PinIcon } from './icons'
 import LedgerPill from './LedgerPill'
 
-// Home's parts for one crop, rendered on the server from that crop's rule.
-export type CropPanels = { risk: Risk; header: React.ReactNode; strip: React.ReactNode; decision: React.ReactNode }
+// Home's parts for one crop, rendered on the server from that crop's rule. A crop without a rule has
+// no risk and no 5-day strip.
+export type CropPanels = { risk: Risk | null; header: React.ReactNode; strip: React.ReactNode | null; decision: React.ReactNode }
+
+// Today's risk per crop; null for a crop without a weather rule.
+export type CropRisks = Partial<Record<CropId, Risk | null>>
 
 // The season whose risk Home is showing, for the spray button inside the server-rendered decision.
 const ShownSeason = createContext<SeasonId>('potato')
@@ -27,29 +31,34 @@ type Candidate = { season: SeasonId; planted: string | null }
 
 const RANK: Record<Risk, number> = { safe: 0, watch: 1, danger: 2 }
 
-const riskOfCrop = (panels: Record<CropId, CropPanels>) =>
-  Object.fromEntries(Object.entries(panels).map(([c, p]) => [c, p.risk])) as Record<CropId, Risk>
+const riskOfCrop = (panels: Record<CropId, CropPanels>): CropRisks => Object.fromEntries(Object.entries(panels).map(([c, p]) => [c, p.risk]))
 
 // The fields in the field today, and the one Home shows: the farmer's last choice, else the
 // riskiest. None in season means Home shows the off-season header. Shared with HomeCameraButton,
 // so both agree on which risk is on screen.
-function useShown(today: string, risks: Record<CropId, Risk>) {
+function useShown(today: string, risks: CropRisks) {
   const fields = useFields()
   const chosen = useChosenSeason()
   const candidates: Candidate[] = fields.length ? fields : [{ season: 'potato', planted: null }]
   const active = candidates.filter((f) => riskActive(seasonFor(today, f.planted, f.season)))
-  const riskOf = (f: Candidate) => RANK[risks[SEASONS[f.season].crop]]
+  // A crop without a rule ranks below নিরাপদ, so a field with a forecast is shown first.
+  const riskOf = (f: Candidate) => {
+    const risk = risks[SEASONS[f.season].crop]
+    return risk ? RANK[risk] : -1
+  }
   const shown: Candidate | undefined = active.find((f) => f.season === chosen) ?? [...active].sort((a, b) => riskOf(b) - riskOf(a))[0]
   return { candidates, active, shown }
 }
 
 /**
- * Home's big «পাতার ছবি তুলুন» under the decision. Hidden on a danger day, when the decision card
- * has its own camera button right above it; the nav's is always there too.
+ * Home's big «পাতার ছবি তুলুন» under the decision. Hidden on a danger day, and for a crop without a
+ * rule that has a model, when the card has its own camera button right above it; the nav's is
+ * always there too.
  */
-export function HomeCameraButton({ today, risks }: { today: string; risks: Record<CropId, Risk> | null }) {
-  const { shown } = useShown(today, risks ?? { potato: 'safe', paddy: 'safe' })
-  if (risks && shown && risks[SEASONS[shown.season].crop] === 'danger') return null
+export function HomeCameraButton({ today, risks }: { today: string; risks: CropRisks | null }) {
+  const { shown } = useShown(today, risks ?? {})
+  const crop = shown && SEASONS[shown.season].crop
+  if (risks && crop && (risks[crop] === 'danger' || (!hasWeather(crop) && canDiagnose(crop)))) return null
   return (
     <PrimaryLink href="/camera" className="h-[70px] gap-3">
       <CameraIcon size={30} weight={2.2} />
@@ -112,6 +121,22 @@ export default function FieldsGate({
   )
 }
 
+/**
+ * Home's link to the growing advice of the crop shown, or to the first guide when that crop has none
+ * yet (`guides` lists the crops with one, from cropGuides.ts on the server).
+ */
+export function GuideLink({ today, risks, guides }: { today: string; risks: CropRisks | null; guides: CropId[] }) {
+  const { shown, candidates } = useShown(today, risks ?? {})
+  const crop = SEASONS[(shown ?? candidates[0]).season].crop
+  const guide = guides.includes(crop) ? crop : guides[0]
+  if (!guide) return null
+  return (
+    <Link href={`/${guide}`} className="self-center text-base font-bold text-teal">
+      {CROPS[guide].nameBn} চাষের পরামর্শ →
+    </Link>
+  )
+}
+
 function FieldChips({ seasons, shown }: { seasons: SeasonId[]; shown: SeasonId }) {
   return (
     <div role="group" aria-label="কোন জমির ঝুঁকি দেখবেন" className="mx-4 mt-3 flex shrink-0 gap-2">
@@ -133,7 +158,8 @@ function FieldChips({ seasons, shown }: { seasons: SeasonId[]; shown: SeasonId }
 }
 
 function OffSeasonHeader({ season: id, planted, today, place }: { season: SeasonId; planted: string | null; today: string; place: string }) {
-  const title = cropOf(id).offSeasonTitle
+  const crop = cropOf(id)
+  const title = crop.weather?.offSeasonTitle ?? `এখন ${crop.ofBn} মৌসুম নয়`
   const message = offSeasonMessage(seasonFor(today, planted, id), id)
   return (
     <HomeHeader view={RISK_VIEW.safe} place={place} speech={`${place}। ${title}। ${message}।`}>
@@ -180,7 +206,15 @@ function FieldNote({ field, many }: { field: Field | null; many: boolean }) {
   }
   return (
     <Link href="/planting" className="mx-4 mt-2 shrink-0 self-center text-base font-semibold text-muted no-underline">
-      {many ? `${SEASONS[field.season].nameBn} ` : ''}রোপণ: {bnDate(field.planted)} · <span className="text-teal underline">বদলান</span>
+      {field.planted === null ? (
+        // A perennial crop (mango) has no planting date.
+        SEASONS[field.season].nameBn
+      ) : (
+        <>
+          {many ? `${SEASONS[field.season].nameBn} ` : ''}রোপণ: {bnDate(field.planted)}
+        </>
+      )}{' '}
+      · <span className="text-teal underline">বদলান</span>
     </Link>
   )
 }
@@ -188,12 +222,12 @@ function FieldNote({ field, many }: { field: Field | null; many: boolean }) {
 // Under a decision: "পরীক্ষামূলক" while the crop's rule is not checked against real outbreaks, and
 // a word that leaf photos can't diagnose this crop yet.
 export function ExperimentalNote({ crop }: { crop: CropId }) {
-  const { experimental, diseaseOfBn } = CROPS[crop]
+  const { experimental, weather } = CROPS[crop]
   const photoNote = canDiagnose(crop) ? null : CROPS[crop].photoNote
-  if (!experimental && !photoNote) return null
+  if (!(experimental && weather) && !photoNote) return null
   return (
     <p className="m-0 text-sm leading-[1.4] font-semibold text-amber">
-      {experimental && `পরীক্ষামূলক: ${diseaseOfBn} এই হিসাব এখনো মাঠে যাচাই হয়নি। `}
+      {experimental && weather && `পরীক্ষামূলক: ${weather.diseaseOfBn} এই হিসাব এখনো মাঠে যাচাই হয়নি। `}
       {photoNote}
     </p>
   )

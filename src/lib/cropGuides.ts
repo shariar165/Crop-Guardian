@@ -1,11 +1,14 @@
-// Potato growing advice for Bangladesh (/potato), in short, plain Bengali. Every fact comes from a
-// Bangladeshi source or a general one with Indian examples left out (see POTATO_SOURCES).
-// Never a dose: chemicals are always "লেবেল অনুযায়ী". Should be reviewed by an agronomist.
+// Growing advice per crop for Bangladesh (/potato, and /<crop> as guides are added), in short, plain
+// Bengali. Every fact comes from a Bangladeshi source or a general one with Indian examples left out
+// (see GUIDE_SOURCES). Never a dose: chemicals are always "লেবেল অনুযায়ী". Should be reviewed by an
+// agronomist. Each guide is served by src/app/[crop]/page.tsx and is part of the assistant's KB.
+import type { CropId } from '@/lib/crops'
 import type { GuideSection } from '@/lib/guide'
 
-export type PotatoSection = GuideSection & { source: string }
+export type CropGuideSection = GuideSection & { source: string }
+export type GuideSource = { label: string; href?: string }
 
-export const POTATO_GUIDE: PotatoSection[] = [
+const POTATO_GUIDE: CropGuideSection[] = [
   {
     id: 'soil',
     title: 'মাটি আর লাগানোর সময়',
@@ -98,7 +101,7 @@ export const POTATO_GUIDE: PotatoSection[] = [
 ]
 
 // Shown under the sections, so a farmer or officer can check where each piece of advice came from.
-export const POTATO_SOURCES: { label: string; href?: string }[] = [
+const POTATO_SOURCES: GuideSource[] = [
   { label: 'ড. মো. মাহফুজ আলম (বিএআরসি), বাংলাদেশে আলু চাষ। দৈনিক অবজারভার, ২৯ নভেম্বর ২০২৪', href: 'https://observerbd.com/news/501045' },
   { label: 'মো. মাহমুদুর রহমান খান, ঢাকার পাইকারি বাজারে আলুর ফসল-পরবর্তী রোগ। এমএস থিসিস, শেরেবাংলা কৃষি বিশ্ববিদ্যালয়, ২০১৬' },
   { label: 'বাংলাদেশে নাবি ধসার জরিপ (১৬ জেলা)। Potato Research, ২০২২', href: 'https://doi.org/10.1007/s11540-022-09581-w' },
@@ -108,3 +111,9 @@ export const POTATO_SOURCES: { label: string; href?: string }[] = [
   { label: 'সিআইপি ও ইউসি ডেভিস, বাংলাদেশে আলু সংরক্ষণ পরীক্ষা, ২০১৩', href: 'https://blog.horticulture.ucdavis.edu/sites/g/files/dgvnsk1816/files/extension_material_files/handout-reid_potato_cip_bangladesh.pdf' },
   { label: 'Singh ও অন্যান্য, আলুর ফসল-পরবর্তী ক্ষতি ও রোগ, ২০২৫। ভারতের গবেষণা: শুধু সাধারণ তথ্য নেওয়া, ভারতের এলাকা ও উদাহরণ বাদ', href: 'https://doi.org/10.9734/ejnfs/2025/v17i121918' },
 ]
+
+export const GUIDES: Partial<Record<CropId, CropGuideSection[]>> = { potato: POTATO_GUIDE }
+export const GUIDE_SOURCES: Partial<Record<CropId, GuideSource[]>> = { potato: POTATO_SOURCES }
+
+// The crops with a guide page, in registry order of GUIDES.
+export const GUIDE_CROPS = Object.keys(GUIDES) as CropId[]

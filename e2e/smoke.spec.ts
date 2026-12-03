@@ -21,6 +21,16 @@ test('the camera\'s shutter, gallery and crop switch fit on a 360×640 screen', 
   await expect(page.getByRole('radiogroup', { name: 'কোন ফসলের পাতা' })).toBeInViewport({ ratio: 1 })
 })
 
+// Guides are one page per crop (src/app/[crop]); only crops with a guide have a page.
+test('/potato is the potato guide, and Home links to it', async ({ page }) => {
+  await page.addInitScript(INTRO_SEEN)
+  await page.goto('/')
+  await page.getByRole('link', { name: 'আলু চাষের পরামর্শ →' }).click()
+  await expect(page).toHaveURL(/\/potato$/)
+  await expect(page.getByRole('heading', { name: 'আলু চাষের পরামর্শ' })).toBeVisible()
+  expect((await page.request.get('/paddy')).status()).toBe(404)
+})
+
 // The answer comes from here, not the models: the crash was in rendering a new turn, and the eval
 // is what tests the answers.
 test('/ask stays up after a question', async ({ page }) => {
