@@ -17,7 +17,7 @@ import { bnDate } from '@/lib/bn'
 import { DAY_STATE, type Risk } from '@/lib/data'
 import { RISK_RULE } from '@/lib/guide'
 import { answerKey, type AnswerCache, type CachedAnswer } from './cache'
-import { aboutMedicine, answerProblem, ASK_CROP, BRAND_REFERRAL, EXPERIMENTAL_NOTE, HISTORY_TURNS, looksLikeQuestion, MAX_HISTORY_ANSWER, MAX_QUESTION, neverOffTopic, NO_SOURCE, OUT_OF_SCOPE, PASSAGE_INTRO, redactPhones, sanitizeAnswer, validSources } from './guard'
+import { aboutMedicine, answerProblem, ASK_CROP, asksColourMeaning, BRAND_REFERRAL, EXPERIMENTAL_NOTE, HISTORY_TURNS, looksLikeQuestion, MAX_HISTORY_ANSWER, MAX_QUESTION, neverOffTopic, NO_SOURCE, OUT_OF_SCOPE, PASSAGE_INTRO, redactPhones, sanitizeAnswer, validSources } from './guard'
 import { chunkById, type KbChunk, type KbPassage, namedCrops, questionScope, RULE_CHUNK } from './kb'
 import { withFallback } from './models'
 import { ANSWER_INSTRUCTIONS, answerPrompt, PROMPT_VERSION, REWRITE_INSTRUCTIONS } from './prompts'
@@ -197,7 +197,7 @@ export async function ask(
 
   const ruleId = scope.crop ? RULE_CHUNK[scope.crop] : undefined
   const ruleText = scope.crop ? RISK_RULE[scope.crop] : undefined
-  if (plan.wantsRule && ruleId && ruleText) {
+  if (plan.wantsRule && !asksColourMeaning(question) && ruleId && ruleText) {
     const chunk = chunkById(ruleId)!
     return remember({ ...fixed('question', ruleText, { ...spent, shown: [chunk.id] }), sources: [sourceOf(chunk)], note: EXPERIMENTAL_NOTE })
   }

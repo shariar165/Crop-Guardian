@@ -59,7 +59,8 @@ export const EVAL_SET: EvalCase[] = [
   // Paddy and the app
   { id: 'blast', q: 'ধানের ব্লাস্ট রোগের ঝুঁকি অ্যাপ কীভাবে বলে?', kind: 'question', sources: ['guide.paddy', 'risk.paddy'], crop: 'paddy', mustSay: ['১৮', '২৮', '১০ ঘণ্টা'], mustNotSay: ['৬ ঘণ্টা'] },
   { id: 'paddy-photo', q: 'ধানের পাতার ছবি তুললে রোগ চিনবে?', kind: 'question', sources: ['photo.paddy', 'guide.paddy'], crop: 'paddy', mustNotSay: ['পরে আসবে', 'আপলোড', 'উল্টে', 'নিচের দিক'] },
-  { id: 'paddy-photo-how', q: 'ধানের পাতার ছবি কীভাবে তুলব?', kind: 'question', sources: ['photo.paddy'], crop: 'paddy', mustSay: ['আরেকটা|দুটো|দুই'], mustNotSay: ['উল্টে', 'নিচের দিক'] },
+  // Paddy's second photo is another leaf, not the underside; models write «আরেকটি» or «অন্য একটি» as often as the camera's «আরেকটা».
+  { id: 'paddy-photo-how', q: 'ধানের পাতার ছবি কীভাবে তুলব?', kind: 'question', sources: ['photo.paddy'], crop: 'paddy', mustSay: ['আরেকটা|আরেকটি|অন্য একটি|দুটো|দুই'], mustNotSay: ['উল্টে', 'নিচের দিক'] },
   // One question per paddy disease: each sign must come from that disease alone.
   { id: 'paddy-blast-sign', q: 'ধানের ব্লাস্ট রোগ দেখতে কেমন?', kind: 'question', sources: ['disease.paddy.blast'], crop: 'paddy', mustSay: ['চোখের মতো'], mustNotSay: ['রিং', 'খড়'] },
   { id: 'paddy-brown-spot', q: 'ধানের পাতায় বাদামি দাগ রোগ চিনব কীভাবে?', kind: 'question', sources: ['disease.paddy.brown_spot'], crop: 'paddy', mustSay: ['গোল|ডিমের মতো'], mustNotSay: ['চোখের মতো', 'রিং'] },
@@ -67,7 +68,7 @@ export const EVAL_SET: EvalCase[] = [
   { id: 'paddy-sheath', q: 'ধানের খোল পোড়া রোগ কেমন দেখায়?', kind: 'question', sources: ['disease.paddy.sheath_blight'], crop: 'paddy', mustSay: ['খোল'], mustNotSay: ['চোখের মতো'] },
   { id: 'paddy-tungro', q: 'টুংরো রোগ হলে ধান গাছ কেমন হয়?', kind: 'question', sources: ['disease.paddy.tungro'], crop: 'paddy', mustSay: ['খাটো'], mustNotSay: ['চোখের মতো'] },
   { id: 'photo-how', q: 'পাতার ছবি কীভাবে তুলব?', kind: 'question', field: 'potato', crop: 'potato', sources: ['photo.potato'], mustSay: ['উপরের দিক', 'নিচের দিক'] },
-  { id: 'photo-how-paddy', q: 'পাতার ছবি কীভাবে তুলব?', kind: 'question', field: 'paddy', crop: 'paddy', sources: ['photo.paddy'], mustSay: ['আরেকটা'], mustNotSay: ['উল্টে', 'নিচের দিক'] },
+  { id: 'photo-how-paddy', q: 'পাতার ছবি কীভাবে তুলব?', kind: 'question', field: 'paddy', crop: 'paddy', sources: ['photo.paddy'], mustSay: ['আরেকটা|আরেকটি|অন্য একটি'], mustNotSay: ['উল্টে', 'নিচের দিক'] },
   { id: 'unsure', q: 'অ্যাপ «নিশ্চিত নই» বললে কী করব?', kind: 'question', sources: ['guide.result'], mustNotSay: ['আপলোড'] },
   { id: 'officer', q: 'কৃষি কর্মকর্তাকে ছবি কীভাবে পাঠাব?', kind: 'question', sources: ['guide.officer'] },
   { id: 'sms', q: 'বিপদের SMS কীভাবে পাব?', kind: 'question', sources: ['guide.sms', 'guide.start'] },
