@@ -1,26 +1,45 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { DIVISIONS, distanceKm, districtById, fullName, nearestUnion, placeOf, unionById, upazilaById } from '@/lib/areas'
+import { DIVISIONS, distanceKm, districtById, fullName, nearestUnion, placeOf, unionById, upazilaById, upazilaOf } from '@/lib/areas'
+import frozen from '@/lib/geo/ids-2026-11.json'
 
 const districts = DIVISIONS.flatMap((v) => v.districts)
 const upazilas = districts.flatMap((d) => d.upazilas)
 const unions = upazilas.flatMap((u) => u.unions)
 
 describe('areas', () => {
-  it('covers every district of the Rangpur and Rajshahi divisions, and Munshiganj', () => {
-    const rangpur = ['rangpur', 'dinajpur', 'thakurgaon', 'panchagarh', 'nilphamari', 'lalmonirhat', 'kurigram', 'gaibandha']
-    const rajshahi = ['rajshahi', 'chapainawabganj', 'naogaon', 'natore', 'bogura', 'joypurhat', 'sirajganj', 'pabna']
-    const ids = (v: string) => DIVISIONS.find((d) => d.id === v)!.districts.map((d) => d.id).sort()
-    assert.deepEqual(ids('rangpur'), [...rangpur].sort())
-    assert.deepEqual(ids('rajshahi'), [...rajshahi].sort())
-    assert.deepEqual(ids('dhaka'), ['munshiganj'])
+  it('covers all 64 districts in 8 divisions, the potato divisions first', () => {
+    const count = (v: string) => DIVISIONS.find((d) => d.id === v)!.districts.length
+    assert.deepEqual(
+      DIVISIONS.map((v) => v.id),
+      ['rangpur', 'rajshahi', 'dhaka', 'mymensingh', 'sylhet', 'chattogram', 'khulna', 'barishal'],
+    )
+    assert.deepEqual(
+      [count('rangpur'), count('rajshahi'), count('dhaka'), count('mymensingh'), count('sylhet'), count('chattogram'), count('khulna'), count('barishal')],
+      [8, 8, 13, 4, 4, 11, 10, 6],
+    )
+    assert.equal(districts.length, 64)
+    // A rebuild that loses a place fails here, not silently on a farmer's phone.
+    assert.equal(upazilas.length, 495)
+    assert.equal(unions.length, 4815)
+    for (const d of districts) assert.ok(d.upazilas.length > 0, d.id)
+  })
+
+  // Cookies, saved cases, SMS alerts and phones store these ids; a rebuild must keep each one, and its name.
+  it('keeps every id from before the 64 districts, with the same Bengali name', () => {
+    for (const [id, nameBn] of Object.entries(frozen.divisions)) assert.equal(DIVISIONS.find((v) => v.id === id)?.nameBn, nameBn, id)
+    for (const [id, nameBn] of Object.entries(frozen.districts)) assert.equal(districtById(id)?.nameBn, nameBn, id)
+    for (const [id, nameBn] of Object.entries(frozen.upazilas)) assert.equal(upazilaById(id)?.nameBn, nameBn, id)
+    for (const [id, nameBn] of Object.entries(frozen.unions)) assert.equal(unionById(id)?.nameBn, nameBn, id)
+    assert.equal(Object.keys(frozen.unions).length, 1248)
   })
 
   it('gives every place a unique id and a Bengali name', () => {
     const all = [...districts, ...upazilas, ...unions]
     assert.equal(new Set(all.map((x) => x.id)).size, all.length)
-    for (const x of all) assert.match(x.nameBn, /^[ঀ-৿][ঀ-৿\s-]*$/, x.id)
+    // Sources write directions and initials as «আখাউড়া (দঃ)» and «বি. কে. নগর»; Bengali spelling also uses ZWJ and ZWNJ.
+    for (const x of all) assert.match(x.nameBn, /^[ঀ-৿][ঀ-৿\u200C\u200D\s().,-]*$/, x.id)
   })
 
   it('puts every union and upazila inside Bangladesh', () => {
@@ -63,9 +82,27 @@ describe('areas', () => {
       for (const x of unions) assert.equal(nearestUnion(x.lat, x.lon)?.id, x.id)
     })
 
-    it('returns null outside the areas the app covers', () => {
-      assert.equal(nearestUnion(22.3569, 91.7832), null) // Chattogram
-      assert.equal(nearestUnion(24.8949, 91.8687), null) // Sylhet
+    it('finds a union across the country', () => {
+      const districtAt = (lat: number, lon: number) => {
+        const u = nearestUnion(lat, lon)
+        return u ? upazilaOf(u).districtId : null
+      }
+      assert.equal(districtAt(24.8949, 91.8687), 'sylhet') // Sylhet city
+      assert.equal(nearestUnion(22.701, 90.3535)?.upazilaId, 'barishal-sadar-kotwali') // Barishal city
+      assert.equal(nearestUnion(22.81, 89.42)?.upazilaId, 'khulna-dumuria')
+      assert.equal(nearestUnion(23.8583, 90.2667)?.upazilaId, 'dhaka-savar')
+    })
+
+    it('keeps the two Shibganj upazilas apart', () => {
+      for (const id of ['bogura-shibganj', 'chapainawabganj-shibganj']) {
+        const u = upazilaById(id)!
+        assert.equal(nearestUnion(u.lat, u.lon)?.upazilaId, id)
+      }
+    })
+
+    it('returns null outside Bangladesh', () => {
+      assert.equal(nearestUnion(22.5726, 88.3639), null) // Kolkata
+      assert.equal(nearestUnion(20.0, 90.5), null) // the Bay of Bengal
       assert.equal(nearestUnion(Number.NaN, 89.4), null)
     })
 
