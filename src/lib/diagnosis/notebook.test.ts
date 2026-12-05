@@ -1,0 +1,100 @@
+// The training notebook's inputs: each crop's spec in notebooks/crops/, and the FP16-weight compression
+// it copies from scripts/compress_model.py. A spec that drifts from the app's labels would export a
+// model whose classes the advice wasn't written for.
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, it } from 'node:test'
+import { CROP_IDS, type CropId } from '@/lib/crops'
+import { PHOTO_SPECS } from '@/lib/diagnosis/crops'
+
+const SPEC_DIR = join(process.cwd(), 'notebooks', 'crops')
+const NOTEBOOK = join(process.cwd(), 'notebooks', 'crop_training.ipynb')
+
+type Dataset = { folder: string; name: string; url: string; authors: string; licence: string; place: string; other_only?: boolean }
+type Spec = {
+  crop: string
+  version: number
+  classes: string[]
+  labels_bn: Record<string, string>
+  synonyms?: Record<string, string>
+  other_train?: string[]
+  unseen?: string[]
+  single_source_ok?: string[]
+  drive_folder: string
+  datasets: Dataset[]
+}
+
+const specs = readdirSync(SPEC_DIR)
+  .filter((f) => f.endsWith('.json'))
+  .map((f) => ({ file: f, spec: JSON.parse(readFileSync(join(SPEC_DIR, f), 'utf8')) as Spec }))
+
+// The source of a top-level Python function: its def line and every line until the next unindented one.
+function pythonFunction(source: string, name: string): string {
+  const lines = source.replace(/\r\n/g, '\n').split('\n')
+  const start = lines.findIndex((l) => l.startsWith(`def ${name}(`))
+  assert.ok(start >= 0, `no def ${name}`)
+  const end = lines.findIndex((l, i) => i > start && l.trim() !== '' && !/^\s/.test(l))
+  return lines
+    .slice(start, end < 0 ? undefined : end)
+    .join('\n')
+    .trimEnd()
+}
+
+describe('notebooks/crops/<crop>.json', () => {
+  it('has a spec for paddy at least', () => {
+    assert.ok(specs.some((s) => s.file === 'paddy.json'))
+  })
+
+  for (const { file, spec } of specs) {
+    it(`${file}: names a crop the app knows, after its own file name`, () => {
+      assert.equal(file, `${spec.crop}.json`)
+      assert.ok(CROP_IDS.includes(spec.crop as CropId), `${spec.crop} is not in CROP_IDS`)
+      assert.ok(Number.isInteger(spec.version) && spec.version >= 1)
+      assert.ok(spec.drive_folder)
+    })
+
+    it(`${file}: classes, "other", other_train and unseen are distinct, and every class has a Bengali name`, () => {
+      const ids = [...spec.classes, 'other', ...(spec.other_train ?? []), ...(spec.unseen ?? [])]
+      assert.equal(new Set(ids).size, ids.length)
+      assert.deepEqual(Object.keys(spec.labels_bn).sort(), [...spec.classes, 'other'].sort())
+      for (const id of spec.single_source_ok ?? []) assert.ok(spec.classes.includes(id), `single_source_ok: ${id}`)
+      for (const [name, id] of Object.entries(spec.synonyms ?? {})) assert.ok(ids.includes(id), `synonym ${name} → ${id}`)
+    })
+
+    // New classes join the app's labels in the PR where their model lands; the ones it has must not drift.
+    it(`${file}: uses the app's Bengali name for every class the app already has`, () => {
+      const app = PHOTO_SPECS[spec.crop as CropId].labelsBn
+      for (const [id, bn] of Object.entries(app)) {
+        if (spec.classes.includes(id)) assert.equal(spec.labels_bn[id], bn, id)
+      }
+    })
+
+    // The model card credits every dataset (CC BY 4.0 requires it). An unknown author or licence is left
+    // empty, never guessed, and the card says "see link".
+    it(`${file}: every dataset has a folder, name, link and place, with unique folders`, () => {
+      assert.ok(spec.datasets.length >= 2)
+      for (const d of spec.datasets) {
+        for (const key of ['folder', 'name', 'url', 'place'] as const) assert.ok(d[key], `${d.folder}: ${key}`)
+        for (const key of ['authors', 'licence'] as const) assert.equal(typeof d[key], 'string', `${d.folder}: ${key}`)
+      }
+      assert.equal(new Set(spec.datasets.map((d) => d.folder)).size, spec.datasets.length)
+      assert.ok(spec.datasets.filter((d) => !d.other_only).length >= 2, 'LODO needs 2 labelled datasets')
+    })
+  }
+})
+
+describe('notebooks/crop_training.ipynb', () => {
+  const cells: { cell_type: string; source: string[]; outputs?: unknown[] }[] = JSON.parse(readFileSync(NOTEBOOK, 'utf8')).cells
+  const code = cells.filter((c) => c.cell_type === 'code').map((c) => c.source.join('')).join('\n')
+
+  it('compresses with exactly the fp16_weights of scripts/compress_model.py', () => {
+    const script = readFileSync(join(process.cwd(), 'scripts', 'compress_model.py'), 'utf8')
+    assert.equal(pythonFunction(code, 'fp16_weights'), pythonFunction(script, 'fp16_weights'))
+  })
+
+  it('is committed without outputs, and set to train a real model', () => {
+    for (const c of cells) assert.deepEqual(c.outputs ?? [], [])
+    assert.match(code, /^SMOKE = os\.environ\.get\('SMOKE', '0'\) == '1'$/m)
+  })
+})
