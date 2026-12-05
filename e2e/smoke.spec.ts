@@ -31,6 +31,18 @@ test('/potato is the potato guide, and Home links to it', async ({ page }) => {
   expect((await page.request.get('/paddy')).status()).toBe(404)
 })
 
+// The only test that runs a model in the browser: the real FP16-weight model in onnxruntime-web
+// decides a showcase sample (src/lib/diagnosis/samples.ts) as the notebook did. Each crop's samples
+// join it as they are added.
+test('a sample leaf goes through the real model to its result', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/camera')
+  await page.getByRole('button', { name: 'নমুনা ছবি দিয়ে দেখুন / Try a sample leaf' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /নাবি ধসা/ }).click()
+  await expect(page).toHaveURL(/[/]result$/, { timeout: 90_000 })
+  await expect(page.getByRole('heading', { level: 1, name: 'নাবি ধসা' })).toBeVisible()
+})
+
 // The answer comes from here, not the models: the crash was in rendering a new turn, and the eval
 // is what tests the answers.
 test('/ask stays up after a question', async ({ page }) => {

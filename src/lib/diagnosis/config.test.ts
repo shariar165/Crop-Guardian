@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { parseConfig } from '@/lib/diagnosis/config'
+import { parseConfig, staleModels } from '@/lib/diagnosis/config'
 import { rawConfig, realConfig } from '@/lib/diagnosis/__fixtures__'
 
 describe('parseConfig', () => {
@@ -34,4 +34,37 @@ describe('parseConfig', () => {
       assert.throws(() => parseConfig(c), /Invalid diagnosis config/)
     })
   }
+})
+
+describe('staleModels', () => {
+  const ORIGIN = 'https://sobujbidhi.example'
+  const cached = [
+    `${ORIGIN}/model/crop_guardian_config.json`,
+    `${ORIGIN}/model/crop_guardian_v2.onnx`,
+    `${ORIGIN}/model/crop_guardian_v2_fp16w.onnx`,
+    `${ORIGIN}/model/paddy/crop_guardian_paddy_config.json`,
+    `${ORIGIN}/model/paddy/crop_guardian_paddy_v1.onnx`,
+    `${ORIGIN}/model/paddy/crop_guardian_paddy_v1_fp16w.onnx`,
+    `${ORIGIN}/ort/1.30.0/ort-wasm-simd-threaded.wasm`,
+  ]
+
+  it("drops the crop's replaced model and keeps the one the config names", () => {
+    assert.deepEqual(staleModels(cached, `${ORIGIN}/model/crop_guardian_v2_fp16w.onnx`), [`${ORIGIN}/model/crop_guardian_v2.onnx`])
+    assert.deepEqual(staleModels(cached, `${ORIGIN}/model/paddy/crop_guardian_paddy_v1_fp16w.onnx`), [`${ORIGIN}/model/paddy/crop_guardian_paddy_v1.onnx`])
+  })
+
+  // /model/ is the parent of /model/paddy/: loading potato must not drop paddy's model, or the reverse.
+  it("leaves another crop's folder alone, even a subfolder", () => {
+    for (const u of staleModels(cached, `${ORIGIN}/model/crop_guardian_v2_fp16w.onnx`)) assert.ok(!u.includes('/paddy/'), u)
+    for (const u of staleModels(cached, `${ORIGIN}/model/paddy/crop_guardian_paddy_v1_fp16w.onnx`)) assert.ok(u.includes('/paddy/'), u)
+  })
+
+  it('never drops a config or the runtime, and needs nothing when the model is current', () => {
+    assert.deepEqual(staleModels([`${ORIGIN}/model/crop_guardian_config.json`, `${ORIGIN}/ort/1.30.0/ort-wasm-simd-threaded.wasm`], `${ORIGIN}/model/x.onnx`), [])
+    assert.deepEqual(staleModels([`${ORIGIN}/model/crop_guardian_v2_fp16w.onnx`], `${ORIGIN}/model/crop_guardian_v2_fp16w.onnx`), [])
+  })
+
+  it('compares paths, so a relative model URL matches its cached absolute one', () => {
+    assert.deepEqual(staleModels(cached.slice(1, 3), '/model/crop_guardian_v2_fp16w.onnx'), [`${ORIGIN}/model/crop_guardian_v2.onnx`])
+  })
 })

@@ -1,7 +1,7 @@
 // Runs the model off the main thread, so the camera never freezes. Started by client.ts.
 /// <reference lib="webworker" />
 import * as ort from 'onnxruntime-web/wasm'
-import { cacheAvailable, type DiagnosisConfig, loadConfig, MODEL_CACHE, modelUrl } from './config'
+import { cacheAvailable, type DiagnosisConfig, loadConfig, MODEL_CACHE, modelUrl, staleModels } from './config'
 import { decide } from './decide'
 import { preprocessBitmap } from './preprocess'
 import type { WorkerRequest, WorkerResponse } from './messages'
@@ -11,7 +11,8 @@ const WASM_URL = `/ort/${ort.env.versions.web}/ort-wasm-simd-threaded.wasm`
 const post = (msg: WorkerResponse) => self.postMessage(msg)
 
 type Loaded = { session: ort.InferenceSession; config: DiagnosisConfig }
-// One crop's model at a time: a phone has little memory to spare for a second ~16 MB session.
+// One crop's model at a time: a phone has little memory to spare for a second session (the weights
+// are stored as FP16 in the file, but held as FP32 once loaded, about 16 MB).
 let loaded: { configUrl: string; model: Promise<Loaded> } | null = null
 
 // Real file sizes, written at build time by scripts/copy-ort.mjs. A compressed response has no
@@ -69,9 +70,23 @@ async function fetchAll(urls: string[]): Promise<ArrayBuffer[]> {
   )
 }
 
+// Drops the crop's models an updated config no longer names. Never in the way of loading.
+async function dropStaleModels(current: string) {
+  if (!cacheAvailable()) return
+  try {
+    const cache = await caches.open(MODEL_CACHE)
+    const stale = staleModels((await cache.keys()).map((r) => r.url), new URL(current, self.location.href).href)
+    await Promise.all(stale.map((u) => cache.delete(u)))
+  } catch (err) {
+    console.error('Could not drop old models', err)
+  }
+}
+
 async function load(configUrl: string): Promise<Loaded> {
   const config = await loadConfig(configUrl)
-  const [wasm, model] = await fetchAll([WASM_URL, modelUrl(configUrl, config.modelFile)])
+  const url = modelUrl(configUrl, config.modelFile)
+  const [wasm, model] = await fetchAll([WASM_URL, url])
+  void dropStaleModels(url)
   // One thread needs no cross-origin isolation headers; the binary is passed in so ort never fetches it.
   ort.env.wasm.numThreads = 1
   ort.env.wasm.wasmBinary = wasm

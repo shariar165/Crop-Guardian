@@ -1,0 +1,2 @@
+# Models are binary: never convert line endings in them (core.autocrlf would corrupt the weights).
+*.onnx binary

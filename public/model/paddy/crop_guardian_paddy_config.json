@@ -1,5 +1,5 @@
 {
-  "model_file": "crop_guardian_paddy_v1.onnx",
+  "model_file": "crop_guardian_paddy_v1_fp16w.onnx",
   "input_name": "image",
   "output_name": "logits",
   "classes": [

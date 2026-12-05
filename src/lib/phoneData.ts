@@ -1,5 +1,5 @@
 // «ফোনের তথ্য মুছুন» in /settings: everything the app keeps on this phone, except the downloaded
-// model (30 MB to fetch again, and nothing personal in it) and the sign-in session. Client-only.
+// model (about 22 MB with the runtime to fetch again, and nothing personal in it) and the sign-in session. Client-only.
 import { PLACE_COOKIE, UNION_COOKIE } from '@/lib/placeCookies'
 
 // The IndexedDB database of src/lib/captureStore.ts: photos, results, answers and shared cases.

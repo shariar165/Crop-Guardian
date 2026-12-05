@@ -9,7 +9,8 @@ The on-device model that looks at potato leaf photos. The paddy model has its ow
 | | |
 |---|---|
 | Task | Classify one potato leaf photo as early blight, healthy or late blight, or say "unknown" |
-| Architecture | EfficientNet-B0, fine-tuned, exported to ONNX (`public/model/crop_guardian_v2.onnx`) |
+| Architecture | EfficientNet-B0, fine-tuned, exported to ONNX (`public/model/crop_guardian_v2_fp16w.onnx`) |
+| Compression | Weights stored as FP16 and cast back to FP32 inside the graph (`scripts/compress_model.py`, 2 Dec 2026): 16.0 → 8.1 MB, the same FP32 arithmetic. On the 12 parity images, in onnxruntime-node and onnxruntime-web (wasm), every decision is the notebook's and no logit moved by more than 0.045. |
 | Runs | In the browser, on the phone (onnxruntime-web, wasm, one thread). No photo leaves the phone. |
 | Input | RGB, shorter side resized to 255, centre crop 224 × 224, ImageNet mean/std, NCHW float32 |
 | Outputs | 4 logits: `early_blight`, `healthy`, `late_blight`, `other` (the last is used only to detect unknown inputs) |
