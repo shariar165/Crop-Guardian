@@ -44,6 +44,13 @@ export const aboutMedicine = (text: string): boolean => MEDICINE_WORD.test(text)
 const APP_WORD = /রং|রঙ|ঝুঁকি|অ্যাপ/
 export const neverOffTopic = (text: string): boolean => aboutMedicine(text) || APP_WORD.test(text)
 
+// What a colour means, or what to do on it, is never the rule question, though the prompt says so
+// with this very example: a model still set wantsRule on "হোমে লাল রং মানে কী?" once, and the farmer
+// got the rule's sentence (humidity, hours) instead of what red means. Only the quoted rule obeys this.
+const COLOUR_WORD = /রং|রঙ|লাল|হলুদ|সবুজ/
+const MEANING_WORD = /মানে|বোঝায়|কী করব|করতে হবে/
+export const asksColourMeaning = (text: string): boolean => COLOUR_WORD.test(text) && MEANING_WORD.test(text)
+
 // A farmer may type their number ("আমাকে ০১৭… নম্বরে ফোন দিন"); it never goes to a model provider.
 const PHONE = /(?:\+?88)?01[3-9]\d{8}/g
 export const PHONE_MASK = '[ফোন নম্বর]'

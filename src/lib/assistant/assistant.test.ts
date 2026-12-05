@@ -490,6 +490,22 @@ test('a question about the rule is answered with the rule itself, with no answer
   }
 })
 
+test('a question about what a colour means is never answered with the rule, whatever the model says', async () => {
+  const { asksColourMeaning } = await import('./guard')
+  for (const q of ['হোমে লাল রং মানে কী?', 'হলুদ রঙ দেখালে কী করব?', 'সবুজ দেখালে কি স্প্রে করতে হবে?']) assert.ok(asksColourMeaning(q), q)
+  for (const q of ['অ্যাপ কীভাবে বোঝে কবে বিপদ?', 'ধানের ব্লাস্টের ঝুঁকি অ্যাপ কীভাবে বলে?', 'কোন আবহাওয়ায় লাল দেখায়?']) assert.ok(!asksColourMeaning(q), q)
+  // The eval's red-meaning case, read once with wantsRule set: the model answers it instead.
+  const calls = fakeGroq({ answer: 'লাল মানে বিপদ।', sources: ['risk.potato'], escalate: false }, 'question', null, { wantsRule: true })
+  const riskFirst = async (sql: string, params: unknown[] = []) => {
+    const { rows } = await fakeDb(sql, params)
+    return { rows: [...rows].sort((a, b) => Number(b.id === 'risk.potato') - Number(a.id === 'risk.potato')) }
+  }
+  const r = await ask({ question: 'হোমে লাল রং মানে কী?', today, field: 'potato' }, { ...askDeps, query: riskFirst } as never)
+  assert.equal(r.answer, 'লাল মানে বিপদ।')
+  assert.notEqual(r.answer, RISK_RULE.potato)
+  assert.equal(calls.mock.callCount(), 2)
+})
+
 test('a question about the rule with no crop known asks which', async () => {
   fakeGroq({ answer: 'never', sources: [], escalate: false }, 'question', null, { wantsRule: true })
   assert.equal((await ask({ question: 'অ্যাপ কীভাবে বোঝে কবে বিপদ?', today }, withDb)).askCrop, true)
