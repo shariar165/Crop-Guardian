@@ -1,0 +1,97 @@
+{
+  "crop": "paddy",
+  "version": 2,
+  "classes": ["bacterial_leaf_blight", "blast", "brown_spot", "healthy", "sheath_blight", "tungro", "hispa", "stem_borer", "narrow_brown_spot"],
+  "labels_bn": {
+    "bacterial_leaf_blight": "পাতা পোড়া",
+    "blast": "ব্লাস্ট",
+    "brown_spot": "বাদামি দাগ",
+    "healthy": "সুস্থ",
+    "sheath_blight": "খোল পোড়া",
+    "tungro": "টুংরো",
+    "hispa": "পামরি পোকা",
+    "stem_borer": "মাজরা পোকা",
+    "narrow_brown_spot": "সরু বাদামি দাগ",
+    "other": "অন্য রোগ"
+  },
+  "synonyms": {
+    "bacterialblight": "bacterial_leaf_blight", "blb": "bacterial_leaf_blight",
+    "riceblast": "blast", "leafblast": "blast",
+    "brownleafspot": "brown_spot", "ricebrownspot": "brown_spot", "browonspot": "brown_spot",
+    "healthyleaf": "healthy", "normal": "healthy", "normalleaf": "healthy", "healthyrice": "healthy", "healthyriceleaf": "healthy",
+    "steathblight": "sheath_blight", "shathblight": "sheath_blight", "ricesheathblight": "sheath_blight",
+    "ricetungro": "tungro", "tungrovirus": "tungro", "riceturngo": "tungro", "turngo": "tungro", "riceturgro": "tungro", "turgro": "tungro",
+    "ricehispa": "hispa",
+    "deadheart": "stem_borer", "whitehead": "stem_borer",
+    "narrowbrownleafspot": "narrow_brown_spot",
+    "leafscaled": "leaf_scald", "riceleafscald": "leaf_scald"
+  },
+  "other_train": ["leaf_scald"],
+  "unseen": ["bacterial_leaf_streak"],
+  "single_source_ok": [],
+  "exclude_path_patterns": ["augment", "aug_"],
+  "include_white_background": false,
+  "drive_folder": "crop-guardian/paddy-data",
+  "other_extra_dirs": [],
+  "datasets": [
+    {
+      "folder": "RiceLeafBD",
+      "name": "RiceLeafBD",
+      "authors": "Sadia Afrin Rimi, Md Jalal Uddin Chowdhury",
+      "url": "https://data.mendeley.com/datasets/kx9rx8p2mz/1",
+      "licence": "CC BY 4.0",
+      "place": "Sylhet, Dhaka"
+    },
+    {
+      "folder": "RiceLeafDisease-BD5",
+      "name": "RiceLeafDisease-BD5",
+      "authors": "Md Nafijul Islam, Md Nayeem Hasan Habib, Sojib Hasan, Mayen Uddin Mojumdar",
+      "url": "https://data.mendeley.com/datasets/sjkptpgv79/2",
+      "licence": "CC BY 4.0",
+      "place": "Savar, Dhaka"
+    },
+    {
+      "folder": "Dhan-Shomadhan",
+      "name": "Dhan-Shomadhan",
+      "authors": "Md Fahad Hossain, Sheikh Abujar, Sheak Rashed Haider Noori, Syed Akhter Hossain",
+      "url": "https://data.mendeley.com/datasets/znsxdctwtt/1",
+      "licence": "CC BY 4.0",
+      "place": "Bangladesh (place not stated)"
+    },
+    {
+      "folder": "BacterialFungal",
+      "name": "Rice Leaf Bacterial and Fungal Disease Dataset (v2)",
+      "authors": "Mehedi Hasan, Sonia Khatun, Md. Abu Raihan, Abdul Hasib Uddin",
+      "url": "https://data.mendeley.com/datasets/hx6f852hw4/2",
+      "licence": "CC BY 4.0",
+      "place": "Sirajganj, Pabna"
+    },
+    {
+      "folder": "StemBorer",
+      "name": "Rice stem borer symptoms",
+      "authors": "Chonchal Khan, Md Assaduzzaman",
+      "url": "https://data.mendeley.com/datasets/hnfjs42d5g/1",
+      "licence": "CC BY 4.0",
+      "place": "Bangladesh"
+    },
+    {
+      "folder": "PaddyDoctor",
+      "name": "Paddy Doctor",
+      "authors": "Petchiammal A, Briskline Kiruba S, D. Murugan, Pandarasamy A",
+      "url": "https://www.kaggle.com/competitions/paddy-disease-classification",
+      "licence": "",
+      "place": "Tirunelveli, Tamil Nadu, India",
+      "only_dirs": ["train_images"]
+    },
+    {
+      "folder": "Weeds",
+      "name": "Rice field weeds",
+      "authors": "Sawkat Ali, Mohammad Rifat Ahmmad Rashid, Tasnim Hossain Orpa, Md Ahsan Kabir, Md Kamrul, Sayam Hossain Bhuiyan Aumy, Mehedi Hasan Mridha, Imam Hossain Sajeeb, Mohammad Manzurul Islam, Taskeed Jabid",
+      "url": "https://data.mendeley.com/datasets/mt72bmxz73/4",
+      "licence": "CC BY 4.0",
+      "place": "Narsingdi, Munshiganj",
+      "other_only": true,
+      "max_photos": 1000
+    }
+  ]
+}

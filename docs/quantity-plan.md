@@ -192,6 +192,8 @@ So use FP16 weights now. **Don't quantize activations**: EfficientNet-B0 loses i
 
 **Changes**
 
+Status: built (`quantity/4-crop-notebook`). Where it differs from the text below: `CROP` defaults to `'paddy'`, and `CROP` and `SMOKE` can also come from the environment. `notebooks/crops/paddy.json` is the full paddy v2 draft. Its `labels_bn` names every class and `other`, and each dataset also has `authors`, read from Mendeley's API and arXiv; Paddy Doctor's licence is left empty until someone reads the competition's rules. A source counts at the data gate only with at least `MIN_PER_SOURCE` (10) distinct photos. `metrics.json` keeps paddy's keys and adds `export` (sizes and the PyTorch-vs-shipped comparison). The model card starts with a hand-written «Read this first» placeholder. `notebook.test.ts` checks every spec against the app's labels, and that `fp16_weights` is the script's.
+
 - `notebooks/crop_training.ipynb`, copied from `paddy_training.ipynb`. `CROP = 'brinjal'` at the top, and everything crop-specific comes from `notebooks/crops/<crop>.json`. Delete `paddy_training.ipynb` once paddy v2 has been trained with the new notebook (git keeps it).
 - The spec's shape (paddy v2 as the example, abbreviated; PR 5 fills it in):
 
