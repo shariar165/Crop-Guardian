@@ -26,7 +26,7 @@
     "narrowbrownleafspot": "narrow_brown_spot",
     "leafscaled": "leaf_scald", "riceleafscald": "leaf_scald"
   },
-  "other_train": ["leaf_scald"],
+  "other_train": ["leaf_scald", "downy_mildew", "bacterial_panicle_blight"],
   "unseen": ["bacterial_leaf_streak"],
   "single_source_ok": [],
   "exclude_path_patterns": ["augment", "aug_"],

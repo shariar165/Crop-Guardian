@@ -204,7 +204,7 @@ Status: built (`quantity/4-crop-notebook`). Where it differs from the text below
     "classes": ["bacterial_leaf_blight", "blast", "brown_spot", "healthy", "sheath_blight", "tungro", "hispa", "stem_borer", "narrow_brown_spot"],
     "labels_bn": { "hispa": "পামরি পোকা", "stem_borer": "মাজরা পোকা" },
     "synonyms": { "ricehispa": "hispa", "deadheart": "stem_borer", "whitehead": "stem_borer" },
-    "other_train": ["leaf_scald"],
+    "other_train": ["leaf_scald", "downy_mildew", "bacterial_panicle_blight"],
     "unseen": ["bacterial_leaf_streak"],
     "single_source_ok": [],
     "exclude_path_patterns": ["augment", "aug_"],
@@ -245,7 +245,7 @@ Status: built (`quantity/4-crop-notebook`). Where it differs from the text below
 | RiceLeafBD, RiceLeafDisease-BD5, Dhan-Shomadhan | Sylhet, Dhaka, Savar | the 6 classes today | as now |
 | [Rice Leaf Bacterial and Fungal Disease Dataset](https://data.mendeley.com/datasets/hx6f852hw4/2) (v2) | Sirajganj, Pabna, Jul–Oct 2023 | hispa, narrow brown spot, leaf scald, and 5 classes paddy already has | 1,701 originals plus 5,188 augmented: keep the originals. RiceyLeafDisease (`t46kkgh2yw`) has the same authors, places and 1,701 originals. Use one of the two, never both, or LODO leaks. |
 | [Rice stem borer symptoms](https://data.mendeley.com/datasets/hnfjs42d5g/1) | Bangladesh | healthy, dead heart, white head | the 2,096 originals only |
-| [Paddy Doctor](https://www.kaggle.com/competitions/paddy-disease-classification) (Kaggle competition `paddy-disease-classification`) | Tirunelveli, Tamil Nadu, India | hispa, dead heart (stem borer), bacterial leaf streak, plus blast, brown spot, BLB and tungro | the second source for the pests. Another country makes a hard LODO fold. Use `train_images/` only (`test_images/` has no labels). Map `dead_heart` → `stem_borer` and `hispa` → `hispa`; `bacterial_leaf_streak` is the unseen test. Licence and credit as the competition's data page states. |
+| [Paddy Doctor](https://www.kaggle.com/competitions/paddy-disease-classification) (Kaggle competition `paddy-disease-classification`) | Tirunelveli, Tamil Nadu, India | hispa, dead heart (stem borer), bacterial leaf streak, plus blast, brown spot, BLB and tungro | the second source for the pests. Another country makes a hard LODO fold. Use `train_images/` only (`test_images/` has no labels). Map `dead_heart` → `stem_borer` and `hispa` → `hispa`; `bacterial_leaf_streak` is the unseen test; `downy_mildew` and `bacterial_panicle_blight` are trained as "other" (`other_train`). Licence and credit as the competition's data page states. |
 | [Rice field weeds](https://data.mendeley.com/datasets/mt72bmxz73/4) | Narsingdi, Munshiganj | — | feeds "other" only, so a photo of a weed comes out «চিনি না». `Weeds.zip` is 7.8 GB: sample at most about 1,000 photos (`max_photos`). |
 
 **Classes** (decide from the notebook's table):

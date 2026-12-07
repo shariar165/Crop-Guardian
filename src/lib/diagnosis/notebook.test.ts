@@ -84,6 +84,51 @@ describe('notebooks/crops/<crop>.json', () => {
   }
 })
 
+// Paddy Doctor's train.csv labels. The notebook drops a label that names nothing, so each must map to a
+// class, "other" (other_train) or the unseen test; bacterial_leaf_streak stays the unseen one.
+const PADDY_DOCTOR_LABELS = [
+  'bacterial_leaf_blight',
+  'bacterial_leaf_streak',
+  'bacterial_panicle_blight',
+  'blast',
+  'brown_spot',
+  'dead_heart',
+  'downy_mildew',
+  'hispa',
+  'normal',
+  'tungro',
+]
+
+// The notebook's norm(): lower-case letters only.
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '')
+
+describe('notebooks/crops/paddy.json and Paddy Doctor', () => {
+  const paddy = specs.find((s) => s.file === 'paddy.json')!.spec
+  const ids = [...paddy.classes, ...(paddy.other_train ?? []), ...(paddy.unseen ?? [])]
+  const synonyms = new Map<string, string>([
+    ...ids.map((id): [string, string] => [norm(id), id]),
+    ...Object.entries(paddy.synonyms ?? {}).map(([k, v]): [string, string] => [norm(k), v]),
+  ])
+  const role = (label: string) => {
+    const id = synonyms.get(norm(label)) ?? ''
+    if (paddy.classes.includes(id)) return 'class'
+    if (paddy.other_train?.includes(id)) return 'other'
+    if (paddy.unseen?.includes(id)) return 'unseen'
+    return undefined
+  }
+
+  it('maps every Paddy Doctor label, so none of its photos is silently left out', () => {
+    for (const label of PADDY_DOCTOR_LABELS) assert.ok(role(label), label)
+  })
+
+  it('trains downy mildew and bacterial panicle blight as "other", and keeps bacterial leaf streak unseen', () => {
+    assert.equal(role('downy_mildew'), 'other')
+    assert.equal(role('bacterial_panicle_blight'), 'other')
+    assert.equal(role('bacterial_leaf_streak'), 'unseen')
+    assert.equal(role('dead_heart'), 'class')
+  })
+})
+
 describe('notebooks/crop_training.ipynb', () => {
   const cells: { cell_type: string; source: string[]; outputs?: unknown[] }[] = JSON.parse(readFileSync(NOTEBOOK, 'utf8')).cells
   const code = cells.filter((c) => c.cell_type === 'code').map((c) => c.source.join('')).join('\n')
