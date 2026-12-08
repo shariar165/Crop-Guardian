@@ -143,3 +143,23 @@ describe('notebooks/crop_training.ipynb', () => {
     assert.match(code, /^SMOKE = os\.environ\.get\('SMOKE', '0'\) == '1'$/m)
   })
 })
+
+// Uploads a crop's Drive zips to Kaggle for training there. The farmers' datasets are CC BY with credits on the model
+// card, and Paddy Doctor's licence (Kaggle competition rules) isn't confirmed, so the Kaggle copy must stay private.
+describe('notebooks/kaggle_upload.ipynb', () => {
+  const cells: { cell_type: string; source: string[]; outputs?: unknown[] }[] = JSON.parse(
+    readFileSync(join(process.cwd(), 'notebooks', 'kaggle_upload.ipynb'), 'utf8'),
+  ).cells
+  const code = cells.filter((c) => c.cell_type === 'code').map((c) => c.source.join('')).join('\n')
+
+  it('is committed without outputs or credentials', () => {
+    for (const c of cells) assert.deepEqual(c.outputs ?? [], [])
+    assert.match(code, /^KAGGLE_USERNAME = ''/m)
+    assert.doesNotMatch(code, /KGAT_|"key"\s*:/)
+  })
+
+  it('creates the dataset private, under the name crop_training.ipynb expects', () => {
+    assert.doesNotMatch(code, /'--public'|'-u'/)
+    assert.match(code, /crop-guardian-\{CROP\}-data/)
+  })
+})
