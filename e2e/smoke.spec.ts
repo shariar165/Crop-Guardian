@@ -43,6 +43,51 @@ test('a sample leaf goes through the real model to its result', async ({ page })
   await expect(page.getByRole('heading', { level: 1, name: 'নাবি ধসা' })).toBeVisible()
 })
 
+// «এলাকার হিসাবে যোগ করব?» (src/lib/reports.ts): a sample leaf never reports, so the sample's result is
+// made the farmer's own. The server's answers come from here, so nothing reaches the database.
+test('a disease result can be added to the area reports with one tap, once signed in', async ({ page, context }) => {
+  test.setTimeout(120_000)
+  await context.addCookies([{ name: 'cg-union', value: 'bogura-shibganj.kichak', url: 'http://localhost:3100' }])
+  await page.goto('/camera')
+  await page.getByRole('button', { name: 'নমুনা ছবি দিয়ে দেখুন / Try a sample leaf' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /নাবি ধসা/ }).click()
+  await expect(page).toHaveURL(/[/]result$/, { timeout: 90_000 })
+  await expect(page.getByRole('heading', { name: 'এলাকার হিসাবে যোগ করব?' })).toHaveCount(0)
+
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('crop-guardian')
+        open.onsuccess = () => {
+          const tx = open.result.transaction('diagnosis', 'readwrite')
+          const store = tx.objectStore('diagnosis')
+          const get = store.get('current')
+          get.onsuccess = () => store.put({ ...get.result, sample: undefined }, 'current')
+          tx.oncomplete = () => resolve()
+          tx.onerror = () => reject(tx.error)
+        }
+      }),
+  )
+  const sent: unknown[] = []
+  let signedIn = false
+  await page.route('**/api/reports', (route) => {
+    sent.push(route.request().postDataJSON())
+    return signedIn ? route.fulfill({ status: 201, json: { counted: true } }) : route.fulfill({ status: 401, json: {} })
+  })
+  await page.reload()
+  const add = page.getByRole('button', { name: 'হ্যাঁ, যোগ করুন' })
+  await add.click()
+  await expect(page.getByRole('link', { name: 'মোবাইল নম্বর দিয়ে ঢুকুন →' })).toBeVisible()
+  signedIn = true
+  await add.click()
+  await expect(page.getByText('এলাকার হিসাবে যোগ হয়েছে। ধন্যবাদ!')).toBeVisible()
+  // The union and the date, never the photo.
+  expect(Object.keys(sent[1] as object).sort()).toEqual(['classId', 'crop', 'date', 'source', 'unionId'])
+  expect(sent[1]).toMatchObject({ unionId: 'bogura-shibganj.kichak', crop: 'potato', classId: 'late_blight', source: 'photo' })
+  await page.reload()
+  await expect(page.getByText('এলাকার হিসাবে যোগ হয়েছে। ধন্যবাদ!')).toBeVisible()
+})
+
 // The answer comes from here, not the models: the crash was in rendering a new turn, and the eval
 // is what tests the answers.
 test('/ask stays up after a question', async ({ page }) => {

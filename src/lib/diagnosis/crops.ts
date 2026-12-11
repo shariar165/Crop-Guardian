@@ -81,3 +81,8 @@ export const configUrlOf = (crop: CropId) => PHOTO_SPECS[crop].configUrl
 export const leafNearOf = (crop: CropId) => PHOTO_SPECS[crop].leafNearFraction
 
 export const classesOf = (crop: CropId) => Object.keys(PHOTO_SPECS[crop].labelsBn)
+
+// The classes a farmer can add to the area reports (src/lib/reports.ts): every class of a crop the
+// camera can diagnose, except a healthy leaf. A new crop's classes join when its model lands.
+export const reportableClasses = (crop: CropId): string[] =>
+  canDiagnose(crop) ? classesOf(crop).filter((id) => id !== 'healthy') : []

@@ -13,6 +13,9 @@ export type ClassContent = {
   steps: string[]
   // Where the steps come from, when not the crop's usual source.
   source?: Source
+  // The crop and class in a few words for the area-report SMS (src/lib/reports.ts), e.g. «ধানে
+  // ব্লাস্ট». Every reportable class has one, short enough for one SMS (tested). None for healthy.
+  smsName?: string
 }
 
 const RECHECK = '৫–৭ দিন পর আবার পাতার ছবি তুলুন'
@@ -21,12 +24,14 @@ const SPRAY = `অনুমোদিত ছত্রাকনাশক স্প
 
 const POTATO: Record<string, ClassContent> = {
   late_blight: {
+    smsName: 'আলুতে নাবি ধসা',
     en: 'Late blight',
     sign: 'পানিভেজা বাদামি দাগ, কিনারায় ফ্যাকাশে বলয়',
     banner: { text: 'দ্রুত ছড়ায় — আজই ব্যবস্থা নিন', tone: 'danger' },
     steps: ['আক্রান্ত পাতা ও গাছ তুলে মাটিতে পুঁতে ফেলুন', SPRAY, RECHECK],
   },
   early_blight: {
+    smsName: 'আলুতে আগাম ধসা',
     en: 'Early blight',
     sign: 'গোল দাগের ভেতর চাকতির মতো রিং',
     banner: { text: 'নিচের পাতা থেকে ওপরে ছড়ায় — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
@@ -53,6 +58,7 @@ const RICE_DOCTOR = (page: string): Source => ({
 
 const PADDY: Record<string, ClassContent> = {
   blast: {
+    smsName: 'ধানে ব্লাস্ট',
     en: 'Blast',
     sign: 'চোখের মতো লম্বাটে দাগ, দুই মাথা সরু, মাঝখানটা ছাই রঙের',
     banner: { text: 'মেঘলা-বৃষ্টিতে দ্রুত ছড়ায় — আজই ব্যবস্থা নিন', tone: 'danger' },
@@ -64,6 +70,7 @@ const PADDY: Record<string, ClassContent> = {
     source: BRRI_ALERT,
   },
   bacterial_leaf_blight: {
+    smsName: 'ধানে পাতা পোড়া',
     en: 'Bacterial leaf blight',
     sign: 'পাতার আগা থেকে কিনারা ধরে হলুদ-সাদাটে হয়ে খড়ের মতো শুকায়',
     banner: { text: 'ঝড়-বৃষ্টির পর বাড়ে — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
@@ -76,6 +83,7 @@ const PADDY: Record<string, ClassContent> = {
     source: BRRI_ALERT,
   },
   brown_spot: {
+    smsName: 'ধানে বাদামি দাগ',
     en: 'Brown spot',
     sign: 'গোল বা ডিমের মতো বাদামি দাগ, মাঝখানটা হালকা, কিনারা লালচে বাদামি',
     banner: { text: 'দুর্বল মাটিতে বাড়ে — সার ঠিক করুন', tone: 'watch' },
@@ -87,6 +95,7 @@ const PADDY: Record<string, ClassContent> = {
     source: RICE_DOCTOR('Brown_spot'),
   },
   sheath_blight: {
+    smsName: 'ধানে খোল পোড়া',
     en: 'Sheath blight',
     sign: 'গোড়ার খোলে পানির ঠিক ওপরে ধূসর-সবুজ ডিমের মতো ছোপ, ওপরে ছড়ায়',
     banner: { text: 'ঘন, ভেজা জমিতে ছড়ায় — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
@@ -99,6 +108,7 @@ const PADDY: Record<string, ClassContent> = {
     source: RICE_DOCTOR('Sheath_blight'),
   },
   tungro: {
+    smsName: 'ধানে টুংরো',
     en: 'Tungro',
     sign: 'গাছ খাটো, কুশি কম, পাতা আগা থেকে কমলা-হলুদ',
     // Yellowing alone looks like a nitrogen or zinc shortage; Rice Doctor warns sight alone is unreliable.

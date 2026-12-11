@@ -7,6 +7,7 @@ import { CameraIcon, CheckIcon, DocIcon, HomeIcon, PersonIcon, WarnIcon } from '
 import { CandidateThumb } from '@/components/illustrations'
 import ListenButton from '@/components/ListenButton'
 import OfficerShareButton from '@/components/OfficerShareButton'
+import ReportOffer from '@/components/ReportOffer'
 import TopBar, { RoundLink } from '@/components/TopBar'
 import { toBnDigits } from '@/lib/bn'
 import { useEffect } from 'react'
@@ -141,6 +142,9 @@ export default function ResultView() {
         <DocIcon size={20} />
         {source.label}
       </a>
+
+      {/* A disease or pest the farmer may add to the area reports; never a healthy leaf. */}
+      {!healthy && <ReportOffer record={record} />}
 
       <div className="min-h-4 flex-1" />
 

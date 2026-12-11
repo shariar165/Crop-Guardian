@@ -17,8 +17,14 @@ import { CameraIcon, PinIcon } from './icons'
 import LedgerPill from './LedgerPill'
 
 // Home's parts for one crop, rendered on the server from that crop's rule. A crop without a rule has
-// no risk and no 5-day strip.
-export type CropPanels = { risk: Risk | null; header: React.ReactNode; strip: React.ReactNode | null; decision: React.ReactNode }
+// no risk and no 5-day strip. `area`: the farmers' reports in the upazila (src/lib/reports.ts), if any.
+export type CropPanels = {
+  risk: Risk | null
+  header: React.ReactNode
+  strip: React.ReactNode | null
+  decision: React.ReactNode
+  area: React.ReactNode | null
+}
 
 // Today's risk per crop; null for a crop without a weather rule.
 export type CropRisks = Partial<Record<CropId, Risk | null>>
@@ -105,6 +111,7 @@ export default function FieldsGate({
         {p.strip}
         {hasUnion && <FieldNote field={field} many={fields.length > 1} />}
         {p.decision}
+        {p.area}
         <LedgerPill field={field} hidePlantingPrompt={!hasUnion} />
       </ShownSeason.Provider>
     )

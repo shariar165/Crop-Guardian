@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { alertMessage, cropsToAlert, nextAlert, SMS_MAX_CHARS } from '@/lib/alerts'
+import { alertMessage, cropsInField, cropsToAlert, nextAlert, SMS_MAX_CHARS } from '@/lib/alerts'
 import { CROP_IDS, CROPS } from '@/lib/crops'
 import type { Risk } from '@/lib/data'
 import { addDays } from '@/lib/dates'
@@ -24,6 +24,14 @@ describe('cropsToAlert', () => {
     assert.deepEqual(cropsToAlert(fields, '2026-12-06'), ['potato'])
     assert.deepEqual(cropsToAlert(fields, '2027-02-15'), ['potato', 'paddy'])
     assert.deepEqual(cropsToAlert(fields, '2026-11-12'), [])
+  })
+})
+
+describe('cropsInField', () => {
+  it('names every crop in the field today, with or without a weather rule', () => {
+    assert.deepEqual(cropsInField([], '2026-12-06'), ['potato'])
+    assert.deepEqual(cropsInField([{ season: 'aman', planted: '2026-08-01' }], '2026-09-01'), ['paddy'])
+    assert.deepEqual(cropsInField([{ season: 'aman', planted: '2026-08-01' }], '2027-01-01'), [])
   })
 })
 
