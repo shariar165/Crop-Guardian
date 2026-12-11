@@ -24,6 +24,7 @@ type Dataset = {
   licence: string
   place: string
   other_only?: boolean
+  max_photos?: number
   download?: Download
   only_archives?: string[]
   only_dirs?: string[]
@@ -31,6 +32,7 @@ type Dataset = {
 }
 type Spec = {
   crop: string
+  name_bn?: string
   version: number
   classes: string[]
   labels_bn: Record<string, string>
@@ -61,7 +63,7 @@ function pythonFunction(source: string, name: string): string {
 
 // A crop's model is trained before the app has the crop: these specs exist ahead of their crop in CROP_IDS and
 // PHOTO_SPECS, which each gains in the PR where its model lands (and leaves this list then).
-const SPEC_BEFORE_APP = ['brinjal', 'maize', 'mango']
+const SPEC_BEFORE_APP = ['brinjal', 'maize', 'mango', 'potol']
 
 describe('notebooks/crops/<crop>.json', () => {
   it('has a spec for paddy at least', () => {
@@ -75,6 +77,7 @@ describe('notebooks/crops/<crop>.json', () => {
       else assert.ok(CROP_IDS.includes(spec.crop as CropId), `${spec.crop} is not in CROP_IDS`)
       assert.ok(Number.isInteger(spec.version) && spec.version >= 1)
       assert.ok(spec.drive_folder)
+      if (spec.name_bn !== undefined) assert.match(spec.name_bn, /^[\u0980-\u09FF ]+$/, 'name_bn is in Bengali')
     })
 
     it(`${file}: classes, "other", other_train and unseen are distinct, and every class has a Bengali name`, () => {
@@ -102,7 +105,11 @@ describe('notebooks/crops/<crop>.json', () => {
         for (const key of ['authors', 'licence'] as const) assert.equal(typeof d[key], 'string', `${d.folder}: ${key}`)
       }
       assert.equal(new Set(spec.datasets.map((d) => d.folder)).size, spec.datasets.length)
-      assert.ok(spec.datasets.filter((d) => !d.other_only).length >= 2, 'LODO needs 2 labelled datasets')
+      // LODO needs 2 labelled datasets. With one (potol's only public source), every class is single-source, and
+      // the model card says there is no LODO.
+      const labelled = spec.datasets.filter((d) => !d.other_only)
+      assert.ok(labelled.length >= 1, 'no labelled dataset')
+      if (labelled.length === 1) assert.deepEqual([...(spec.single_source_ok ?? [])].sort(), [...spec.classes].sort(), 'one labelled dataset, so every class must be on single_source_ok')
     })
 
     // Drive has no room for the zips, so the notebook downloads every dataset at the start of a run.
@@ -256,6 +263,11 @@ const LISTED: Record<string, Record<string, string>> = {
     Gall_Mid: 'gall_midge',
     healthy: 'healthy',
   },
+  potol: {
+    // BD-PlantDX, from the authors' manifest (its radish and potato folders are outside only_dirs)
+    Gourd_Downy_Mildew: 'downy_mildew',
+    Gourd_Leaf_Healthy: 'healthy',
+  },
 }
 
 // The notebook's class_from_path for one folder name: an id names itself, then the spec's synonyms.
@@ -270,6 +282,13 @@ function readAs(spec: Spec, folder: string) {
 
 // The notebook's excluded(): a path is dropped when it holds any pattern, lower-cased.
 const excluded = (spec: Spec, path: string) => (spec.exclude_path_patterns ?? []).some((p) => path.toLowerCase().includes(p.toLowerCase()))
+
+// The notebook's in_only_dirs() and excluded() together: is this photo read at all?
+function isRead(spec: Spec, d: Dataset, path: string) {
+  const only = new Set((d.only_dirs ?? []).map(norm))
+  const dirs = path.split('/').slice(0, -1)
+  return (only.size === 0 || dirs.some((p) => only.has(norm(p)))) && !excluded(spec, path)
+}
 
 describe('notebooks/crops: the folders in the datasets as listed', () => {
   for (const [crop, folders] of Object.entries(LISTED)) {
@@ -307,6 +326,44 @@ describe('notebooks/crops: the folders in the datasets as listed', () => {
   })
 })
 
+describe('notebooks/crops/potol.json', () => {
+  const potol = specs.find((s) => s.spec.crop === 'potol')!.spec
+  const byFolder = Object.fromEntries(potol.datasets.map((d) => [d.folder, d]))
+
+  it('has BD-PlantDX as its one labelled source, so both classes are single-source and nothing is unseen', () => {
+    assert.deepEqual(potol.classes, ['healthy', 'downy_mildew'])
+    assert.deepEqual(potol.single_source_ok, ['healthy', 'downy_mildew'])
+    assert.deepEqual(potol.unseen, [])
+    assert.deepEqual(
+      potol.datasets.filter((d) => !d.other_only).map((d) => d.folder),
+      ['BDPlantDX'],
+    )
+    assert.equal(byFolder['BDPlantDX'].licence, 'CC BY-NC 4.0')
+  })
+
+  it("reads BD-PlantDX's pointed gourd folders only, never its radish or potato ones", () => {
+    const d = byFolder['BDPlantDX']
+    assert.ok(isRead(potol, d, 'train/Gourd_Downy_Mildew/class-Potol_Downy_Mildew-1.jpg'))
+    assert.ok(isRead(potol, d, 'BD-PlantDX/test/Gourd_Leaf_Healthy/class-Fresh_Potol_Leaf-7.jpg'))
+    for (const folder of ['Potato_Late_Blight', 'Potato_Leaf_Healthy', 'Radish_Leaf_Healthy', 'Radish_Scab']) {
+      assert.ok(!isRead(potol, d, `train/${folder}/1.jpg`), folder)
+    }
+  })
+
+  it('samples 500 raw gourd leaves from each other-only set: no augmented copies, no okra, no second copy of the originals', () => {
+    const gourd = byFolder['GourdLeafChapai']
+    for (const d of [gourd, byFolder['SpongeGourd']]) {
+      assert.equal(d.other_only, true, d.folder)
+      assert.equal(d.max_photos, 500, d.folder)
+    }
+    assert.ok(isRead(potol, gourd, 'Dataset/Raw Data/Bitter gourd/Downey Mildew/1.jpg'))
+    assert.ok(isRead(potol, gourd, 'Dataset/Raw Data/Ridge gourd/Healthy/1.jpg'))
+    assert.ok(!isRead(potol, gourd, 'Dataset/Augmented Data/Pumpkin/Healthy/1.jpg'))
+    assert.ok(!isRead(potol, gourd, 'Dataset/Raw Data/Okra/Healthy/1.jpg'))
+    assert.deepEqual(byFolder['SpongeGourd'].only_archives, ['Original Data -20241212T141047Z-001.zip'])
+  })
+})
+
 describe('notebooks/crop_training.ipynb', () => {
   const cells: { cell_type: string; source: string[]; outputs?: unknown[] }[] = JSON.parse(readFileSync(NOTEBOOK, 'utf8')).cells
   const code = cells.filter((c) => c.cell_type === 'code').map((c) => c.source.join('')).join('\n')
@@ -321,6 +378,11 @@ describe('notebooks/crop_training.ipynb', () => {
     assert.match(code, /^WORK = Path\(tempfile\.gettempdir\(\)\) \/ f'\{CROP\}-smoke' if SMOKE else Path\(WORK\)$/m)
     assert.match(code, /if SMOKE or not DOWNLOAD or kind is None:\n\s+return None/)
     assert.match(code, /assert not DOWNLOADED, 'the smoke run downloaded something'/)
+  })
+
+  it('says in the model card when there is no leave-one-dataset-out', () => {
+    assert.match(code, /^elif RUN_LODO:\n/m)
+    assert.match(code, /'### Leave one dataset out', '', f'\*\*None\*\*: \{why\}/)
   })
 
   it('is committed without outputs, and set to train a real model', () => {
