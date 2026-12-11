@@ -362,9 +362,9 @@ const BN: Record<string, [string | null, string]> = {
 
   // To check first: no union of that name in the source, or the pairing is a guess. Written from the
   // English name in Bengali letters, or a source name with the direction ADM4 gives.
-  'bandarban-naikkhongchhari/Ghandung': [null, 'ঘুনদুং'],
+  'bandarban-naikkhongchhari/Ghandung': [null, 'ঘুমধুম'], // Naikhongchhari's Ghumdhum (BBS), the one union of its 5 not drawn
   'brahmanbaria-banchharampur/Dakshin Banchharampur': [null, 'বাঞ্ছারামপুর (দক্ষিণ)'], // Uttar Banchharampur has বাঞ্ছারামপুর
-  'chandpur-sadar/Sakhua': [null, 'সাখুয়া'], // a Sakhua elsewhere in the Nov 2026 data
+  'chandpur-sadar/Sakhua': [null, 'লক্ষ্মীপুর মডেল'], // the one Chandpur Sadar union the source has and no shape does
   'chattogram-satkania/Dharmapur': [null, 'ধর্মপুর'], // a Dharmapur elsewhere in the Nov 2026 data
   'brahmanbaria-banchharampur/Paschim Saifullakandi': [null, 'ছয়ফুল্লাকান্দি (পশ্চিম)'],
   'brahmanbaria-banchharampur/Purba Saifullakandi': [null, 'ছয়ফুল্লাকান্দি (পূর্ব)'],
@@ -383,7 +383,7 @@ const BN: Record<string, [string | null, string]> = {
   'chattogram-rangunia/Padua': [null, 'পদুয়া'],
   'chattogram-sandwip/Digghapar': [null, 'দীর্ঘাপাড়'],
   'coxs-bazar-chakaria/Lakhyarchar': [null, 'লক্ষ্যারচর'],
-  'coxs-bazar-ramu/Naikhongchhari': [null, 'নাইক্ষ্যংছড়ি'],
+  'coxs-bazar-ramu/Naikhongchhari': [null, 'নাইক্ষ্যংছড়ি সদর'], // Naikhongchhari Sadar union (BBS); ADM4 puts it in Ramu
   'cumilla-adarsha-sadar/Kalir Bazar (Dakshin)': [null, 'কালীর বাজার (দক্ষিণ)'],
   'cumilla-adarsha-sadar/Kalir Bazar (Uttar)': [null, 'কালীর বাজার (উত্তর)'],
   'cumilla-barura/Deora': [null, 'দেওড়া'],
@@ -423,14 +423,14 @@ const BN: Record<string, [string | null, string]> = {
   'narsingdi-raipura/Radhanagar': [null, 'রাধানগর'],
   'rajbari-goalanda/Goalandaghat Paurashava': [null, 'গোয়ালন্দ পৌরসভা'],
   'shariatpur-bhedarganj/Tarabunia': [null, 'উত্তর তারাবুনিয়া'], // the source's only unused Tarabunia
-  'shariatpur-gosairhat/Gariber Char': [null, 'গরিবেরচর'],
+  'shariatpur-gosairhat/Gariber Char': [null, 'আলাওলপুর'], // the one Gosairhat union (BBS) no shape has
   'shariatpur-naria/Chamta': [null, 'চামটা'],
   'shariatpur-zajira/Zanjira Paurashava': [null, 'জাজিরা পৌরসভা'],
-  'tangail-bhuanpur/Birhati': [null, 'বিরহাটি'],
+  'tangail-bhuanpur/Birhati': [null, 'আলোয়া'], // 2 km from Aloa union (Wikipedia), the one Bhuapur union no shape has
   'tangail-dhanbari/Dhanbari': [null, 'ধনবাড়ী'],
   'tangail-kalihati/Elenga': [null, 'এলেঙ্গা'],
   'bagerhat-chitalmari/Matibhanga': [null, 'মাটিভাঙ্গা'],
-  'bagerhat-mollahat/Pahardanga': [null, 'পাহাড়ডাঙ্গা'],
+  'bagerhat-mollahat/Pahardanga': [null, 'পহরডাঙ্গা'], // Kalia's Pahordanga (the source's spelling), 2 km away; ADM4 puts it in Mollahat
   'bagerhat-mongla/Mongla Port Paurashava': [null, 'মোংলা পোর্ট পৌরসভা'],
   'chuadanga-damurhuda/Darshana Paurashava': [null, 'দর্শনা পৌরসভা'],
   'jashore-abhaynagar/Noapara Paurashava': [null, 'নওয়াপাড়া পৌরসভা'],
@@ -441,7 +441,7 @@ const BN: Record<string, [string | null, string]> = {
   'kushtia-sadar/Jagati': [null, 'জগতি'],
   'magura-mohammadpur/Kamarkhali': [null, 'কামারখালী'],
   'narail-kalia/Chanchari': [null, 'চাচুড়ী'], // the source's Chacuri, 2 consonants apart
-  'barishal-babuganj/Agarpur': [null, 'আগরপুর'],
+  'barishal-babuganj/Agarpur': [null, 'জাহাঙ্গীর নগর'], // Babuganj's 6 unions (BBS) have no Agarpur; Jahangirnagar is the one no shape has
   'barishal-bakerganj/Dapdapia': [null, 'দপদপিয়া'],
   'barishal-banaripara/Baisari Para': [null, 'বাইশারী'],
   'barishal-ujirpur/Shikarpur': [null, 'শিকারপুর উজিরপুর'], // the source's Shikerpur Wazirpur
@@ -449,26 +449,26 @@ const BN: Record<string, [string | null, string]> = {
   'bhola-borhanuddin/Hassan Nagar': [null, 'হাসাননগর'],
   'bhola-borhanuddin/Sachra': [null, 'সাচড়া'],
   'bhola-borhanuddin/Tabgi': [null, 'টবগী'],
-  'patuakhali-galachipa/Kalyankalas': [null, 'কল্যাণকলস'],
+  'patuakhali-galachipa/Kalyankalas': [null, 'কলাগাছিয়া'], // the one Galachipa union (BBS) no shape has, beside Bakulbaria
   'patuakhali-kalapara/Khaprabhanga': [null, 'খাপড়াভাঙ্গা'],
   'pirojpur-kawkhali/Chira Para Parsaturia': [null, 'চিরাপাড়া পারসাতুরিয়া'],
-  'pirojpur-nazirpur/Purba Deulbaridobra': [null, 'পূর্ব দেউলবাড়ী দোবড়া'],
-  'pirojpur-sadar/Maghia': [null, 'মাঘিয়া'],
+  'pirojpur-nazirpur/Purba Deulbaridobra': [null, 'দেউলবাড়ী দোবড়া'], // the source's name; there is no Paschim
+  'pirojpur-sadar/Maghia': [null, 'মঘিয়া'], // Kachua's Moghia (the source's spelling), 2 km away; ADM4 puts it in Pirojpur Sadar
   'netrakona-kendua/Roailbari': [null, 'রোয়াইলবাড়ী আমতলা'], // the source's Roailbari Amtala
-  'sherpur-jhenaigati/Hatibandha Malijhikanda': [null, 'হাতিবান্দা মালিঝিকান্দা'],
+  'sherpur-jhenaigati/Hatibandha Malijhikanda': [null, 'হাতিবান্দা'], // Malijhikanda has its own shape; the source's Hatibandha has none
   'sherpur-nalitabari/Ramchandrakura Mandalia': [null, 'রামচন্দ্রকুড়া মন্ডলিয়া'],
   'sherpur-sadar/Rauha Betmari': [null, 'রৌহা'], // the source's Rouha
   'habiganj-shayestaganj/Shayestagang Paurashava': [null, 'শায়েস্তাগঞ্জ পৌরসভা'],
-  'sunamganj-chhatak/Dakshin Islampur': [null, 'দক্ষিণ ইসলামপুর'],
-  'sunamganj-chhatak/Saidergaon': [null, 'সৈদেরগাঁও'],
+  'sunamganj-chhatak/Dakshin Islampur': [null, 'ইসলামপুর'], // the source's name; Chhatak has one Islampur
+  'sunamganj-chhatak/Saidergaon': [null, 'গোবিন্দগঞ্জ-সৈদেরগাঁও'], // the source's name
   'sunamganj-dowarabazar/Dakshin Dowarabazar': [null, 'দোয়ারাবাজার'], // the source's Dowarabazar
   'sunamganj-jagannathpur/Haldipur': [null, 'চিলাউড়া হলদিপুর'], // the source's Chilaura Holdipur
-  'sunamganj-jagannathpur/Syed Pur': [null, 'সৈয়দপুর'],
-  'sunamganj-tahirpur/Uttar Badaghat': [null, 'বাদাঘাট উত্তর'],
+  'sunamganj-jagannathpur/Syed Pur': [null, 'সৈয়দপুর শাহাড়পাড়া'], // the source's name
+  'sunamganj-tahirpur/Uttar Badaghat': [null, 'বাদাঘাট'], // the source's name; Badaghat Dakshin is in Bishwambharpur
   'sylhet-beanibazar/Beani Bazar': [null, 'বিয়ানীবাজার'],
-  'sylhet-golapganj/Amura': [null, 'আমুড়া'],
+  'sylhet-golapganj/Amura': [null, 'পশ্চিম আমুড়া'], // the source's Paschim Amura; Golapganj has one
   'sylhet-golapganj/Bagha': [null, 'বাঘা'],
-  'sylhet-kanaighat/Paschim Dighirpar': [null, 'দিঘিরপার পশ্চিম'],
+  'sylhet-kanaighat/Paschim Dighirpar': [null, 'সাতবাঁক'], // BBS: Satbak [Paschim Dighirpar]
   'sylhet-osmaninagar/Burunga': [null, 'বুরুঙ্গা'],
 }
 
