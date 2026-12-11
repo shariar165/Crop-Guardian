@@ -1,0 +1,61 @@
+{
+  "crop": "potol",
+  "name_bn": "পটল",
+  "version": 1,
+  "classes": ["healthy", "downy_mildew"],
+  "labels_bn": {
+    "healthy": "সুস্থ",
+    "downy_mildew": "ডাউনি মিলডিউ",
+    "other": "অন্য রোগ"
+  },
+  "synonyms": {
+    "Gourd_Leaf_Healthy": "healthy",
+    "Gourd_Downy_Mildew": "downy_mildew"
+  },
+  "other_train": [],
+  "unseen": [],
+  "single_source_ok": ["healthy", "downy_mildew"],
+  "exclude_path_patterns": ["augment", "aug_"],
+  "include_white_background": false,
+  "drive_folder": "crop-guardian/potol-data",
+  "other_extra_dirs": [],
+  "datasets": [
+    {
+      "folder": "BDPlantDX",
+      "name": "BD-PlantDX (Mandal, Ahmed and Syfullah, AgroVisNet, arXiv 2609.10469)",
+      "authors": "Md. Abdullah Mandal, Saad Ahmed, Md. Khalid Syfullah",
+      "url": "https://zenodo.org/records/24473183",
+      "download": {"url": "https://zenodo.org/api/records/24473183/files-archive"},
+      "licence": "CC BY-NC 4.0",
+      "place": "Bogura, Nilphamari",
+      "only_dirs": ["Gourd_Downy_Mildew", "Gourd_Leaf_Healthy"],
+      "note": "The only public potol source, so both classes are on single_source_ok and there is no LODO (the model card says so). Its files are restricted on Zenodo with access requests turned off (2026-12-11): until the authors open them or send a copy, the download fails and the zip goes in the drive_folder by hand as BDPlantDX.zip. Folders from the authors' manifest (github.com/Abdullah2104/agrovisnet, dataset/): train|val|test/<class>, 12 classes; only the two pointed gourd ones are read (1,015 downy mildew, 1,010 healthy). Its radish classes go nowhere; its potato classes (Late_Blight, Leaf_Healthy, Leaf_Mosaic, Nutrient_Deficiency) could feed potato v3 later. Detached leaves on a white background, five angles each, with no specimen id in the file names, so one leaf can land in both train and test. Licence: the authors' README says CC BY-NC 4.0 for the images (the Zenodo record says CC BY 4.0); the stricter one is used."
+    },
+    {
+      "folder": "GourdLeafChapai",
+      "name": "Leaf Image Dataset for Disease Detection in Bitter Gourd, Okra, Pumpkin, and Ridge Gourd",
+      "authors": "Md Forhadul Isalm, Imon Sutradhar, Md Mizanur Rahman",
+      "url": "https://data.mendeley.com/datasets/2svdj3yyrk/2",
+      "download": {"mendeley": "2svdj3yyrk", "version": 2, "mb": 1265},
+      "licence": "CC BY 4.0",
+      "place": "Baroghoria, Chapai Nawabganj",
+      "other_only": true,
+      "max_photos": 500,
+      "only_dirs": ["Bitter gourd", "Pumpkin", "Ridge gourd"],
+      "note": "Field photos (2025). Dataset/Raw Data/<crop>/<class> beside Dataset/Augmented Data/<crop>/<class>: the augmented copies are dropped by exclude_path_patterns, and Okra is left out by only_dirs. 3,076 raw gourd photos: bitter gourd anthracnose, downy mildew and healthy; pumpkin and ridge gourd downy mildew and healthy."
+    },
+    {
+      "folder": "SpongeGourd",
+      "name": "Image Dataset for Disease Detection in Sponge Gourd (Luffa aegyptiaca) Leaves",
+      "authors": "Zadid Al Lisan, Showrav Das, Md Mehrab Hossain Badhan, Mayen Uddin Mojumdar",
+      "url": "https://data.mendeley.com/datasets/rx7mr3r5yg/2",
+      "download": {"mendeley": "rx7mr3r5yg", "version": 2, "mb": 4156},
+      "licence": "CC BY 4.0",
+      "place": "Bangladesh",
+      "other_only": true,
+      "max_photos": 500,
+      "only_archives": ["Original Data -20241212T141047Z-001.zip"],
+      "note": "Two zips: \"Original Data\" (2,855 photos: bacterial leaf spot, downy mildew, fresh leaf, insect pest, mosaic) and \"Sponge Gourd  Dataset\" (the same originals plus augmented copies), so only the first is opened."
+    }
+  ]
+}
