@@ -26,6 +26,8 @@ type Dataset = {
   other_only?: boolean
   download?: Download
   only_archives?: string[]
+  only_dirs?: string[]
+  expected_groups?: number
 }
 type Spec = {
   crop: string
@@ -36,6 +38,7 @@ type Spec = {
   other_train?: string[]
   unseen?: string[]
   single_source_ok?: string[]
+  exclude_path_patterns?: string[]
   drive_folder: string
   datasets: Dataset[]
 }
@@ -56,6 +59,10 @@ function pythonFunction(source: string, name: string): string {
     .trimEnd()
 }
 
+// A crop's model is trained before the app has the crop: these specs exist ahead of their crop in CROP_IDS and
+// PHOTO_SPECS, which each gains in the PR where its model lands (and leaves this list then).
+const SPEC_BEFORE_APP = ['brinjal', 'maize', 'mango']
+
 describe('notebooks/crops/<crop>.json', () => {
   it('has a spec for paddy at least', () => {
     assert.ok(specs.some((s) => s.file === 'paddy.json'))
@@ -64,7 +71,8 @@ describe('notebooks/crops/<crop>.json', () => {
   for (const { file, spec } of specs) {
     it(`${file}: names a crop the app knows, after its own file name`, () => {
       assert.equal(file, `${spec.crop}.json`)
-      assert.ok(CROP_IDS.includes(spec.crop as CropId), `${spec.crop} is not in CROP_IDS`)
+      if (SPEC_BEFORE_APP.includes(spec.crop)) assert.ok(!CROP_IDS.includes(spec.crop as CropId), `${spec.crop} is in the app now: take it off SPEC_BEFORE_APP`)
+      else assert.ok(CROP_IDS.includes(spec.crop as CropId), `${spec.crop} is not in CROP_IDS`)
       assert.ok(Number.isInteger(spec.version) && spec.version >= 1)
       assert.ok(spec.drive_folder)
     })
@@ -79,7 +87,7 @@ describe('notebooks/crops/<crop>.json', () => {
 
     // New classes join the app's labels in the PR where their model lands; the ones it has must not drift.
     it(`${file}: uses the app's Bengali name for every class the app already has`, () => {
-      const app = PHOTO_SPECS[spec.crop as CropId].labelsBn
+      const app = PHOTO_SPECS[spec.crop as CropId]?.labelsBn ?? {}
       for (const [id, bn] of Object.entries(app)) {
         if (spec.classes.includes(id)) assert.equal(spec.labels_bn[id], bn, id)
       }
@@ -158,6 +166,144 @@ describe('notebooks/crops/paddy.json and Paddy Doctor', () => {
     assert.equal(role('bacterial_panicle_blight'), 'other')
     assert.equal(role('bacterial_leaf_streak'), 'unseen')
     assert.equal(role('dead_heart'), 'class')
+  })
+})
+
+// Each dataset's class folders as listed on Colab (2026-12-09), and what each must be read as. A folder that maps to
+// nothing would leave its photos out without a word, and one that maps to the wrong id would mislabel them.
+const LISTED: Record<string, Record<string, string>> = {
+  brinjal: {
+    // BrinjalFruitX
+    'Brinjal Fruit Creaking': 'fruit_cracking',
+    'Healty Brinjal': 'healthy',
+    'Phomopsis Bright': 'phomopsis_blight',
+    'Shoot and Fruit Borer': 'shoot_fruit_borer',
+    'Wet Rot': 'wet_rot',
+    // Brinjal (Eggplant) Leaf Disease Image Dataset
+    'Alternaria Leaf Spot': 'alternaria_leaf_spot',
+    'Cercospora Leaf Spot': 'cercospora_leaf_spot',
+    'Downy mildew': 'downy_mildew',
+    Healthy: 'healthy',
+    'Phomopsis Blight': 'phomopsis_blight',
+    'Powdery mildew': 'powdery_mildew',
+    // Eggplant Leaf Disease Classification Dataset
+    Cercospora: 'cercospora_leaf_spot',
+    Curl: 'leaf_curl',
+    FleaBeetles: 'flea_beetle',
+    HaddaBeetles: 'hadda_beetle',
+    LeafhopperJassids: 'jassid',
+    MagnesiumDeficiency: 'magnesium_deficiency',
+    PhomopsisBlight: 'phomopsis_blight',
+    TMV: 'mosaic_virus',
+    TubacooCaterpillar: 'tobacco_caterpillar',
+    VerticilliumWilt: 'verticillium_wilt',
+    // Brinjal Leaf Disease and Fruit Condition Image Dataset (RawDataset)
+    Aphids: 'aphid',
+    Cercospora_Leaf_Spot: 'cercospora_leaf_spot',
+    Defect_Fruit: 'defect_fruit',
+    Early_Blight: 'alternaria_leaf_spot',
+    Healthy_Fruit: 'healthy',
+    Healthy_Leaf: 'healthy',
+    Magnesium_Deficiency: 'magnesium_deficiency',
+    Mosaic_Virus: 'mosaic_virus',
+    Phomopsis_Blight: 'phomopsis_blight',
+    'Phytophthora Blight': 'phytophthora_blight',
+    Powdery_Mildew: 'powdery_mildew',
+  },
+  maize: {
+    // MLD
+    Fall_Armyworm: 'fall_armyworm',
+    Gray_Spot: 'gray_leaf_spot',
+    Healthy: 'healthy',
+    Leaf_Blight: 'leaf_blight',
+    // Seasonal Corn Leaf Disease Dataset
+    'Bacterial Leaf Streak': 'bacterial_leaf_streak',
+    Common_rust: 'common_rust',
+    Gray_leaf_spot: 'gray_leaf_spot',
+    'Maize Chlorotic Mottle Virus': 'maize_chlorotic_mottle_virus',
+    // Multi-format maize: RAW_Image (read), and the Annotation and converted copies (not read, but named the same)
+    Bacterial_Leaf_Streak: 'bacterial_leaf_streak',
+    Common_Rust: 'common_rust',
+    Corn_Leaf_Blight: 'leaf_blight',
+    Eyespot: 'eyespot',
+    Gray_Leaf_Spot: 'gray_leaf_spot',
+    Healthy_Leaf: 'healthy',
+    Maize_Streak_Disease: 'maize_streak',
+    'Corn Leaf Blight': 'leaf_blight',
+    'Gray Leaf Spot': 'gray_leaf_spot',
+    'Healthy Leaf': 'healthy',
+    'Maize Streak Disease': 'maize_streak',
+    '1. Corn Leaf Blight': 'leaf_blight',
+    '6. Bacterial Leaf Streak': 'bacterial_leaf_streak',
+    // KaraAgro: each archive unpacks into a folder named after it
+    faw_01: 'fall_armyworm',
+    healthy_01: 'healthy',
+    maize_streak_01: 'maize_streak',
+  },
+  mango: {
+    // MangoLeafBD
+    Anthracnose: 'anthracnose',
+    'Bacterial Canker': 'bacterial_canker',
+    'Cutting Weevil': 'cutting_weevil',
+    'Die Back': 'die_back',
+    'Gall Midge': 'gall_midge',
+    Healthy: 'healthy',
+    'Powdery Mildew': 'powdery_mildew',
+    'Sooty Mould': 'sooty_mould',
+    // MLD-BD (Mango_V2)
+    Bacterial_Canker: 'bacterial_canker',
+    Die_Back: 'die_back',
+    Gall_Mid: 'gall_midge',
+    healthy: 'healthy',
+  },
+}
+
+// The notebook's class_from_path for one folder name: an id names itself, then the spec's synonyms.
+function readAs(spec: Spec, folder: string) {
+  const ids = [...spec.classes, ...(spec.other_train ?? []), ...(spec.unseen ?? [])]
+  const synonyms = new Map<string, string>([
+    ...ids.map((id): [string, string] => [norm(id), id]),
+    ...Object.entries(spec.synonyms ?? {}).map(([k, v]): [string, string] => [norm(k), v]),
+  ])
+  return synonyms.get(norm(folder))
+}
+
+// The notebook's excluded(): a path is dropped when it holds any pattern, lower-cased.
+const excluded = (spec: Spec, path: string) => (spec.exclude_path_patterns ?? []).some((p) => path.toLowerCase().includes(p.toLowerCase()))
+
+describe('notebooks/crops: the folders in the datasets as listed', () => {
+  for (const [crop, folders] of Object.entries(LISTED)) {
+    const spec = specs.find((s) => s.spec.crop === crop)!.spec
+    it(`${crop}: every listed folder is read as the class (or "other", or unseen) meant`, () => {
+      for (const [folder, id] of Object.entries(folders)) assert.equal(readAs(spec, folder), id, folder)
+    })
+  }
+
+  it('brinjal: shoot and fruit borer has one source, and verticillium wilt is never trained', () => {
+    const brinjal = specs.find((s) => s.spec.crop === 'brinjal')!.spec
+    assert.deepEqual(brinjal.single_source_ok, ['shoot_fruit_borer'])
+    assert.deepEqual(brinjal.unseen, ['verticillium_wilt'])
+  })
+
+  it("mango: MLD-BD's misspelt augmented folders, the Mac resource forks and the augmented .rar are dropped", () => {
+    const mango = specs.find((s) => s.spec.crop === 'mango')!.spec
+    assert.ok(excluded(mango, 'Mango_V2/Agumented Image File/Anthracnose/1.jpg'))
+    assert.ok(excluded(mango, '__MACOSX/Mango_Dataset/Main image File/healthy/1.jpg'))
+    assert.ok(excluded(mango, 'Mango Leaf Augmentation_256X256/Healthy/1.jpg'))
+    assert.ok(!excluded(mango, 'Mango_V2/Main image File/Anthracnose/1.jpg'))
+    assert.ok(!excluded(mango, 'Mango Leaf Origianl/Gall Midge/1.jpg'))
+    const byFolder = Object.fromEntries(mango.datasets.map((d) => [d.folder, d]))
+    assert.deepEqual(byFolder['MLD-BD'].only_archives, ['Mango_V2.zip'])
+    assert.deepEqual(byFolder['MangoLeafBd2'].only_archives, ['Mango Leaf Origianl.rar'])
+    assert.equal(byFolder['MangoLeafBD'].expected_groups, 1800)
+  })
+
+  it('maize: the multi-format set is read from RAW_Image only, and KaraAgro one archive per class', () => {
+    const maize = specs.find((s) => s.spec.crop === 'maize')!.spec
+    const byFolder = Object.fromEntries(maize.datasets.map((d) => [d.folder, d]))
+    assert.deepEqual(byFolder['MaizeMultiFormat'].only_dirs, ['RAW_Image'])
+    assert.deepEqual(byFolder['KaraAgro'].download, { dataverse_doi: 'doi:10.7910/DVN/CXUMDS', mb: 6524 })
+    for (const a of byFolder['KaraAgro'].only_archives ?? []) assert.ok(readAs(maize, a.replace(/\.\w+$/, '')), a)
   })
 })
 

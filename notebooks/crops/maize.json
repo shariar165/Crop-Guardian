@@ -1,0 +1,75 @@
+{
+  "crop": "maize",
+  "version": 1,
+  "classes": ["healthy", "fall_armyworm", "gray_leaf_spot", "leaf_blight", "common_rust", "bacterial_leaf_streak"],
+  "labels_bn": {
+    "healthy": "সুস্থ",
+    "fall_armyworm": "ফল আর্মিওয়ার্ম",
+    "gray_leaf_spot": "পাতার ধূসর দাগ",
+    "leaf_blight": "পাতা ঝলসানো",
+    "common_rust": "মরিচা রোগ",
+    "bacterial_leaf_streak": "ব্যাকটেরিয়াজনিত পাতার রেখা",
+    "other": "অন্য রোগ"
+  },
+  "synonyms": {
+    "Gray_Spot": "gray_leaf_spot", "Gray_leaf_spot": "gray_leaf_spot", "Gray Leaf Spot": "gray_leaf_spot",
+    "Leaf_Blight": "leaf_blight", "Corn_Leaf_Blight": "leaf_blight", "Corn Leaf Blight": "leaf_blight",
+    "Common_rust": "common_rust", "Common Rust": "common_rust",
+    "Bacterial Leaf Streak": "bacterial_leaf_streak", "Bacterial_Leaf_Streak": "bacterial_leaf_streak",
+    "Healthy": "healthy", "Healthy_Leaf": "healthy", "Healthy Leaf": "healthy",
+    "Maize_Streak_Disease": "maize_streak", "Maize Streak Disease": "maize_streak",
+    "Fall_Armyworm": "fall_armyworm", "faw": "fall_armyworm",
+    "Eyespot": "eyespot",
+    "Maize Chlorotic Mottle Virus": "maize_chlorotic_mottle_virus"
+  },
+  "other_train": ["eyespot", "maize_streak"],
+  "unseen": ["maize_chlorotic_mottle_virus"],
+  "single_source_ok": ["fall_armyworm"],
+  "exclude_path_patterns": ["augment", "aug_"],
+  "include_white_background": false,
+  "drive_folder": "crop-guardian/maize-data",
+  "other_extra_dirs": [],
+  "datasets": [
+    {
+      "folder": "MLD",
+      "name": "MLD: A Multi-Class Maize Leaf Disease Image Dataset",
+      "authors": "Faruk Ahmed",
+      "url": "https://data.mendeley.com/datasets/3myfctrgk3/1",
+      "download": {"mendeley": "3myfctrgk3", "version": 1, "mb": 27},
+      "licence": "CC BY 4.0",
+      "place": "Jhenaidah",
+      "note": "27 MB for about 2,000 photos (resized to 640×480): the data gate prints their median size."
+    },
+    {
+      "folder": "SeasonalCorn",
+      "name": "Seasonal Corn Leaf Disease Dataset",
+      "authors": "MD Hasan Ahmad",
+      "url": "https://data.mendeley.com/datasets/vy629dngm8/1",
+      "download": {"mendeley": "vy629dngm8", "version": 1, "mb": 4600},
+      "licence": "CC BY 4.0",
+      "place": "Gurudaspur, Natore"
+    },
+    {
+      "folder": "MaizeMultiFormat",
+      "name": "An Open-Source Multi-Format Maize Leaf Image Dataset",
+      "authors": "Golam Rabbany, Uswatun Hasana hashi, Md. Nymur Rahman, Md.Reza-E-Rabbi Adnan",
+      "url": "https://data.mendeley.com/datasets/sb4wwjs8bz/1",
+      "download": {"mendeley": "sb4wwjs8bz", "version": 1, "mb": 3110},
+      "licence": "CC BY 4.0",
+      "place": "Bangladesh",
+      "only_dirs": ["RAW_Image"],
+      "note": "The same photos are in Annotation, Augmented_Images, Converted raw Images and RAW_Image; only RAW_Image is read."
+    },
+    {
+      "folder": "KaraAgro",
+      "name": "The KaraAgro AI Maize Dataset",
+      "authors": "Akogo, Darlington; Samori, Issah; Acquaye, Christabel; Addo, Michael; Amoako, Emmanuel; Ezroa-Cudjoe, Frank; Buaba, Jerry; Seloame, Tatu Nyaku; Mavis, Agyeiwaa; Bright, Hodasi; Kezia, Gyasi-Darko; Ababio, Yao Owusu; Clinton, Darkwa Asare",
+      "url": "https://doi.org/10.7910/DVN/CXUMDS",
+      "download": {"dataverse_doi": "doi:10.7910/DVN/CXUMDS", "mb": 6524},
+      "licence": "CC0 1.0",
+      "place": "Ghana",
+      "only_archives": ["faw_01.zip", "healthy_01.rar", "maize_streak_01.rar"],
+      "note": "A detection set of 21 archives (about 44 GB) named by class; one archive per class is downloaded, and each photo takes its archive's class (faw_01 is fall_armyworm). When its photos pass the data gate, take fall_armyworm off single_source_ok and move maize_streak from other_train to classes."
+    }
+  ]
+}

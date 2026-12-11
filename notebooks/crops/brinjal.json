@@ -1,0 +1,81 @@
+{
+  "crop": "brinjal",
+  "version": 1,
+  "classes": ["healthy", "cercospora_leaf_spot", "phomopsis_blight", "alternaria_leaf_spot", "powdery_mildew", "mosaic_virus", "shoot_fruit_borer"],
+  "labels_bn": {
+    "healthy": "সুস্থ",
+    "cercospora_leaf_spot": "সারকোস্পোরা পাতার দাগ",
+    "phomopsis_blight": "ফোমপসিস ব্লাইট",
+    "alternaria_leaf_spot": "অলটারনারিয়া পাতার দাগ",
+    "powdery_mildew": "পাউডারি মিলডিউ",
+    "mosaic_virus": "মোজাইক ভাইরাস",
+    "shoot_fruit_borer": "ডগা ও ফল ছিদ্রকারী পোকা",
+    "other": "অন্য রোগ"
+  },
+  "synonyms": {
+    "Healty Brinjal": "healthy", "Healthy": "healthy", "Healthy_Leaf": "healthy", "Healthy_Fruit": "healthy",
+    "Phomopsis Bright": "phomopsis_blight", "Phomopsis Blight": "phomopsis_blight", "PhomopsisBlight": "phomopsis_blight", "Phomopsis_Blight": "phomopsis_blight",
+    "Cercospora": "cercospora_leaf_spot", "Cercospora Leaf Spot": "cercospora_leaf_spot", "Cercospora_Leaf_Spot": "cercospora_leaf_spot",
+    "Alternaria Leaf Spot": "alternaria_leaf_spot", "Early_Blight": "alternaria_leaf_spot",
+    "TMV": "mosaic_virus", "Mosaic_Virus": "mosaic_virus",
+    "Shoot and Fruit Borer": "shoot_fruit_borer",
+    "Powdery mildew": "powdery_mildew", "Powdery_Mildew": "powdery_mildew",
+    "Downy mildew": "downy_mildew",
+    "Curl": "leaf_curl",
+    "FleaBeetles": "flea_beetle", "HaddaBeetles": "hadda_beetle", "LeafhopperJassids": "jassid",
+    "TubacooCaterpillar": "tobacco_caterpillar", "Aphids": "aphid",
+    "MagnesiumDeficiency": "magnesium_deficiency", "Magnesium_Deficiency": "magnesium_deficiency",
+    "Phytophthora Blight": "phytophthora_blight",
+    "Wet Rot": "wet_rot", "Brinjal Fruit Creaking": "fruit_cracking", "Defect_Fruit": "defect_fruit",
+    "VerticilliumWilt": "verticillium_wilt"
+  },
+  "other_train": ["downy_mildew", "leaf_curl", "flea_beetle", "hadda_beetle", "jassid", "tobacco_caterpillar", "aphid", "magnesium_deficiency", "phytophthora_blight", "wet_rot", "fruit_cracking", "defect_fruit"],
+  "unseen": ["verticillium_wilt"],
+  "single_source_ok": ["shoot_fruit_borer"],
+  "exclude_path_patterns": ["augment", "aug_"],
+  "include_white_background": false,
+  "drive_folder": "crop-guardian/brinjal-data",
+  "other_extra_dirs": [],
+  "datasets": [
+    {
+      "folder": "BrinjalFruitX",
+      "name": "BrinjalFruitX",
+      "authors": "Md. Zahid Hasan, Abu Kowshir Bitto, Md Hasan Imam Bijoy",
+      "url": "https://data.mendeley.com/datasets/ngc58fsxgd/1",
+      "download": {"mendeley": "ngc58fsxgd", "version": 1, "mb": 1886},
+      "licence": "CC BY 4.0",
+      "place": "Bogura, Dhaka",
+      "note": "Fruit photos. The only source of shoot_fruit_borer (725 photos), which is on single_source_ok as the main brinjal pest; the model card must say so."
+    },
+    {
+      "folder": "BrinjalLeafDisease",
+      "name": "Brinjal (Eggplant) Leaf Disease Image Dataset",
+      "authors": "Hasnain Ahmad, Gargy Roy, Md. Umaid Hasan",
+      "url": "https://data.mendeley.com/datasets/6k94t3fydy/1",
+      "download": {"mendeley": "6k94t3fydy", "version": 1, "mb": 7448},
+      "licence": "CC BY 4.0",
+      "place": "Meherpur, Joypurhat, Savar, Dhaka",
+      "note": "Has only a \"Processed\" folder, at exactly 500 photos per class (510 powdery mildew), so it may be augmented. Check its group count and LODO row before trusting it."
+    },
+    {
+      "folder": "EggplantLeafDisease",
+      "name": "Eggplant Leaf Disease Classification Dataset",
+      "authors": "Rakibul Haque Rabbi, Nure Alam Siddiki Rachin, Lutfur Rahman Tanvir, Mayen Uddin Mojumdar",
+      "url": "https://data.mendeley.com/datasets/pvsv534ccg/2",
+      "download": {"mendeley": "pvsv534ccg", "version": 2, "mb": 411},
+      "licence": "CC BY 4.0",
+      "place": "Ashulia, Narsingdi and nearby"
+    },
+    {
+      "folder": "BrinjalLeafFruit",
+      "name": "Brinjal Leaf Disease and Fruit Condition Image Dataset",
+      "authors": "Md Hasibul Islam, Rabioul Hasan Shuvo, Nazmul Islam, Fernaz Nur",
+      "url": "https://data.mendeley.com/datasets/nft66vt53x/2",
+      "download": {"mendeley": "nft66vt53x", "version": 2, "mb": 3420},
+      "licence": "CC BY 4.0",
+      "place": "Bangladesh",
+      "only_dirs": ["RawDataset"],
+      "note": "Its Early_Blight is merged into alternaria_leaf_spot with the other set's Alternaria Leaf Spot (both Alternaria): look at photos from both before training."
+    }
+  ]
+}
