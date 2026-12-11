@@ -301,6 +301,7 @@ The unseen test becomes a disease none of the sources trains: Paddy Doctor's `ba
 - Photo steps: «দাগওয়ালা পাতা বা ফুটো হওয়া ফল/ডগা কাছ থেকে তুলুন», twice.
 - The camera's green-share check would refuse a purple fruit. Give `PhotoCropSpec` a `leafCheck: false` option, or a lower `leafNearFraction`, measured on the fruit parity images the way `qualityParity.test.ts` measures paddy's.
 - `CROP_WORD`: বেগুন. Content with BARI sources, questions, drawings, `/brinjal`, KB, eval, audio and samples.
+- **Officer cases.** `"case"."crop"` has `CHECK ("crop" IN ('potato', 'paddy'))` (`scripts/migrate-cases.ts`), so a brinjal case sent to the officer fails in the database. Add a migration that drops that constraint and adds one listing the new crop too (or none, with `parseCaseUpload`'s `isCropId` as the check, as `"report"` does), and run `npm run db:migrate` before the crop joins `PHOTO_CROPS`. PRs 7 and 8 need the same for maize and mango.
 
 **You**: download; run Colab; unzip; find BARI's brinjal pages for the advice; read the advice.
 

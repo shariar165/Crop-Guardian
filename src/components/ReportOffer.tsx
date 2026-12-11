@@ -69,7 +69,7 @@ export default function ReportOffer({ record, className = '' }: { record: Diagno
         এলাকার হিসাবে যোগ করব?
       </h2>
       <p className="m-0 text-[0.9375rem] leading-[1.4]">
-        কাছের কৃষকেরা ম্যাপে আর SMS-এ জানবেন। ছবি যাবে না, শুধু ইউনিয়ন, তারিখ আর রোগের নাম। কয়েকজন না হলে সংখ্যা দেখানো হয় না।
+        কাছের কৃষকেরা ম্যাপে আর SMS-এ জানবেন। ছবি যাবে না, শুধু ইউনিয়ন, তারিখ আর রোগ বা পোকার নাম। কয়েকজন না হলে সংখ্যা দেখানো হয় না।
       </p>
       {problem === 'signedOut' && (
         <div role="alert" className="flex flex-col gap-1">
@@ -81,7 +81,7 @@ export default function ReportOffer({ record, className = '' }: { record: Diagno
       )}
       {problem === 'refused' && (
         <p role="alert" className="m-0 text-[0.9375rem] leading-[1.4] font-semibold">
-          এই ফল যোগ করা গেল না। ১৪ দিনের বেশি পুরোনো ফল যোগ হয় না।
+          এই ফলাফল যোগ করা গেল না। ১৪ দিনের বেশি পুরোনো ফলাফল যোগ হয় না।
         </p>
       )}
       <button type="button" onClick={add} disabled={busy} className={`${tealClass} min-h-12 self-start px-5 text-base font-bold`}>

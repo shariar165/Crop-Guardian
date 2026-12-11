@@ -29,8 +29,8 @@ export default function AlertToggle({ enabled, place }: { enabled: boolean; plac
       <h2 className="m-0 text-lg font-bold">SMS-এ ঝুঁকির খবর</h2>
       <p className="m-0 text-[0.9375rem] leading-[1.45]">
         {enabled
-          ? `চালু আছে। ${place ?? 'আপনার'} এলাকায় রোগের বিপদ এলে আগের দিন বিকেলে SMS পাবেন। উপজেলায় অনেকে একই রোগ যোগ করলেও জানাব।`
-          : 'বিপদের আগের দিন বিকেলে আপনার ফোনে SMS যাবে। উপজেলায় অনেকে একই রোগ যোগ করলেও জানাব। অ্যাপ না খুললেও জানবেন।'}
+          ? `চালু আছে। ${place ?? 'আপনার'} এলাকায় রোগের বিপদ এলে আগের দিন বিকেলে SMS পাবেন। উপজেলায় অনেকে একই রোগ বা পোকা যোগ করলেও জানাব।`
+          : 'বিপদের আগের দিন বিকেলে আপনার ফোনে SMS যাবে। উপজেলায় অনেকে একই রোগ বা পোকা যোগ করলেও জানাব। অ্যাপ না খুললেও জানবেন।'}
       </p>
       {place === null && !enabled ? (
         <Link href="/planting?from=account" className="text-base font-bold text-teal">

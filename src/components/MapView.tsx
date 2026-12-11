@@ -396,7 +396,7 @@ function ReportsCard({
       {!loaded ? (
         <p className="m-0 text-sm leading-[1.4]">খবর এখন আনা যায়নি।</p>
       ) : none ? (
-        <p className="m-0 text-sm leading-[1.4]">কোনো ইউনিয়নে ৩ জন বা উপজেলায় ৫ জন একই রোগ এখনো যোগ করেননি।</p>
+        <p className="m-0 text-sm leading-[1.4]">কোনো ইউনিয়নে ৩ জন বা উপজেলায় ৫ জন একই রোগ বা পোকা এখনো যোগ করেননি।</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[0.9375rem] leading-[1.4]">
           {upazilaLine && (
@@ -411,7 +411,7 @@ function ReportsCard({
           ))}
         </ul>
       )}
-      <p className="m-0 text-sm leading-[1.4] text-muted">কৃষকেরা নিজের পাতার ছবির ফল যোগ করেছেন; কর্মকর্তা যাচাই করেননি। পরীক্ষামূলক।</p>
+      <p className="m-0 text-sm leading-[1.4] text-muted">কৃষকেরা নিজের ছবির ফলাফল যোগ করেছেন; কর্মকর্তা যাচাই করেননি। পরীক্ষামূলক।</p>
     </section>
   )
 }
