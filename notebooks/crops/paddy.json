@@ -39,6 +39,7 @@
       "name": "RiceLeafBD",
       "authors": "Sadia Afrin Rimi, Md Jalal Uddin Chowdhury",
       "url": "https://data.mendeley.com/datasets/kx9rx8p2mz/1",
+      "download": {"mendeley": "kx9rx8p2mz", "version": 1, "mb": 498},
       "licence": "CC BY 4.0",
       "place": "Sylhet, Dhaka"
     },
@@ -47,6 +48,7 @@
       "name": "RiceLeafDisease-BD5",
       "authors": "Md Nafijul Islam, Md Nayeem Hasan Habib, Sojib Hasan, Mayen Uddin Mojumdar",
       "url": "https://data.mendeley.com/datasets/sjkptpgv79/2",
+      "download": {"mendeley": "sjkptpgv79", "version": 2, "mb": 22},
       "licence": "CC BY 4.0",
       "place": "Savar, Dhaka"
     },
@@ -55,6 +57,7 @@
       "name": "Dhan-Shomadhan",
       "authors": "Md Fahad Hossain, Sheikh Abujar, Sheak Rashed Haider Noori, Syed Akhter Hossain",
       "url": "https://data.mendeley.com/datasets/znsxdctwtt/1",
+      "download": {"mendeley": "znsxdctwtt", "version": 1},
       "licence": "CC BY 4.0",
       "place": "Bangladesh (place not stated)"
     },
@@ -63,6 +66,7 @@
       "name": "Rice Leaf Bacterial and Fungal Disease Dataset (v2)",
       "authors": "Mehedi Hasan, Sonia Khatun, Md. Abu Raihan, Abdul Hasib Uddin",
       "url": "https://data.mendeley.com/datasets/hx6f852hw4/2",
+      "download": {"mendeley": "hx6f852hw4", "version": 2},
       "licence": "CC BY 4.0",
       "place": "Sirajganj, Pabna"
     },
@@ -71,6 +75,7 @@
       "name": "Rice stem borer symptoms",
       "authors": "Chonchal Khan, Md Assaduzzaman",
       "url": "https://data.mendeley.com/datasets/hnfjs42d5g/1",
+      "download": {"mendeley": "hnfjs42d5g", "version": 1, "mb": 1659},
       "licence": "CC BY 4.0",
       "place": "Bangladesh"
     },
@@ -79,6 +84,7 @@
       "name": "Paddy Doctor",
       "authors": "Petchiammal A, Briskline Kiruba S, D. Murugan, Pandarasamy A",
       "url": "https://www.kaggle.com/competitions/paddy-disease-classification",
+      "download": {"kaggle_competition": "paddy-disease-classification"},
       "licence": "",
       "place": "Tirunelveli, Tamil Nadu, India",
       "only_dirs": ["train_images"]
@@ -88,6 +94,7 @@
       "name": "Rice field weeds",
       "authors": "Sawkat Ali, Mohammad Rifat Ahmmad Rashid, Tasnim Hossain Orpa, Md Ahsan Kabir, Md Kamrul, Sayam Hossain Bhuiyan Aumy, Mehedi Hasan Mridha, Imam Hossain Sajeeb, Mohammad Manzurul Islam, Taskeed Jabid",
       "url": "https://data.mendeley.com/datasets/mt72bmxz73/4",
+      "download": {"mendeley": "mt72bmxz73", "version": 4},
       "licence": "CC BY 4.0",
       "place": "Narsingdi, Munshiganj",
       "other_only": true,
