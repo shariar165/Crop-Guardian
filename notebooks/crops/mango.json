@@ -1,0 +1,65 @@
+{
+  "crop": "mango",
+  "version": 1,
+  "classes": ["healthy", "anthracnose", "gall_midge", "powdery_mildew", "bacterial_canker", "die_back"],
+  "labels_bn": {
+    "healthy": "সুস্থ",
+    "anthracnose": "অ্যানথ্রাকনোজ",
+    "gall_midge": "গল মাছি",
+    "powdery_mildew": "পাউডারি মিলডিউ",
+    "bacterial_canker": "ব্যাকটেরিয়াল ক্যাংকার",
+    "die_back": "আগা মরা",
+    "other": "অন্য রোগ"
+  },
+  "synonyms": {
+    "Gall Midge": "gall_midge", "Gall_Mid": "gall_midge",
+    "Bacterial Canker": "bacterial_canker", "Bacterial_Canker": "bacterial_canker",
+    "Die Back": "die_back", "Die_Back": "die_back",
+    "healthy": "healthy", "Healthy": "healthy",
+    "Powdery Mildew": "powdery_mildew",
+    "Cutting Weevil": "cutting_weevil",
+    "Sooty Mould": "sooty_mould"
+  },
+  "other_train": ["cutting_weevil"],
+  "unseen": ["sooty_mould"],
+  "single_source_ok": [],
+  "exclude_path_patterns": ["augment", "aug_", "agumented", "__macosx"],
+  "include_white_background": false,
+  "drive_folder": "crop-guardian/mango-data",
+  "other_extra_dirs": [],
+  "datasets": [
+    {
+      "folder": "MangoLeafBD",
+      "name": "MangoLeafBD Dataset",
+      "authors": "Sawkat Ali, Muhammad Ibrahim, Sarder Iftekhar Ahmed, Md. Nadim, Mizanur Rahman Mizanur, Maria Mehjabin Shejunti, Taskeed Jabid",
+      "url": "https://data.mendeley.com/datasets/hxsnvwty3r/1",
+      "download": {"mendeley": "hxsnvwty3r", "version": 1, "mb": 108},
+      "licence": "CC BY-NC 3.0",
+      "place": "4 orchards (SAU, JU, Udaypur, Itakhola)",
+      "expected_groups": 1800,
+      "note": "4,000 photos of about 1,800 leaves, with zoomed and rotated copies mixed in, at 240×320. Far off 1,800 groups, it is trained on but kept out of the tests. The only source of sooty mould (the unseen test) and cutting weevil (other). Non-commercial licence."
+    },
+    {
+      "folder": "MLD-BD",
+      "name": "MLD-BD: A Comprehensive Image Dataset for Mango Leaf Disease Detection in Bangladesh",
+      "authors": "Mohidul Islam, kowser ahmed kowser, Md Taimur Ahad, Sumaya Mustofa, Yousuf Rayhan Emon, Md. Shamsuzzaman Miah",
+      "url": "https://data.mendeley.com/datasets/rjr2jvhdfy/2",
+      "download": {"mendeley": "rjr2jvhdfy", "version": 2, "mb": 318},
+      "licence": "CC BY 4.0",
+      "place": "Rajshahi, Chapainawabganj, Mymensingh",
+      "only_archives": ["Mango_V2.zip"],
+      "note": "Mango_Dataset.zip and Mango_V2.zip look like the same photos, so only Mango_V2 is read; its augmented folders are spelled \"Agumented\"."
+    },
+    {
+      "folder": "MangoLeafBd2",
+      "name": "Mango_Leaf_Bd_dataset",
+      "authors": "Monirul Islam, Md.Abdulla Al Noman Sarker, Mehedi Hasan Nabin",
+      "url": "https://data.mendeley.com/datasets/9v2jh3mnx9/2",
+      "download": {"mendeley": "9v2jh3mnx9", "version": 2, "mb": 6314},
+      "licence": "CC BY 4.0",
+      "place": "Khwaja Yunus Ali University (place not stated)",
+      "only_archives": ["Mango Leaf Origianl.rar"],
+      "note": "6.3 GB of four .rar files; only the 2,000 originals are needed. The others are augmented copies."
+    }
+  ]
+}
