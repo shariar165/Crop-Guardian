@@ -1,4 +1,4 @@
-import { LOCAL_TZ } from '@/lib/dates'
+import { LOCAL_TZ, todayIn } from '@/lib/dates'
 
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast'
 const ARCHIVE_URL = 'https://archive-api.open-meteo.com/v1/archive'
@@ -46,8 +46,10 @@ function hourlyParams(lat: number | number[], lon: number | number[]): URLSearch
   })
 }
 
-async function fetchJson(url: string, revalidate: number, timeoutMs: number): Promise<unknown> {
-  const res = await fetch(url, { next: { revalidate }, signal: AbortSignal.timeout(timeoutMs) })
+// `noStore` skips Next's data cache, for a forecast the cache answered with an old copy.
+async function fetchJson(url: string, revalidate: number, timeoutMs: number, noStore = false): Promise<unknown> {
+  const signal = AbortSignal.timeout(timeoutMs)
+  const res = await fetch(url, noStore ? { cache: 'no-store', signal } : { next: { revalidate }, signal })
   if (!res.ok) throw new Error(`Open-Meteo responded ${res.status}`)
   return res.json()
 }
@@ -82,10 +84,27 @@ export function parseHourlyMany(body: unknown, count: number): HourlyForecast[] 
   return list.map(parseHourly)
 }
 
-export function fetchHourlyForecast(lat: number, lon: number): Promise<HourlyForecast> {
+// Whether a forecast starts before `today`: it was fetched on an earlier day.
+export const startsBefore = (hourly: HourlyForecast, today: string) => (hourly.time[0] ?? '').slice(0, 10) < today
+
+// Next's data cache (Vercel's too) answers a stale entry at once and refreshes it in the background.
+// So the first request at a union nobody opened for days gets an old forecast, whose days may all be
+// past (the risk rules then throw "Forecast has no days from today onward"), or a short 5-day strip.
+// A forecast that doesn't start today is fetched again, past the cache. `load(true)` skips it.
+export async function freshForecast(
+  load: (noStore: boolean) => Promise<HourlyForecast[]>,
+  today = todayIn(FORECAST_TZ),
+): Promise<HourlyForecast[]> {
+  const cached = await load(false)
+  return cached.some((h) => startsBefore(h, today)) ? load(true) : cached
+}
+
+export async function fetchHourlyForecast(lat: number, lon: number): Promise<HourlyForecast> {
   const params = hourlyParams(lat, lon)
   params.set('forecast_days', String(FORECAST_DAYS))
-  return fetchHourly(`${FORECAST_URL}?${params}`, REVALIDATE_S, FETCH_TIMEOUT_MS)
+  const url = `${FORECAST_URL}?${params}`
+  const [hourly] = await freshForecast(async (noStore) => [parseHourly(await fetchJson(url, REVALIDATE_S, FETCH_TIMEOUT_MS, noStore))])
+  return hourly
 }
 
 // The 5-day forecast for several points in one request (the map's unions).
@@ -95,7 +114,8 @@ export async function fetchHourlyForecastMany(points: { lat: number; lon: number
     points.map((p) => p.lon),
   )
   params.set('forecast_days', String(FORECAST_DAYS))
-  return parseHourlyMany(await fetchJson(`${FORECAST_URL}?${params}`, REVALIDATE_S, MANY_TIMEOUT_MS), points.length)
+  const url = `${FORECAST_URL}?${params}`
+  return freshForecast(async (noStore) => parseHourlyMany(await fetchJson(url, REVALIDATE_S, MANY_TIMEOUT_MS, noStore), points.length))
 }
 
 // The last `pastDays` days (modelled, no archive delay) through today, for the season ledger.
