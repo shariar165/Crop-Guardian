@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { parseHourly, parseHourlyMany, parseNasaPower } from '@/lib/weather'
+import { freshForecast, type HourlyForecast, parseHourly, parseHourlyMany, parseNasaPower, startsBefore } from '@/lib/weather'
 
 const point = (rh: number) => ({
   latitude: 25,
@@ -70,5 +70,45 @@ describe('NASA POWER responses', () => {
   it('refuses a response without both series', () => {
     assert.throws(() => parseNasaPower({ properties: { parameter: { T2M: {} } } }), /malformed/)
     assert.throws(() => parseNasaPower({ messages: ['error'] }), /malformed/)
+  })
+})
+
+// Next's data cache answers a stale entry first and refreshes it in the background, so a union
+// nobody opened for days got a forecast whose days were all past.
+describe('freshForecast', () => {
+  const from = (day: string): HourlyForecast => ({ time: [`${day}T00:00`, `${day}T01:00`], temperature: [20, 19], humidity: [90, 91] })
+  const loader = (cached: HourlyForecast[], fresh: HourlyForecast[]) => {
+    const calls: boolean[] = []
+    const load = async (noStore: boolean) => {
+      calls.push(noStore)
+      return noStore ? fresh : cached
+    }
+    return { load, calls }
+  }
+
+  it('keeps the cached forecast when it starts today', async () => {
+    const { load, calls } = loader([from('2026-12-12')], [from('2026-12-12')])
+    assert.deepEqual(await freshForecast(load, '2026-12-12'), [from('2026-12-12')])
+    assert.deepEqual(calls, [false])
+  })
+
+  it('fetches again past the cache when the cached one is from an earlier day', async () => {
+    for (const old of ['2026-12-03', '2026-12-11']) {
+      const { load, calls } = loader([from(old)], [from('2026-12-12')])
+      assert.deepEqual(await freshForecast(load, '2026-12-12'), [from('2026-12-12')], old)
+      assert.deepEqual(calls, [false, true], old)
+    }
+  })
+
+  it('fetches again when any of several points is old, and only once', async () => {
+    const { load, calls } = loader([from('2026-12-12'), from('2026-12-07')], [from('2026-12-07'), from('2026-12-07')])
+    assert.deepEqual(await freshForecast(load, '2026-12-12'), [from('2026-12-07'), from('2026-12-07')])
+    assert.deepEqual(calls, [false, true])
+  })
+
+  it('reads the start from the first hour', () => {
+    assert.equal(startsBefore(from('2026-12-11'), '2026-12-12'), true)
+    assert.equal(startsBefore(from('2026-12-12'), '2026-12-12'), false)
+    assert.equal(startsBefore({ time: [], temperature: [], humidity: [] }, '2026-12-12'), true)
   })
 })

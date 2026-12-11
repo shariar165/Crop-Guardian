@@ -64,7 +64,7 @@ Home, the map, the ledger, the guide, `/planting`, `/potato` and `/account` shar
 
 ## Late-blight risk
 
-Home's risk is computed from the weather, with no ML. `src/lib/weather.ts` fetches a 5-day hourly forecast (temperature, relative humidity) at the centroid of the farmer's union (or Shibganj upazila, Bogura, before one is chosen) from [Open-Meteo](https://open-meteo.com/) (no API key, cached for 1 hour, 5 s timeout). `src/lib/risk.ts` applies the Hutton criteria to it:
+Home's risk is computed from the weather, with no ML. `src/lib/weather.ts` fetches a 5-day hourly forecast (temperature, relative humidity) at the centroid of the farmer's union (or Shibganj upazila, Bogura, before one is chosen) from [Open-Meteo](https://open-meteo.com/) (no API key, cached for 1 hour, 5 s timeout). Next's data cache answers an expired entry at once and refreshes it in the background, so a union nobody opened for days would first get an old forecast whose days are past; a forecast that doesn't start today is therefore fetched again past the cache (`freshForecast`). `src/lib/risk.ts` applies the Hutton criteria to it:
 
 - A day **qualifies** when its min temperature is ≥ 10°C and RH ≥ 90% for ≥ 6 hours.
 - **বিপদ (danger)**: the day and the day before or after it both qualify (a Hutton period).
