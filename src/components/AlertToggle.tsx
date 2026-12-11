@@ -7,8 +7,9 @@ import { setAlerts } from '@/app/account/actions'
 import { readFields } from '@/lib/fields'
 import { tealClass, outlineClass } from './Buttons'
 
-// The farmer's SMS risk alerts on /account. Turning them on sends the phone's fields along, so
-// only crops in the field are alerted. They need a union, chosen on /planting.
+// The farmer's SMS risk alerts on /account, and the area-report SMS that come with them
+// (src/lib/reports.ts). Turning them on sends the phone's fields along, so only crops in the field
+// are alerted. They need a union, chosen on /planting.
 export default function AlertToggle({ enabled, place }: { enabled: boolean; place: string | null }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
@@ -28,8 +29,8 @@ export default function AlertToggle({ enabled, place }: { enabled: boolean; plac
       <h2 className="m-0 text-lg font-bold">SMS-এ ঝুঁকির খবর</h2>
       <p className="m-0 text-[0.9375rem] leading-[1.45]">
         {enabled
-          ? `চালু আছে। ${place ?? 'আপনার'} এলাকায় রোগের বিপদ এলে আগের দিন বিকেলে SMS পাবেন।`
-          : 'বিপদের আগের দিন বিকেলে আপনার ফোনে SMS যাবে। অ্যাপ না খুললেও জানবেন।'}
+          ? `চালু আছে। ${place ?? 'আপনার'} এলাকায় রোগের বিপদ এলে আগের দিন বিকেলে SMS পাবেন। উপজেলায় অনেকে একই রোগ বা পোকা যোগ করলেও জানাব।`
+          : 'বিপদের আগের দিন বিকেলে আপনার ফোনে SMS যাবে। উপজেলায় অনেকে একই রোগ বা পোকা যোগ করলেও জানাব। অ্যাপ না খুললেও জানবেন।'}
       </p>
       {place === null && !enabled ? (
         <Link href="/planting?from=account" className="text-base font-bold text-teal">

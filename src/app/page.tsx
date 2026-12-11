@@ -5,7 +5,7 @@ import FieldsGate, { type CropPanels, type CropRisks, ExperimentalNote, GuideLin
 import FirstRunIntro from '@/components/FirstRunIntro'
 import HomeHeader from '@/components/HomeHeader'
 import InstallButton from '@/components/InstallButton'
-import { CameraIcon, CheckIcon, OfflineIcon, SearchIcon, SprayIcon, SproutIcon, WarnIcon } from '@/components/icons'
+import { CameraIcon, CheckIcon, OfflineIcon, PinIcon, SearchIcon, SprayIcon, SproutIcon, WarnIcon } from '@/components/icons'
 import { DayGlyph } from '@/components/illustrations'
 import LedgerPill from '@/components/LedgerPill'
 import SmsOffer from '@/components/SmsOffer'
@@ -19,6 +19,8 @@ import { GUIDE_CROPS } from '@/lib/cropGuides'
 import { todayIn } from '@/lib/dates'
 import { canDiagnose } from '@/lib/diagnosis/crops'
 import { getPlace } from '@/lib/place'
+import { upazilaCounts } from '@/lib/reportDb'
+import { type AreaCount, upazilaLine } from '@/lib/reports'
 import { showcaseActive } from '@/lib/showcase'
 import { buildDecision, type RiskAssessment } from '@/lib/risk'
 import { fetchHourlyForecast, type HourlyForecast } from '@/lib/weather'
@@ -68,8 +70,27 @@ const BADGE_ICON: Record<Risk, typeof WarnIcon> = { danger: WarnIcon, watch: Sea
 
 type Viewer = { signedIn: boolean; alerts: boolean; hasUnion: boolean }
 
+// What farmers in the upazila reported for this crop, once enough have (src/lib/reports.ts). Only
+// for a farmer who chose their union: the default upazila's reports aren't theirs.
+function AreaNews({ crop, counts, upazilaId }: { crop: CropId; counts: AreaCount[] | null; upazilaId: string | null }) {
+  const line = counts && upazilaId ? upazilaLine(counts, upazilaId, crop) : null
+  if (!line) return null
+  return (
+    <section className="mx-4 mt-3 flex shrink-0 items-start gap-2.5 rounded-2xl bg-mist px-3.5 py-2.5 text-teal-deep">
+      <PinIcon size={22} className="mt-0.5 shrink-0" />
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-sm font-semibold">এলাকার খবর</span>
+        <p className="m-0 text-[0.9375rem] leading-[1.4] font-semibold text-ink">{line}</p>
+        <Link href="/map" className="text-base font-bold text-teal">
+          ম্যাপে দেখুন
+        </Link>
+      </div>
+    </section>
+  )
+}
+
 // Home's header, 5-day strip and decision for one crop. `viewer.alerts`: they get SMS alerts.
-function cropPanels(crop: CropId, live: RiskAssessment, place: string, viewer: Viewer): CropPanels {
+function cropPanels(crop: CropId, live: RiskAssessment, place: string, viewer: Viewer): Omit<CropPanels, 'area'> {
   const { alerts } = viewer
   const spec = ruleOf(crop)
   const { today: risk, reason } = live
@@ -151,7 +172,7 @@ function cropPanels(crop: CropId, live: RiskAssessment, place: string, viewer: V
 
 // Home's parts for a crop with no weather rule: no risk colour, 5-day strip or weather decision,
 // only the crop and a reminder to look at the leaves, with the camera for that crop if it has a model.
-function noRulePanels(crop: CropId, place: string): CropPanels {
+function noRulePanels(crop: CropId, place: string): Omit<CropPanels, 'area'> {
   const spec = CROPS[crop]
   const title = 'এই ফসলের আবহাওয়ার ঝুঁকির খবর এখনো নেই'
   const photo = canDiagnose(crop)
@@ -191,7 +212,11 @@ function noRulePanels(crop: CropId, place: string): CropPanels {
 export default async function Home() {
   const [place, sms] = await Promise.all([getPlace(), viewerAlerts()])
   const viewer: Viewer = { signedIn: sms.signedIn, alerts: sms.enabled, hasUnion: place.union !== null }
-  const hourly = await loadForecast(place.lat, place.lon)
+  // The upazila's reports count for a farmer who chose their union.
+  const [hourly, counts] = await Promise.all([
+    loadForecast(place.lat, place.lon),
+    place.union ? upazilaCounts(place.upazila.id) : Promise.resolve(null),
+  ])
   // Until the farmer picks a union, the default upazila's risk is an example, not theirs.
   const placeLabel = place.union ? place.name : `উদাহরণ: ${place.name}`
   const live = hourly && assessAll(hourly)
@@ -210,7 +235,8 @@ export default async function Home() {
     const panels = Object.fromEntries(
       CROP_IDS.map((c) => {
         const assessed = live[c]
-        return [c, assessed ? cropPanels(c, assessed, placeLabel, viewer) : noRulePanels(c, placeLabel)]
+        const area = <AreaNews crop={c} counts={counts?.upazilas ?? null} upazilaId={place.union ? place.upazila.id : null} />
+        return [c, { ...(assessed ? cropPanels(c, assessed, placeLabel, viewer) : noRulePanels(c, placeLabel)), area }]
       }),
     ) as Record<CropId, CropPanels>
     gate = <FieldsGate today={todayIn()} place={placeLabel} hasUnion={place.union !== null} panels={panels} />

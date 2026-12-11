@@ -3,18 +3,22 @@
 import Link from 'next/link'
 import { useId, useState } from 'react'
 import { toBnDigits } from '@/lib/bn'
-import { type CropId, CROPS, hasWeather, ruleOf, SEASONS, WEATHER_CROPS } from '@/lib/crops'
+import { CROP_IDS, type CropId, CROPS, hasWeather, ruleOf, SEASONS } from '@/lib/crops'
 import { DAY_STATE, type Risk } from '@/lib/data'
 import { todayIn } from '@/lib/dates'
 import { mainField, useChosenSeason, useFields } from '@/lib/fields'
 import { chooseUnion } from '@/app/planting/actions'
-import { CheckIcon, SyncIcon } from './icons'
+import { CheckIcon, PinIcon, SyncIcon } from './icons'
 
 export type UnionRisk = { id: string; risk: Risk }
 // The upazila on the map: its name and its unions in the map's SVG coordinates.
 export type MapArea = { name: string; viewBox: string; unions: { id: string; nameBn: string; label: [number, number]; path: string }[] }
 // Officer-confirmed late blight per union id, sent in the last week and month.
 export type CaseCounts = Record<Period, Record<string, number>>
+// Farmers' own reports in the last 14 days (src/lib/reports.ts), as text, only where enough phones
+// reported: per crop for the upazila («ব্লাস্ট ৫ জন»), and per crop and union id. Never added to
+// the officer's counts.
+export type AreaReports = { upazila: Partial<Record<CropId, string>>; unions: Partial<Record<CropId, Record<string, string>>> }
 
 type Period = 'week' | 'month'
 
@@ -47,16 +51,22 @@ function LegendSwatch({ risk }: { risk: Risk }) {
   )
 }
 
-/** An upazila's unions with today's weather risk at each, officer-confirmed cases, and the farmer's own union. */
+/**
+ * An upazila's unions with today's weather risk at each, officer-confirmed cases, farmers' own
+ * reports (apart, «যাচাই হয়নি»), and the farmer's own union. A crop without a weather rule shows
+ * the reports only.
+ */
 export default function MapView({
   area,
   risksByCrop,
   counts,
+  reports,
   mine,
 }: {
   area: MapArea
   risksByCrop: Partial<Record<CropId, UnionRisk[]>> | null
   counts: CaseCounts | null
+  reports: AreaReports | null
   mine: string | null
 }) {
   const unions = area.unions
@@ -64,12 +74,11 @@ export default function MapView({
   const fields = useFields()
   const chosen = useChosenSeason()
   const [picked, setPicked] = useState<CropId | null>(null)
-  // Open on the crop of the field Home shows, until the farmer picks one here. The map colours by
-  // weather risk, so only a crop with a rule.
+  // Open on the crop of the field Home shows, until the farmer picks one here.
   const main = mainField(fields, todayIn(), chosen)
-  const mainCrop = main ? SEASONS[main.season].crop : null
-  const crop = picked ?? (hasWeather(mainCrop) ? mainCrop : WEATHER_CROPS[0])
-  const risks = risksByCrop?.[crop] ?? null
+  const crop = picked ?? (main ? SEASONS[main.season].crop : CROP_IDS[0])
+  const weather = hasWeather(crop)
+  const risks = weather ? (risksByCrop?.[crop] ?? null) : null
   const uid = useId().replace(/:/g, '')
   const hatch = `hatch-${uid}`
   const dots = `dots-${uid}`
@@ -77,7 +86,7 @@ export default function MapView({
   const riskOf = (id: string) => risks?.find((r) => r.id === id)?.risk ?? null
   const fillFor = (risk: Risk | null) =>
     risk === 'danger' ? `url(#${hatch})` : risk === 'watch' ? `url(#${dots})` : risk === 'safe' ? '#D6E8D3' : '#E9E1D0'
-  // Officers confirm late blight only, until paddy diagnosis sends paddy cases.
+  // Officers confirm late blight only, so far.
   const casesShown = crop === 'potato'
   const caseCount = (id: string) => (casesShown ? (counts?.[period][id] ?? 0) : 0)
 
@@ -89,6 +98,7 @@ export default function MapView({
     return names.length ? [`${DAY_STATE[r].word}: ${names.join(', ')}`] : []
   })
   const ariaLabel = risks ? `ইউনিয়নভিত্তিক আজকের ঝুঁকির ম্যাপ: ${groups.join('; ')}` : `${area.name} উপজেলার ইউনিয়নের ম্যাপ, ঝুঁকির তথ্য নেই`
+  const unionReports = reports?.unions[crop] ?? {}
   const mineUnion = unions.find((u) => u.id === mine)
   // The union whose sheet is open, from a tap on the map.
   const [open, setOpen] = useState<string | null>(null)
@@ -96,23 +106,23 @@ export default function MapView({
 
   return (
     <>
-      <div role="group" aria-label="কোন ফসলের ঝুঁকি" className="mx-4 mt-3 flex shrink-0 gap-2">
-        {WEATHER_CROPS.map((c) => (
+      <div role="group" aria-label="কোন ফসলের ঝুঁকি" className="mx-4 mt-3 flex shrink-0 flex-wrap gap-2">
+        {CROP_IDS.map((c) => (
           <button
             key={c}
             type="button"
             aria-pressed={c === crop}
             onClick={() => setPicked(c)}
-            className={`h-11 flex-1 rounded-full border-2 px-3 text-base font-bold ${
+            className={`min-h-11 flex-1 rounded-full border-2 px-3 text-base font-bold ${
               c === crop ? 'border-ink bg-ink text-cream' : 'border-line bg-paper text-ink'
             }`}
           >
-            {CROPS[c].nameBn} · {ruleOf(c).diseaseBn}
+            {CROPS[c].weather ? `${CROPS[c].nameBn} · ${CROPS[c].weather.diseaseBn}` : CROPS[c].nameBn}
           </button>
         ))}
       </div>
 
-      {!risks && (
+      {weather && !risks && (
         <p role="alert" className="mx-4 mt-3 mb-0 shrink-0 rounded-[16px] bg-amber-soft px-4 py-2.5 text-[0.9375rem] leading-[1.4] font-semibold text-[#6B4A00]">
           আবহাওয়ার তথ্য আনা যায়নি — নেট নেই? ঝুঁকির রং দেখানো যাচ্ছে না।
         </p>
@@ -199,15 +209,21 @@ export default function MapView({
       </div>
 
       <div className="mx-[18px] mt-2.5 flex shrink-0 flex-wrap gap-3 text-sm font-semibold">
-        <span className="text-muted">
-          আজকের {ruleOf(crop).diseaseBn} ঝুঁকি{CROPS[crop].experimental ? ' (পরীক্ষামূলক)' : ''}:
-        </span>
-        {ORDER.map((r) => (
-          <span key={r} className="flex items-center gap-[5px]">
-            <LegendSwatch risk={r} />
-            {DAY_STATE[r].word}
-          </span>
-        ))}
+        {weather ? (
+          <>
+            <span className="text-muted">
+              আজকের {ruleOf(crop).diseaseBn} ঝুঁকি{CROPS[crop].experimental ? ' (পরীক্ষামূলক)' : ''}:
+            </span>
+            {ORDER.map((r) => (
+              <span key={r} className="flex items-center gap-[5px]">
+                <LegendSwatch risk={r} />
+                {DAY_STATE[r].word}
+              </span>
+            ))}
+          </>
+        ) : (
+          <span className="text-muted">এই ফসলের আবহাওয়ার ঝুঁকি এখনো নেই</span>
+        )}
         <span className="flex items-center gap-[5px]">
           <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4">
             <circle cx="8" cy="8" r="7" fill="#2B1E16" />
@@ -216,11 +232,11 @@ export default function MapView({
         </span>
       </div>
 
-      <div className="mx-4 mt-3 grid shrink-0 grid-cols-2 gap-2.5">
+      <div className={`mx-4 mt-3 grid shrink-0 gap-2.5 ${weather ? 'grid-cols-2' : 'grid-cols-1'}`}>
         <div className="flex flex-col gap-0.5 rounded-[18px] border-[1.5px] border-line bg-paper px-3.5 py-3">
           <span className="font-display text-[1.875rem] leading-[1.1] font-extrabold">{totalCases === null ? '—' : `${toBnDigits(totalCases)}টা`}</span>
           <span className="text-sm leading-[1.35]">
-            {!casesShown ? 'ধানের কেস এখনো গোনা হয় না' : totalCases === null ? 'কেসের তথ্য এখন আনা যায়নি' : PERIODS[period].caseLabel}
+            {!casesShown ? `${CROPS[crop].ofBn} কেস এখনো গোনা হয় না` : totalCases === null ? 'কেসের তথ্য এখন আনা যায়নি' : PERIODS[period].caseLabel}
           </span>
           {/* Only the case count depends on the period; the map's colours are today's forecast. */}
           {casesShown && counts && (
@@ -239,13 +255,22 @@ export default function MapView({
             </div>
           )}
         </div>
-        <div className="flex flex-col gap-0.5 rounded-[18px] border-[1.5px] border-line bg-paper px-3.5 py-3">
-          <span className="font-display text-[1.875rem] leading-[1.1] font-extrabold text-danger-deep">
-            {dangerCount === null ? '—' : `${toBnDigits(dangerCount)}টা`}
-          </span>
-          <span className="text-sm leading-[1.35]">ইউনিয়নে আজ বিপদ সংকেত</span>
-        </div>
+        {weather && (
+          <div className="flex flex-col gap-0.5 rounded-[18px] border-[1.5px] border-line bg-paper px-3.5 py-3">
+            <span className="font-display text-[1.875rem] leading-[1.1] font-extrabold text-danger-deep">
+              {dangerCount === null ? '—' : `${toBnDigits(dangerCount)}টা`}
+            </span>
+            <span className="text-sm leading-[1.35]">ইউনিয়নে আজ বিপদ সংকেত</span>
+          </div>
+        )}
       </div>
+
+      <ReportsCard
+        upazila={area.name}
+        upazilaLine={reports?.upazila[crop] ?? null}
+        unions={unions.flatMap((u) => (unionReports[u.id] ? [{ name: u.nameBn, line: unionReports[u.id] }] : []))}
+        loaded={reports !== null}
+      />
 
       {!mineUnion && (
         <Link
@@ -262,8 +287,9 @@ export default function MapView({
           name={openUnion.nameBn}
           id={openUnion.id}
           risk={riskOf(openUnion.id)}
-          disease={ruleOf(crop).diseaseBn}
+          disease={weather ? ruleOf(crop).diseaseBn : null}
           cases={caseCount(openUnion.id)}
+          reported={unionReports[openUnion.id] ?? null}
           mine={openUnion.id === mine}
           onClose={() => setOpen(null)}
         />
@@ -272,7 +298,7 @@ export default function MapView({
       <div className="mx-4 mt-2.5 flex shrink-0 items-start gap-2.5 rounded-2xl bg-mist px-3.5 py-2.5 text-teal-deep">
         <SyncIcon size={24} className="mt-0.5 shrink-0" />
         <span className="text-sm leading-[1.4] font-medium">
-          রং আসে প্রতিটা ইউনিয়নের আবহাওয়ার পূর্বাভাস থেকে; কাছাকাছি ইউনিয়নে প্রায়ই একই রং হয়। কেস গোনা হয় শুধু কৃষি কর্মকর্তা যাচাই করলে।
+          রং আসে প্রতিটা ইউনিয়নের আবহাওয়ার পূর্বাভাস থেকে; কাছাকাছি ইউনিয়নে প্রায়ই একই রং হয়। কেস গোনা হয় শুধু কৃষি কর্মকর্তা যাচাই করলে; কৃষকদের খবর আলাদা থাকে, কেসে যোগ হয় না।
         </span>
       </div>
     </>
@@ -287,14 +313,17 @@ function UnionSheet({
   risk,
   disease,
   cases,
+  reported,
   mine,
   onClose,
 }: {
   name: string
   id: string
   risk: Risk | null
-  disease: string
+  // Null for a crop without a weather rule.
+  disease: string | null
   cases: number
+  reported: string | null
   mine: boolean
   onClose: () => void
 }) {
@@ -310,17 +339,20 @@ function UnionSheet({
         <h2 id="union-sheet-title" className="m-0 font-display text-2xl leading-[1.2] font-extrabold">
           {name}
         </h2>
-        <p className="m-0 flex items-center gap-2 text-base font-semibold">
-          {risk ? (
-            <>
-              <LegendSwatch risk={risk} />
-              আজ {disease} ঝুঁকি: <span style={{ color: DAY_STATE[risk].color }}>{DAY_STATE[risk].word}</span>
-            </>
-          ) : (
-            'আজকের ঝুঁকি জানা যায়নি'
-          )}
-        </p>
+        {disease && (
+          <p className="m-0 flex items-center gap-2 text-base font-semibold">
+            {risk ? (
+              <>
+                <LegendSwatch risk={risk} />
+                আজ {disease} ঝুঁকি: <span style={{ color: DAY_STATE[risk].color }}>{DAY_STATE[risk].word}</span>
+              </>
+            ) : (
+              'আজকের ঝুঁকি জানা যায়নি'
+            )}
+          </p>
+        )}
         {cases > 0 && <p className="m-0 text-[0.9375rem]">কর্মকর্তার নিশ্চিত কেস: {toBnDigits(cases)}টা</p>}
+        {reported && <p className="m-0 text-[0.9375rem]">কৃষকদের খবর, ১৪ দিনে: {reported} (যাচাই হয়নি)</p>}
         {mine ? (
           <p className="m-0 flex items-center gap-1.5 text-base font-bold text-leaf">
             <CheckIcon size={20} weight={2.6} />
@@ -338,5 +370,48 @@ function UnionSheet({
         </button>
       </div>
     </div>
+  )
+}
+
+// Farmers' own reports for the crop shown, in the last 14 days: the upazila's count (at least 5
+// phones) and each union's (at least 3). Apart from the officer's cases, and labelled «যাচাই হয়নি».
+function ReportsCard({
+  upazila,
+  upazilaLine,
+  unions,
+  loaded,
+}: {
+  upazila: string
+  upazilaLine: string | null
+  unions: { name: string; line: string }[]
+  loaded: boolean
+}) {
+  const none = !upazilaLine && unions.length === 0
+  return (
+    <section aria-labelledby="area-reports-title" className="mx-4 mt-3 flex shrink-0 flex-col gap-1.5 rounded-[18px] border-[1.5px] border-dashed border-stitch bg-paper px-3.5 py-3">
+      <h2 id="area-reports-title" className="m-0 flex items-center gap-1.5 text-base font-bold">
+        <PinIcon size={20} className="shrink-0 text-teal" />
+        কৃষকদের খবর, ১৪ দিনে (যাচাই হয়নি)
+      </h2>
+      {!loaded ? (
+        <p className="m-0 text-sm leading-[1.4]">খবর এখন আনা যায়নি।</p>
+      ) : none ? (
+        <p className="m-0 text-sm leading-[1.4]">কোনো ইউনিয়নে ৩ জন বা উপজেলায় ৫ জন একই রোগ বা পোকা এখনো যোগ করেননি।</p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[0.9375rem] leading-[1.4]">
+          {upazilaLine && (
+            <li>
+              <span className="font-bold">{upazila} উপজেলা:</span> {upazilaLine}
+            </li>
+          )}
+          {unions.map((u) => (
+            <li key={u.name}>
+              <span className="font-bold">{u.name}:</span> {u.line}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="m-0 text-sm leading-[1.4] text-muted">কৃষকেরা নিজের ছবির ফলাফল যোগ করেছেন; কর্মকর্তা যাচাই করেননি। পরীক্ষামূলক।</p>
+    </section>
   )
 }

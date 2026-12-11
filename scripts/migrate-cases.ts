@@ -1,5 +1,5 @@
-// Creates the app's own tables: cases farmers send to the agriculture officer, SMS risk alerts, and
-// the assistant's knowledge base and question counts. Safe to run again.
+// Creates the app's own tables: cases farmers send to the agriculture officer, SMS risk alerts, area
+// reports, and the assistant's knowledge base and question counts. Safe to run again.
 // Run after `npm run auth:migrate` (it references Better Auth's "user" table):
 //   npm run db:migrate   (DATABASE_URL from .env.local)
 import { existsSync } from 'node:fs'
@@ -49,6 +49,33 @@ CREATE TABLE IF NOT EXISTS "alert_state" (
   PRIMARY KEY ("userId", "crop")
 );
 
+-- Area reports («এলাকার খবর», src/lib/reports.ts): a farmer's own photo result, added with one tap.
+-- Only the date, union, crop and class: never the photo or anything finer than the union. The
+-- upazila is the union's, kept for counting. "source" is 'photo' (the model was sure) or 'answer'
+-- (the farmer's answers narrowed it down). Crops and classes are checked in the app, which grows them.
+CREATE TABLE IF NOT EXISTS "report" (
+  "id"        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  "userId"    text NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE,
+  "crop"      text NOT NULL,
+  "classId"   text NOT NULL,
+  "unionId"   text NOT NULL,
+  "upazilaId" text NOT NULL,
+  "date"      date NOT NULL,
+  "source"    text NOT NULL CHECK ("source" IN ('photo', 'answer')),
+  "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS "report_upazila_date_idx" ON "report" ("upazilaId", "date");
+CREATE INDEX IF NOT EXISTS "report_user_idx" ON "report" ("userId", "crop", "classId", "date");
+-- The area SMS each farmer was last sent, per upazila, crop and class: one per 14 days.
+CREATE TABLE IF NOT EXISTS "report_sms" (
+  "userId"    text NOT NULL REFERENCES "user" ("id") ON DELETE CASCADE,
+  "upazilaId" text NOT NULL,
+  "crop"      text NOT NULL,
+  "classId"   text NOT NULL,
+  "sentOn"    date NOT NULL,
+  PRIMARY KEY ("userId", "upazilaId", "crop", "classId")
+);
+
 -- The assistant's knowledge base (src/lib/assistant/kb.ts), filled by scripts/build-kb.ts.
 -- "embedding" is searched by meaning (cosine), "tsv" by stemmed Bengali words (src/lib/assistant/tokens.ts).
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -85,7 +112,7 @@ async function main() {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL })
   try {
     await pool.query(SQL)
-    console.log('The "case", "alert", "alert_state", "kb_chunk", "ask_rate" and "ask_cache" tables are ready.')
+    console.log('The "case", "alert", "alert_state", "report", "report_sms", "kb_chunk", "ask_rate" and "ask_cache" tables are ready.')
   } finally {
     await pool.end()
   }

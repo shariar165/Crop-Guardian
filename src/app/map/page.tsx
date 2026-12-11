@@ -1,14 +1,16 @@
 import Link from 'next/link'
 import BottomNav from '@/components/BottomNav'
 import ListenButton from '@/components/ListenButton'
-import MapView, { type CaseCounts, type MapArea, type UnionRisk } from '@/components/MapView'
+import MapView, { type AreaReports, type CaseCounts, type MapArea, type UnionRisk } from '@/components/MapView'
 import { unionById } from '@/lib/areas'
 import { DAY_STATE, RISKS } from '@/lib/data'
 import { toBnDigits } from '@/lib/bn'
 import { confirmedCounts } from '@/lib/caseDb'
-import { type CropId, CROPS, ruleOf, WEATHER_CROPS } from '@/lib/crops'
+import { CROP_IDS, type CropId, CROPS, ruleOf, WEATHER_CROPS } from '@/lib/crops'
 import { todayIn } from '@/lib/dates'
 import { getPlace } from '@/lib/place'
+import { upazilaCounts } from '@/lib/reportDb'
+import { type AreaCount, countList, REPORT_WINDOW_DAYS, UNVERIFIED } from '@/lib/reports'
 import { shapesOf } from '@/lib/shapes'
 import { fetchHourlyForecastMany } from '@/lib/weather'
 
@@ -47,8 +49,31 @@ async function caseCounts(ids: Set<string>): Promise<CaseCounts | null> {
   }
 }
 
-function speechFor(area: MapArea, risks: Partial<Record<CropId, UnionRisk[]>> | null, counts: CaseCounts | null): string {
-  if (!risks) return 'এলাকার আবহাওয়ার তথ্য এখন আনা যায়নি।'
+// Farmers' reports in this upazila, as text per crop and area (the map can't load the area index to
+// name the classes). Null without the database.
+async function areaReports(upazilaId: string): Promise<AreaReports | null> {
+  const counts = await upazilaCounts(upazilaId)
+  if (!counts) return null
+  const byCrop = (list: AreaCount[]) =>
+    Object.fromEntries(CROP_IDS.flatMap((c) => (list.some((x) => x.crop === c) ? [[c, list.filter((x) => x.crop === c)]] : []))) as Partial<
+      Record<CropId, AreaCount[]>
+    >
+  const upazila = byCrop(counts.upazilas.filter((c) => c.area === upazilaId))
+  const unions = byCrop(counts.unions)
+  return {
+    upazila: Object.fromEntries(Object.entries(upazila).map(([c, list]) => [c, countList(list)])),
+    unions: Object.fromEntries(
+      Object.entries(unions).map(([c, list]) => [c, Object.fromEntries(list.map((x) => [x.area, countList([x])]))]),
+    ),
+  }
+}
+
+function speechFor(area: MapArea, risks: Partial<Record<CropId, UnionRisk[]>> | null, counts: CaseCounts | null, reports: AreaReports | null): string {
+  const reported = CROP_IDS.flatMap((c) => (reports?.upazila[c] ? [`${CROPS[c].ofBn} ${reports.upazila[c]}`] : []))
+  const reportText = reported.length
+    ? ` কৃষকদের খবর, গত ${toBnDigits(REPORT_WINDOW_DAYS)} দিনে, ${UNVERIFIED}: ${reported.join('; ')}।`
+    : ''
+  if (!risks) return `এলাকার আবহাওয়ার তথ্য এখন আনা যায়নি।${reportText}`
   const perCrop = WEATHER_CROPS.map((c) => {
     const groups = [...RISKS].reverse().flatMap((r) => {
       const names = area.unions.filter((u) => risks[c]?.find((x) => x.id === u.id)?.risk === r).map((u) => u.nameBn)
@@ -59,7 +84,7 @@ function speechFor(area: MapArea, risks: Partial<Record<CropId, UnionRisk[]>> | 
   const cases = counts ? Object.values(counts.week).reduce((a, b) => a + b, 0) : null
   const caseText =
     cases === null ? '' : cases ? ` এই সপ্তাহে কর্মকর্তা ${toBnDigits(cases)}টা নাবি ধসা নিশ্চিত করেছেন।` : ' এই সপ্তাহে কোনো নিশ্চিত কেস নেই।'
-  return `${area.name} উপজেলায় আজকের আবহাওয়া-ঝুঁকি। ${perCrop.join(' ')}${caseText}`
+  return `${area.name} উপজেলায় আজকের আবহাওয়া-ঝুঁকি। ${perCrop.join(' ')}${caseText}${reportText}`
 }
 
 // The farmer's upazila (Shibganj, Bogura, until they pick theirs).
@@ -75,7 +100,11 @@ export default async function MapPage() {
       return u ? [{ ...s, nameBn: u.nameBn }] : []
     }),
   }
-  const [risks, counts] = await Promise.all([unionRisks(upazila.unions), caseCounts(new Set(upazila.unions.map((u) => u.id)))])
+  const [risks, counts, reports] = await Promise.all([
+    unionRisks(upazila.unions),
+    caseCounts(new Set(upazila.unions.map((u) => u.id))),
+    areaReports(upazila.id),
+  ])
   return (
     <div className="flex flex-1 flex-col">
       <header className="flex shrink-0 items-center justify-between pt-4 pr-4 pl-[18px]">
@@ -88,10 +117,10 @@ export default async function MapPage() {
             </Link>
           </span>
         </div>
-        <ListenButton text={speechFor(area, risks, counts)} label="ম্যাপের সারাংশ শোনান" />
+        <ListenButton text={speechFor(area, risks, counts, reports)} label="ম্যাপের সারাংশ শোনান" />
       </header>
 
-      <MapView area={area} risksByCrop={risks} counts={counts} mine={place.union?.id ?? null} />
+      <MapView area={area} risksByCrop={risks} counts={counts} reports={reports} mine={place.union?.id ?? null} />
 
       <div className="min-h-4 flex-1" />
       <BottomNav />
