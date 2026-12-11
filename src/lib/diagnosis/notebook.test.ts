@@ -11,7 +11,22 @@ import { PHOTO_SPECS } from '@/lib/diagnosis/crops'
 const SPEC_DIR = join(process.cwd(), 'notebooks', 'crops')
 const NOTEBOOK = join(process.cwd(), 'notebooks', 'crop_training.ipynb')
 
-type Dataset = { folder: string; name: string; url: string; authors: string; licence: string; place: string; other_only?: boolean }
+type Download =
+  | { mendeley: string; version: number; mb?: number }
+  | { dataverse_doi: string; mb?: number }
+  | { kaggle_competition: string; mb?: number }
+  | { url: string; mb?: number }
+type Dataset = {
+  folder: string
+  name: string
+  url: string
+  authors: string
+  licence: string
+  place: string
+  other_only?: boolean
+  download?: Download
+  only_archives?: string[]
+}
 type Spec = {
   crop: string
   version: number
@@ -81,6 +96,23 @@ describe('notebooks/crops/<crop>.json', () => {
       assert.equal(new Set(spec.datasets.map((d) => d.folder)).size, spec.datasets.length)
       assert.ok(spec.datasets.filter((d) => !d.other_only).length >= 2, 'LODO needs 2 labelled datasets')
     })
+
+    // Drive has no room for the zips, so the notebook downloads every dataset at the start of a run.
+    it(`${file}: every dataset says where to download it from, and a Mendeley id matches its link`, () => {
+      for (const d of spec.datasets) {
+        assert.ok(d.download, `${d.folder}: no download`)
+        const kinds = Object.keys(d.download).filter((k) => k !== 'version' && k !== 'mb')
+        assert.equal(kinds.length, 1, `${d.folder}: ${kinds}`)
+        assert.ok(['mendeley', 'dataverse_doi', 'kaggle_competition', 'url'].includes(kinds[0]), `${d.folder}: ${kinds[0]}`)
+        if ('mendeley' in d.download) {
+          assert.ok(Number.isInteger(d.download.version), `${d.folder}: version`)
+          assert.equal(d.url, `https://data.mendeley.com/datasets/${d.download.mendeley}/${d.download.version}`)
+        }
+        if ('dataverse_doi' in d.download) assert.match(d.download.dataverse_doi, /^doi:10\.\d+\//)
+        if ('kaggle_competition' in d.download) assert.equal(d.url, `https://www.kaggle.com/competitions/${d.download.kaggle_competition}`)
+        for (const a of d.only_archives ?? []) assert.match(a, /\.(zip|rar|7z)$/i, `${d.folder}: only_archives ${a}`)
+      }
+    })
   }
 })
 
@@ -136,6 +168,13 @@ describe('notebooks/crop_training.ipynb', () => {
   it('compresses with exactly the fp16_weights of scripts/compress_model.py', () => {
     const script = readFileSync(join(process.cwd(), 'scripts', 'compress_model.py'), 'utf8')
     assert.equal(pythonFunction(code, 'fp16_weights'), pythonFunction(script, 'fp16_weights'))
+  })
+
+  it('downloads to the local disk, never to Drive, and never in the smoke run', () => {
+    assert.match(code, /^ZIPS = WORK \/ 'zips'/m)
+    assert.match(code, /^WORK = Path\(tempfile\.gettempdir\(\)\) \/ f'\{CROP\}-smoke' if SMOKE else Path\(WORK\)$/m)
+    assert.match(code, /if SMOKE or not DOWNLOAD or kind is None:\n\s+return None/)
+    assert.match(code, /assert not DOWNLOADED, 'the smoke run downloaded something'/)
   })
 
   it('is committed without outputs, and set to train a real model', () => {
