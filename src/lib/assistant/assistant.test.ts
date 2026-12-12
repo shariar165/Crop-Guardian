@@ -13,7 +13,7 @@ import { fieldCrop } from '@/lib/fieldList'
 import { alertMessage } from '@/lib/alerts'
 import { CROP_IDS, ruleOf, WEATHER_CROPS } from '@/lib/crops'
 import { RISK_VIEW } from '@/lib/data'
-import { CLASS_CONTENT } from '@/lib/diagnosis/content'
+import { allSteps, CLASS_CONTENT } from '@/lib/diagnosis/content'
 import { GUIDE, GUIDE_SUMMARY, INTRO, RISK_MEANING, RISK_RULE } from '@/lib/guide'
 import { GUIDE_CROPS, GUIDES } from '@/lib/cropGuides'
 
@@ -124,7 +124,7 @@ test('no text the app shows says spraying is not needed or that money is saved',
       [`${crop}.sms`, alertMessage(crop, [{ date: '2026-12-01', risk: 'danger' }], 0)] as [string, string],
     ]),
     ...CROP_IDS.flatMap((crop) =>
-      Object.entries(CLASS_CONTENT[crop]).flatMap(([id, c]) => [c.banner.text, ...c.steps].map((t): [string, string] => [`${crop}.${id}`, t])),
+      Object.entries(CLASS_CONTENT[crop]).flatMap(([id, c]) => [c.banner.text, ...allSteps(c), ...(c.notConfirmed ?? [])].map((t): [string, string] => [`${crop}.${id}`, t])),
     ),
     ...KB.map((c): [string, string] => [c.id, `${c.title} ${c.text}`]),
   ]

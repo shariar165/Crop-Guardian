@@ -4,7 +4,7 @@
 // retrieval), which is embedded and searched along with the text.
 import { CROPS, CROP_IDS, type CropId, ruleOf, WEATHER_CROPS } from '@/lib/crops'
 import { DAY_STATE } from '@/lib/data'
-import { CLASS_CONTENT, sourceOf } from '@/lib/diagnosis/content'
+import { allSteps, CLASS_CONTENT, sourceOf } from '@/lib/diagnosis/content'
 import { PHOTO_CROPS, PHOTO_SPECS } from '@/lib/diagnosis/crops'
 import { GUIDE, type GuideSection, RISK_COLOURS, RISK_MEANING } from '@/lib/guide'
 import { GUIDES } from '@/lib/cropGuides'
@@ -104,7 +104,7 @@ const disease: KbChunk[] = PHOTO_CROPS.flatMap((crop) => {
       source: sourceOf(crop, id).label.replace(/^সূত্র:\s*/, ''),
       href: '/camera',
       context: `${spec.ofBn} পাতার ছবি দেখে অ্যাপ «${name}» বললে যে পরামর্শ দেখায়।`,
-      text: `চেনার উপায়: ${c.sign}। ${c.banner.text}। করণীয়: ${c.steps.join('; ')}।`,
+      text: `চেনার উপায়: ${c.sign}। ${c.banner.text}। করণীয়: ${allSteps(c).join('; ')}।`,
       crop,
       disease: id === 'healthy' ? null : id,
     }

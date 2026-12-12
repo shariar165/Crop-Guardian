@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 const INTRO_SEEN = () => localStorage.setItem('crop-guardian:intro-seen', '1')
 
@@ -31,16 +31,50 @@ test('/potato is the potato guide, and Home links to it', async ({ page }) => {
   expect((await page.request.get('/paddy')).status()).toBe(404)
 })
 
-// The only test that runs a model in the browser: the real FP16-weight model in onnxruntime-web
-// decides a showcase sample (src/lib/diagnosis/samples.ts) as the notebook did. Each crop's samples
-// join it as they are added.
-test('a sample leaf goes through the real model to its result', async ({ page }) => {
-  test.setTimeout(120_000)
+const BURY = /পুঁতে ফেলুন/
+
+// The real FP16-weight model in onnxruntime-web decides the late-blight showcase sample
+// (src/lib/diagnosis/samples.ts) as the notebook did. A potato disease the photos are sure of isn't
+// named yet (`confirmDiseases` in src/lib/diagnosis/crops.ts): the farmer is asked its hallmark.
+async function lateBlightSample(page: Page) {
   await page.goto('/camera')
   await page.getByRole('button', { name: 'নমুনা ছবি দিয়ে দেখুন / Try a sample leaf' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /নাবি ধসা/ }).click()
-  await expect(page).toHaveURL(/[/]result$/, { timeout: 90_000 })
+  await expect(page).toHaveURL(/[/]result[/]uncertain$/, { timeout: 90_000 })
+  await expect(page.getByRole('heading', { level: 1, name: 'ছবি দেখে নিশ্চিত হওয়া যায় না' })).toBeVisible()
+  await expect(page.getByText('নাবি ধসা')).toHaveCount(0)
+  await page.getByRole('link', { name: /১টা প্রশ্নের উত্তর দিন/ }).click()
+  await expect(page.getByRole('heading', { level: 2, name: /দাগের কিনারায় কি সাদা তুলার মতো আস্তরণ আছে/ })).toBeVisible()
+  await expect(page.getByText('নাবি ধসা')).toHaveCount(0)
+}
+
+// The farmer's "yes" shows the disease, labelled as from their answer, with the pull-up step.
+async function confirmLateBlight(page: Page) {
+  await page.getByRole('button', { name: /হ্যাঁ, আছে/ }).click()
+  await page.getByRole('link', { name: 'ফলাফল ও করণীয় দেখুন' }).click()
+  await expect(page).toHaveURL(/[/]result$/)
   await expect(page.getByRole('heading', { level: 1, name: 'নাবি ধসা' })).toBeVisible()
+}
+
+test('a sure late-blight sample is shown only after the farmer confirms it', async ({ page }) => {
+  test.setTimeout(120_000)
+  await lateBlightSample(page)
+  await confirmLateBlight(page)
+  await expect(page.getByText('ছবি আর আপনার উত্তর মিলিয়ে').first()).toBeVisible()
+  await expect(page.getByText(BURY)).toBeVisible()
+})
+
+test('an unconfirmed late-blight sample is "can’t identify", with what to look for, never the pull-up step', async ({ page }) => {
+  test.setTimeout(120_000)
+  await lateBlightSample(page)
+  await page.getByRole('button', { name: /না, নেই/ }).click()
+  await expect(page.getByText('এটা আমি চিনতে পারছি না')).toBeVisible()
+  await expect(page.getByText(/কাল ভোরে আবার পাতা উল্টে দেখুন/)).toBeVisible()
+  await expect(page.getByText(/দাগ ছড়াতে থাকলে আজই কৃষি কর্মকর্তাকে দেখান/)).toBeVisible()
+  await expect(page.getByText(BURY)).toHaveCount(0)
+  await page.goto('/result')
+  await expect(page).toHaveURL(/[/]result[/]uncertain$/)
+  await expect(page.getByText(BURY)).toHaveCount(0)
 })
 
 // «এলাকার হিসাবে যোগ করব?» (src/lib/reports.ts): a sample leaf never reports, so the sample's result is
@@ -48,10 +82,8 @@ test('a sample leaf goes through the real model to its result', async ({ page })
 test('a disease result can be added to the area reports with one tap, once signed in', async ({ page, context }) => {
   test.setTimeout(120_000)
   await context.addCookies([{ name: 'cg-union', value: 'bogura-shibganj.kichak', url: 'http://localhost:3100' }])
-  await page.goto('/camera')
-  await page.getByRole('button', { name: 'নমুনা ছবি দিয়ে দেখুন / Try a sample leaf' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: /নাবি ধসা/ }).click()
-  await expect(page).toHaveURL(/[/]result$/, { timeout: 90_000 })
+  await lateBlightSample(page)
+  await confirmLateBlight(page)
   await expect(page.getByRole('heading', { name: 'এলাকার হিসাবে যোগ করব?' })).toHaveCount(0)
 
   await page.evaluate(
@@ -83,7 +115,8 @@ test('a disease result can be added to the area reports with one tap, once signe
   await expect(page.getByText('এলাকার হিসাবে যোগ হয়েছে। ধন্যবাদ!')).toBeVisible()
   // The union and the date, never the photo.
   expect(Object.keys(sent[1] as object).sort()).toEqual(['classId', 'crop', 'date', 'source', 'unionId'])
-  expect(sent[1]).toMatchObject({ unionId: 'bogura-shibganj.kichak', crop: 'potato', classId: 'late_blight', source: 'photo' })
+  // Confirmed by the farmer's answer, so it counts as from the answers.
+  expect(sent[1]).toMatchObject({ unionId: 'bogura-shibganj.kichak', crop: 'potato', classId: 'late_blight', source: 'answer' })
   await page.reload()
   await expect(page.getByText('এলাকার হিসাবে যোগ হয়েছে। ধন্যবাদ!')).toBeVisible()
 })

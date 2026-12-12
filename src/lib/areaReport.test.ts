@@ -31,7 +31,17 @@ describe('what a result may add to the area reports', () => {
   })
 
   it('a potato record saved before paddy (no crop) is potato', () => {
-    assert.equal(reportableOf(record({ candidates: ['late_blight'] }, { crop: undefined }))?.crop, 'potato')
+    const answers = [{ question: 'spores', answer: 'yes' as const }]
+    assert.equal(reportableOf(record({ candidates: ['late_blight'] }, { crop: undefined, answers }))?.crop, 'potato')
+  })
+
+  it('a potato disease only once the farmer confirmed it, and then from the answers', () => {
+    const late = (answer?: 'yes' | 'no' | 'unsure') =>
+      record({ candidates: ['late_blight'] }, { crop: 'potato', answers: answer ? [{ question: 'spores', answer }] : [] })
+    assert.equal(reportableOf(late()), null)
+    assert.equal(reportableOf(late('no')), null)
+    assert.equal(reportableOf(late('unsure')), null)
+    assert.deepEqual(reportableOf(late('yes')), { crop: 'potato', classId: 'late_blight', source: 'answer' })
   })
 
   it('never a healthy leaf, an unsure or unknown result, or a showcase sample leaf', () => {
