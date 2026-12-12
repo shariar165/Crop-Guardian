@@ -16,7 +16,7 @@ import { store } from '@/lib/deviceStore'
 import { diagnose, loadModel, type ModelState, whenReady } from '@/lib/diagnosis/client'
 import { type CombinedResult, combine } from '@/lib/diagnosis/combine'
 import { configUrlOf, leafNearOf, PHOTO_CROPS, PHOTO_SPECS } from '@/lib/diagnosis/crops'
-import { RESULT_PATH } from '@/lib/diagnosis/flow'
+import { screenFor } from '@/lib/diagnosis/flow'
 import { cropFromParam, defaultPhotoCrop } from '@/lib/diagnosis/pickCrop'
 import { SAMPLE_BUTTON, type SampleLeaf, samplesFor } from '@/lib/diagnosis/samples'
 import { useChosenSeason, useFields } from '@/lib/fields'
@@ -279,10 +279,11 @@ export default function CameraScreen() {
     try {
       const config = await whenReady(configUrl)
       const result = combine(await diagnose(configUrl, top.blob), await diagnose(configUrl, under.blob), config)
-      await saveDiagnosis(newRecord(crop, result, sampleId.current))
+      const record = newRecord(crop, result, sampleId.current)
+      await saveDiagnosis(record)
       // A new look at the leaves answers the last reminder; the new result sets its own.
       store(FOLLOW_UP_KEY, null)
-      router.push(RESULT_PATH[result.decision])
+      router.push(screenFor(record))
     } catch (err) {
       console.error('Diagnosis failed', err)
       setAnalysis('failed')

@@ -36,7 +36,7 @@ The app's photo diagnosis on 67 labelled photos from `data/bd-potato`, one photo
 | late_blight | 5 | 0 | 2 |
 | unseen | 2 | 0 | 9 |
 
-Confident answers that were right: 2 of 7.
+Confident answers that were right: 2 of 18 (11%).
 
 ## Camera quality check
 
@@ -50,4 +50,4 @@ What the camera's check (`src/lib/imageQuality.ts`) would have said on each phot
 | late_blight | 18 | 0 of 18 (0%) | 0 | 0 | 0 | 0 | 0 |
 | unseen | 45 | 0 of 45 (0%) | 0 | 0 | 0 | 0 | 0 |
 
-Generated on 2026-11-20 by `npx tsx scripts/eval-field-photos.ts <dir> --write`.
+Generated on 2026-12-12 by `npx tsx scripts/eval-field-photos.ts <dir> --write`.
