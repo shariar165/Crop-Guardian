@@ -5,11 +5,17 @@ import type { CropId } from '@/lib/crops'
 import { DAY_STATE, type Risk } from '@/lib/data'
 import type { CombinedResult } from './combine'
 import type { DiagnosisConfig } from './config'
-import { PHOTO_SPECS } from './crops'
+import { mustConfirm, PHOTO_SPECS } from './crops'
 import type { PhotoResult } from './decide'
 
 // "ছবিতে মিলেছে", not "নিশ্চিত": it sits next to "পরীক্ষামূলক", and the model can be wrong.
 export const CONFIDENCE_WORD = { confident: 'ছবিতে মিলেছে', uncertain: 'নিশ্চিত নই', unknown: 'চিনতে পারিনি' } as const
+
+// A disease the photos were sure of on a crop where the farmer must confirm it (`confirmDiseases` in
+// crops.ts): the model's guess, shown to the officer, never "ছবিতে মিলেছে".
+export const GUESS_WORD = 'ছবিতে মনে হচ্ছে'
+
+export const sureWord = (crop: CropId, id: string) => (mustConfirm(crop, id) ? GUESS_WORD : CONFIDENCE_WORD.confident)
 
 type Labels = Pick<DiagnosisConfig, 'labelsBn'>
 
@@ -18,10 +24,11 @@ export const labelOf = (id: string, config: Labels) => config.labelsBn[id] ?? id
 // "নাবি ধসা বা আগাম ধসা"
 export const orList = (ids: string[], config: Labels) => ids.map((id) => labelOf(id, config)).join(' বা ')
 
-function photoWord(photo: PhotoResult, config: DiagnosisConfig): string {
+function photoWord(photo: PhotoResult, config: DiagnosisConfig, crop: CropId): string {
   if (photo.decision === 'unknown') return CONFIDENCE_WORD.unknown
   if (photo.decision === 'uncertain') return `${orList(photo.candidates, config)} (${CONFIDENCE_WORD.uncertain})`
-  return `${labelOf(photo.candidates[0], config)} (${CONFIDENCE_WORD.confident})`
+  const id = photo.candidates[0]
+  return `${labelOf(id, config)} (${sureWord(crop, id)})`
 }
 
 // One photo's result inside a sentence: "নাবি ধসার মতো".
@@ -31,11 +38,11 @@ function photoPhrase(photo: PhotoResult, config: DiagnosisConfig): string {
   return `${bnGenitive(labelOf(photo.candidates[0], config))} মতো`
 }
 
-// What each photo showed: "দুই ছবিতেই একই ফল: নাবি ধসা (ছবিতে মিলেছে)", or when they differ
+// What each photo showed: "দুই ছবিতেই একই ফল: ব্লাস্ট (ছবিতে মিলেছে)", or when they differ
 // "উপরের ছবিতে নাবি ধসার মতো, নিচেরটায় সুস্থের মতো".
 export function photoLine(result: CombinedResult, config: DiagnosisConfig, crop: CropId): string {
   const { top, under } = result.photos
-  if (photoWord(top, config) === photoWord(under, config)) return `দুই ছবিতেই একই ফল: ${photoWord(top, config)}`
+  if (photoWord(top, config, crop) === photoWord(under, config, crop)) return `দুই ছবিতেই একই ফল: ${photoWord(top, config, crop)}`
   const names = PHOTO_SPECS[crop].photos
   return `${names.top.inPhoto} ${photoPhrase(top, config)}, ${names.under.inPhoto} ${photoPhrase(under, config)}`
 }

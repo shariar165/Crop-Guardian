@@ -2,7 +2,7 @@
 // name and describing what the photo diagnosis can name. Kept here so they can be tested.
 import { DIVISIONS, fullName } from '@/lib/areas'
 import { CROPS } from '@/lib/crops'
-import { contentOf } from '@/lib/diagnosis/content'
+import { allSteps, contentOf } from '@/lib/diagnosis/content'
 import { classesOf, PHOTO_CROPS, PHOTO_SPECS } from '@/lib/diagnosis/crops'
 
 export const MAX_MATCHES = 10
@@ -33,7 +33,7 @@ export function diagnosisClasses() {
       classesOf(crop).flatMap((id) => {
         const c = contentOf(crop, id)
         if (!c) return []
-        return [{ crop, experimental: CROPS[crop].experimental, id, nameBn: PHOTO_SPECS[crop].labelsBn[id], nameEn: c.en, sign: c.sign, steps: c.steps }]
+        return [{ crop, experimental: CROPS[crop].experimental, id, nameBn: PHOTO_SPECS[crop].labelsBn[id], nameEn: c.en, sign: c.sign, steps: allSteps(c) }]
       }),
     ),
     unknown: 'When a photo looks like nothing the model knows, the app says «চিনতে পারিনি» and suggests sending it to the agriculture officer.',

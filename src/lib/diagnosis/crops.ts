@@ -28,6 +28,11 @@ export type PhotoCropSpec = {
   riskLabel: string
   // The camera's "too far" line: the green share of the leaf frame below which it asks to come closer.
   leafNearFraction: number
+  // Whether a disease the photos are sure of must be confirmed by the farmer before it is shown: the
+  // farmer answers "yes" to its hallmark question (`confirms` in questions.ts), or the result is
+  // "can't identify" with the officer. Decided per crop from its own leave-one-dataset-out and field
+  // numbers. A healthy result is never held back.
+  confirmDiseases: boolean
 }
 
 export const PHOTO_SPECS: Record<CropId, PhotoCropSpec> = {
@@ -41,6 +46,10 @@ export const PHOTO_SPECS: Record<CropId, PhotoCropSpec> = {
     validation: 'পরীক্ষামূলক: ইন্দোনেশিয়ার মাঠের ছবিতে যাচাই করা',
     riskLabel: 'ধসার আবহাওয়া-ঝুঁকি',
     leafNearFraction: LEAF_NEAR_FRACTION,
+    // On 67 BARI photos (docs/field-photo-test.md) 2 of 18 confident answers were right, and 9 of 45
+    // unseen diseases (mostly leaf roll) were called late blight with confidence; in the field a
+    // healthy leaf with rolled edges came out late blight. Until v3, the farmer's eyes decide.
+    confirmDiseases: true,
   },
   paddy: {
     configUrl: '/model/paddy/crop_guardian_paddy_config.json',
@@ -65,6 +74,8 @@ export const PHOTO_SPECS: Record<CropId, PhotoCropSpec> = {
     // A rice leaf is a narrow blade: close up it still fills a tenth of the frame (the narrow brown
     // spot parity photos are 0.10–0.16), so potato's 0.25 would always say "come closer".
     leafNearFraction: 0.08,
+    // Kept as it was for now; docs/quantity-plan.md says when this turns true.
+    confirmDiseases: false,
   },
 }
 
@@ -79,6 +90,9 @@ export const cropOfRecord = (record: { crop?: CropId }): CropId => record.crop ?
 
 export const configUrlOf = (crop: CropId) => PHOTO_SPECS[crop].configUrl
 export const leafNearOf = (crop: CropId) => PHOTO_SPECS[crop].leafNearFraction
+
+// A class the photos alone may not name on this crop: a disease, when the crop needs confirming.
+export const mustConfirm = (crop: CropId, id: string) => PHOTO_SPECS[crop].confirmDiseases && id !== 'healthy'
 
 export const classesOf = (crop: CropId) => Object.keys(PHOTO_SPECS[crop].labelsBn)
 

@@ -7,7 +7,7 @@ import type { Verdict } from '@/lib/cases'
 import { CROPS } from '@/lib/crops'
 import { LOCAL_TZ } from '@/lib/dates'
 import { PHOTO_SPECS } from '@/lib/diagnosis/crops'
-import { CONFIDENCE_WORD, labelOf, orList } from '@/lib/diagnosis/explain'
+import { CONFIDENCE_WORD, labelOf, orList, sureWord } from '@/lib/diagnosis/explain'
 import { answerLine } from '@/lib/diagnosis/questions'
 import { formatBdPhone } from '@/lib/phone'
 import { viewerLabel } from '@/lib/showcase'
@@ -20,11 +20,10 @@ const VERDICT_LABEL: Record<Verdict, string> = { late_blight: 'নাবি ধ�
 
 function appResult(c: OfficerCase): string {
   const config = PHOTO_SPECS[c.crop]
-  if (c.decision === 'confident') return `${CONFIDENCE_WORD.confident} — ${labelOf(c.candidates[0], config)}`
-  if (c.decision === 'uncertain') {
-    const narrowed = c.finalId ? ` (উত্তর মিলিয়ে: ${labelOf(c.finalId, config)})` : ''
-    return `${CONFIDENCE_WORD.uncertain} — ${orList(c.candidates, config)}${narrowed}`
-  }
+  // Only from answers: a confident case sent before potato needed confirming has a finalId too.
+  const narrowed = c.finalId && c.answers.length > 0 ? ` (উত্তর মিলিয়ে: ${labelOf(c.finalId, config)})` : ''
+  if (c.decision === 'confident') return `${sureWord(c.crop, c.candidates[0])} — ${labelOf(c.candidates[0], config)}${narrowed}`
+  if (c.decision === 'uncertain') return `${CONFIDENCE_WORD.uncertain} — ${orList(c.candidates, config)}${narrowed}`
   return CONFIDENCE_WORD.unknown
 }
 

@@ -11,6 +11,12 @@ export type ClassContent = {
   // Shown under the name: urgent for disease, reassuring for a healthy leaf.
   banner: { text: string; tone: 'danger' | 'watch' | 'ok' }
   steps: string[]
+  // Steps that destroy plants or leaves (pull up, bury): shown before `steps`, and only once the
+  // farmer has confirmed the class by its hallmark (`Final.confirmed`). Never on the model's word.
+  confirmedSteps?: string[]
+  // After the farmer didn't confirm this class ("no" or "জানি না" to its hallmark question): what to
+  // look for next, under "can't identify". It doesn't name the class: the farmer never saw it named.
+  notConfirmed?: string[]
   // Where the steps come from, when not the crop's usual source.
   source?: Source
   // The crop and class in a few words for the area-report SMS (src/lib/reports.ts), e.g. «ধানে
@@ -28,14 +34,21 @@ const POTATO: Record<string, ClassContent> = {
     en: 'Late blight',
     sign: 'পানিভেজা বাদামি দাগ, কিনারায় ফ্যাকাশে বলয়',
     banner: { text: 'দ্রুত ছড়ায় — আজই ব্যবস্থা নিন', tone: 'danger' },
-    steps: ['আক্রান্ত পাতা ও গাছ তুলে মাটিতে পুঁতে ফেলুন', SPRAY, RECHECK],
+    confirmedSteps: ['আক্রান্ত পাতা ও গাছ তুলে মাটিতে পুঁতে ফেলুন'],
+    steps: [SPRAY, RECHECK],
+    // The white growth shows best in the damp early morning.
+    notConfirmed: [
+      'কাল ভোরে আবার পাতা উল্টে দেখুন: কোনো দাগের কিনারায় সাদা তুলার মতো আস্তরণ দেখলে আবার ছবি তুলুন',
+      'দাগ ছড়াতে থাকলে আজই কৃষি কর্মকর্তাকে দেখান',
+    ],
   },
   early_blight: {
     smsName: 'আলুতে আগাম ধসা',
     en: 'Early blight',
     sign: 'গোল দাগের ভেতর চাকতির মতো রিং',
     banner: { text: 'নিচের পাতা থেকে ওপরে ছড়ায় — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
-    steps: ['দাগওয়ালা নিচের পাতা তুলে মাটিতে পুঁতে ফেলুন', SPRAY, RECHECK],
+    confirmedSteps: ['দাগওয়ালা নিচের পাতা তুলে মাটিতে পুঁতে ফেলুন'],
+    steps: [SPRAY, RECHECK],
   },
   healthy: {
     en: 'Healthy',
@@ -137,5 +150,13 @@ const CROP_SOURCE: Record<CropId, Source> = {
 }
 
 export const contentOf = (crop: CropId, id: string): ClassContent | undefined => CLASS_CONTENT[crop][id]
+
+// The steps for a farmer's result: the plant-destroying ones only when the farmer confirmed it.
+export const stepsFor = (c: ClassContent, final: { confirmed: boolean }): string[] =>
+  final.confirmed ? [...(c.confirmedSteps ?? []), ...c.steps] : c.steps
+
+// Every step, in order, for text about the class in general (the assistant's passages, MCP), not
+// about one farmer's leaf.
+export const allSteps = (c: ClassContent): string[] => [...(c.confirmedSteps ?? []), ...c.steps]
 
 export const sourceOf = (crop: CropId, id: string): Source => contentOf(crop, id)?.source ?? CROP_SOURCE[crop]

@@ -2,10 +2,25 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { hasBrand } from '@/lib/assistant/guard'
 import { CROP_IDS } from '@/lib/crops'
-import { CLASS_CONTENT, sourceOf } from '@/lib/diagnosis/content'
-import { classesOf } from '@/lib/diagnosis/crops'
-import { knownList, photoLine, riskLine } from '@/lib/diagnosis/explain'
-import { fixtureDiagnosis, realConfig } from '@/lib/diagnosis/__fixtures__'
+import type { DiagnosisRecord } from '@/lib/captureStore'
+import type { CombinedResult } from '@/lib/diagnosis/combine'
+import { allSteps, CLASS_CONTENT, sourceOf, stepsFor } from '@/lib/diagnosis/content'
+import { classesOf, PHOTO_SPECS } from '@/lib/diagnosis/crops'
+import { CONFIDENCE_WORD, knownList, photoLine, riskLine } from '@/lib/diagnosis/explain'
+import { finalOf } from '@/lib/diagnosis/flow'
+import { QUESTIONS } from '@/lib/diagnosis/questions'
+import { configOf, fixtureDiagnosis, realConfig } from '@/lib/diagnosis/__fixtures__'
+
+// Pulling up or burying plants or leaves.
+const UPROOT = /পুঁতে|উপড়ে|তুলে ফেল|পুড়িয়ে/
+
+// A record of one crop whose photos were sure of one class, with the farmer's answers.
+const sureOf = (crop: DiagnosisRecord['crop'], id: string, answers: DiagnosisRecord['answers'] = []): DiagnosisRecord => ({
+  createdAt: 0,
+  crop,
+  result: { decision: 'confident', candidates: [id] } as CombinedResult,
+  answers,
+})
 
 describe('class content', () => {
   it("has advice for every class of every crop's model, and nothing else", () => {
@@ -29,6 +44,44 @@ describe('class content', () => {
     }
   })
 
+  it('keeps pulling up and burying out of the steps every result shows, in confirmedSteps', () => {
+    for (const crop of CROP_IDS) {
+      for (const [id, c] of Object.entries(CLASS_CONTENT[crop])) {
+        for (const step of c.steps) assert.doesNotMatch(step, UPROOT, `${crop} ${id}: ${step}`)
+        assert.deepEqual(stepsFor(c, { confirmed: false }), c.steps)
+        assert.deepEqual(stepsFor(c, { confirmed: true }), allSteps(c))
+      }
+    }
+    // The potato steps that were moved, so the pattern above would catch them.
+    for (const id of ['late_blight', 'early_blight']) assert.match(CLASS_CONTENT.potato[id].confirmedSteps!.join(' '), UPROOT)
+  })
+
+  it('never shows pulling up or burying on a result the farmer has not confirmed', () => {
+    for (const crop of CROP_IDS) {
+      for (const id of classesOf(crop)) {
+        const records = [sureOf(crop, id), ...QUESTIONS[crop].flatMap((q) => (['no', 'unsure'] as const).map((answer) => sureOf(crop, id, [{ question: q.id, answer }])))]
+        for (const record of records) {
+          const final = finalOf(record)
+          if (!final) continue
+          assert.equal(final.confirmed, false, `${crop} ${id}`)
+          for (const step of stepsFor(CLASS_CONTENT[crop][id], final)) assert.doesNotMatch(step, UPROOT, `${crop} ${id}: ${step}`)
+        }
+      }
+    }
+  })
+
+  it("words what to look for after an unconfirmed class without naming any of the crop's classes", () => {
+    for (const crop of CROP_IDS) {
+      for (const [id, c] of Object.entries(CLASS_CONTENT[crop])) {
+        for (const line of c.notConfirmed ?? []) {
+          for (const name of Object.values(PHOTO_SPECS[crop].labelsBn)) assert.ok(!line.includes(name), `${crop} ${id}: ${line}`)
+          assert.doesNotMatch(line, UPROOT, `${crop} ${id}: ${line}`)
+        }
+      }
+    }
+    assert.match(CLASS_CONTENT.potato.late_blight.notConfirmed!.join(' '), /ভোরে.*আবার ছবি তুলুন.*আজই কৃষি কর্মকর্তাকে/)
+  })
+
   it('cites a source for every class, over https', () => {
     for (const crop of CROP_IDS) {
       for (const id of classesOf(crop)) assert.match(sourceOf(crop, id).href, /^https:\/\//, `${crop} ${id}`)
@@ -38,8 +91,21 @@ describe('class content', () => {
 
 describe('photoLine', () => {
   it('says once when both photos agree', () => {
-    const r = fixtureDiagnosis('confident', realConfig).result
-    assert.equal(photoLine(r, realConfig, 'potato'), 'দুই ছবিতেই একই ফল: নাবি ধসা (ছবিতে মিলেছে)')
+    const r = fixtureDiagnosis('healthy', realConfig).result
+    assert.equal(photoLine(r, realConfig, 'potato'), 'দুই ছবিতেই একই ফল: সুস্থ (ছবিতে মিলেছে)')
+  })
+
+  it('calls a potato disease from the photos a guess, never «ছবিতে মিলেছে»', () => {
+    assert.equal(photoLine(fixtureDiagnosis('confident', realConfig).result, realConfig, 'potato'), 'দুই ছবিতেই একই ফল: নাবি ধসা (ছবিতে মনে হচ্ছে)')
+    for (const kind of ['confident', 'uncertain', 'unknown'] as const) {
+      assert.ok(!photoLine(fixtureDiagnosis(kind, realConfig).result, realConfig, 'potato').includes(CONFIDENCE_WORD.confident), kind)
+    }
+  })
+
+  it('keeps «ছবিতে মিলেছে» for a crop that does not confirm yet (paddy)', () => {
+    const paddy = configOf('paddy')!
+    assert.equal(PHOTO_SPECS.paddy.confirmDiseases, false)
+    assert.match(photoLine(fixtureDiagnosis('confident', paddy).result, paddy, 'paddy'), /\(ছবিতে মিলেছে\)$/)
   })
 
   it('names each photo when they differ', () => {

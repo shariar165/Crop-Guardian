@@ -6,7 +6,7 @@ import { type CaseRecord, type DiagnosisRecord, getCapture, getCases, putCase, s
 import { CROPS, type CropId } from '@/lib/crops'
 import type { DiagnosisConfig } from '@/lib/diagnosis/config'
 import { cropOfRecord } from '@/lib/diagnosis/crops'
-import { CONFIDENCE_WORD, labelOf, orList, photoLine } from '@/lib/diagnosis/explain'
+import { CONFIDENCE_WORD, labelOf, orList, photoLine, sureWord } from '@/lib/diagnosis/explain'
 import { finalOf } from '@/lib/diagnosis/flow'
 import { answerLine } from '@/lib/diagnosis/questions'
 import { clientPlace } from '@/lib/placeCookies'
@@ -14,10 +14,12 @@ import { clientPlace } from '@/lib/placeCookies'
 // "সবুজবিধি — আলুর পাতা"
 export const shareTitle = (crop: CropId) => `সবুজবিধি — ${CROPS[crop].ofBn} পাতা`
 
-// The app's result in a few words, e.g. "ছবিতে মিলেছে — নাবি ধসা".
-export function caseVerdict({ result }: DiagnosisRecord, config: Pick<DiagnosisConfig, 'labelsBn'>): string {
+// The app's result in a few words, e.g. "ছবিতে মিলেছে — ব্লাস্ট", or for a potato disease the photos
+// alone may not name, the model's guess: "ছবিতে মনে হচ্ছে — নাবি ধসা".
+export function caseVerdict(record: DiagnosisRecord, config: Pick<DiagnosisConfig, 'labelsBn'>): string {
+  const { result } = record
   return result.decision === 'confident'
-    ? `${CONFIDENCE_WORD.confident} — ${labelOf(result.candidates[0], config)}`
+    ? `${sureWord(cropOfRecord(record), result.candidates[0])} — ${labelOf(result.candidates[0], config)}`
     : result.decision === 'uncertain'
       ? `${CONFIDENCE_WORD.uncertain} — ${orList(result.candidates, config)}`
       : CONFIDENCE_WORD.unknown

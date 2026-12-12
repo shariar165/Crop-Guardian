@@ -3,6 +3,7 @@
 // with ids unique across crops, since answers are stored by question id.
 import type { Answer, AnswerRecord } from '@/lib/captureStore'
 import type { CropId } from '@/lib/crops'
+import { mustConfirm } from './crops'
 
 export type AnswerArtKind =
   | 'rings' | 'plain' | 'spores' | 'noSpores'
@@ -18,6 +19,9 @@ export type Question = {
   // The class whose hallmark the question asks about: asked only while that class is a candidate,
   // so a "yes" never points to a disease the question wasn't about.
   about?: string
+  // The class a "yes" confirms, on a crop whose diseases the photos may not name alone
+  // (`confirmDiseases` in crops.ts): its hallmark, which the farmer has seen on the leaf.
+  confirms?: string
 }
 
 const POTATO: Question[] = [
@@ -28,14 +32,17 @@ const POTATO: Question[] = [
     art: { yes: 'rings', no: 'plain' },
     // Rings mean a spot (not healthy) of early blight, not late blight.
     rulesOut: { yes: ['late_blight', 'healthy'], no: ['early_blight'] },
+    confirms: 'early_blight',
   },
   {
     id: 'spores',
-    text: 'পাতা উল্টে দেখুন: নিচে কি সাদা তুলার মতো কিছু আছে?',
-    subject: 'পাতার নিচে সাদা তুলার মতো কিছু',
+    // At a patch's edge: potato leaves are hairy underneath, and a farmer could say "yes" to the hairs.
+    text: 'পাতা উল্টে দেখুন: বাদামি বা কালো দাগের কিনারায় কি সাদা তুলার মতো আস্তরণ আছে?',
+    subject: 'পাতার নিচে দাগের কিনারায় সাদা তুলার মতো আস্তরণ',
     art: { yes: 'spores', no: 'noSpores' },
-    // White growth underneath is late blight's; without it, it isn't late blight.
+    // White growth at a patch's edge underneath is late blight's; without it, it isn't late blight.
     rulesOut: { yes: ['early_blight', 'healthy'], no: ['late_blight'] },
+    confirms: 'late_blight',
   },
 ]
 
@@ -107,16 +114,30 @@ export function splits(q: Question, candidates: string[]): boolean {
   return yes.length > 0 && no.length > 0 && (yes.length < candidates.length || no.length < candidates.length)
 }
 
+const asked = (q: Question, answers: AnswerRecord[]) => answers.some((a) => a.question === q.id)
+
+// Whether the farmer said "yes" to the hallmark of this class.
+export const confirmedBy = (id: string, answers: AnswerRecord[], crop: CropId): boolean =>
+  QUESTIONS[crop].some((q) => q.confirms === id && answers.some((a) => a.question === q.id && a.answer === 'yes'))
+
+// The one class left still needs the farmer's "yes": the question that confirms it, if not yet asked.
+function confirming(id: string, answers: AnswerRecord[], crop: CropId): Question | null {
+  if (!mustConfirm(crop, id)) return null
+  return QUESTIONS[crop].find((q) => q.confirms === id && !asked(q, answers)) ?? null
+}
+
 export function nextQuestion(candidates: string[], answers: AnswerRecord[], crop: CropId): Question | null {
   const left = remainingAfter(candidates, answers, crop)
-  if (left.length <= 1) return null
-  return QUESTIONS[crop].find((q) => !answers.some((a) => a.question === q.id) && splits(q, left)) ?? null
+  if (left.length === 1) return confirming(left[0], answers, crop)
+  if (left.length === 0) return null
+  return QUESTIONS[crop].find((q) => !asked(q, answers) && splits(q, left)) ?? null
 }
 
 // How many questions this run will ask at most, given what is left now.
 export function questionCount(candidates: string[], answers: AnswerRecord[], crop: CropId): number {
   const left = remainingAfter(candidates, answers, crop)
-  const open = left.length > 1 ? QUESTIONS[crop].filter((q) => !answers.some((a) => a.question === q.id) && splits(q, left)) : []
+  const confirm = left.length === 1 ? confirming(left[0], answers, crop) : null
+  const open = left.length > 1 ? QUESTIONS[crop].filter((q) => !asked(q, answers) && splits(q, left)) : confirm ? [confirm] : []
   return answers.length + open.length
 }
 

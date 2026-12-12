@@ -14,7 +14,7 @@ import { useEffect } from 'react'
 import { CROPS } from '@/lib/crops'
 import { dateOf } from '@/lib/dates'
 import { store } from '@/lib/deviceStore'
-import { contentOf, sourceOf } from '@/lib/diagnosis/content'
+import { contentOf, sourceOf, stepsFor } from '@/lib/diagnosis/content'
 import { CONFIDENCE_WORD, labelOf } from '@/lib/diagnosis/explain'
 import { finalOf } from '@/lib/diagnosis/flow'
 import { answerLine } from '@/lib/diagnosis/questions'
@@ -53,12 +53,14 @@ export default function ResultView() {
   // The tests check every class of every diagnosable crop has advice.
   const content = contentOf(crop, final.id)!
   const source = sourceOf(crop, final.id)
+  // Pulling up plants only once the farmer has seen the disease's hallmark themselves.
+  const steps = stepsFor(content, final)
   const healthy = final.id === 'healthy'
   // Narrowing by the farmer's answers isn't calibrated like the model, so it isn't called "sure".
   const word = final.via === 'model' ? CONFIDENCE_WORD.confident : 'ছবি আর আপনার উত্তর মিলিয়ে'
   const speech =
     `${word}: ${name}। ${content.banner.text}। এখন কী করবেন: ` +
-    content.steps.map((s, i) => `${toBnDigits(i + 1)}. ${s}।`).join(' ')
+    steps.map((s, i) => `${toBnDigits(i + 1)}. ${s}।`).join(' ')
 
   return (
     <div className="flex flex-1 flex-col">
@@ -121,7 +123,7 @@ export default function ResultView() {
       <section className="mx-4 mt-4 flex shrink-0 flex-col gap-2.5">
         <h2 className="m-0 font-display text-lg font-bold">এখন কী করবেন</h2>
         <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
-          {content.steps.map((s, i) => (
+          {steps.map((s, i) => (
             <li key={s} className="flex items-start gap-3">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sun font-display text-[1.0625rem] font-extrabold">
                 {toBnDigits(i + 1)}

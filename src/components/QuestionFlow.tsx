@@ -6,7 +6,9 @@ import { Loading, NoDiagnosis } from '@/components/DiagnosisParts'
 import { AUDIO_KEY } from '@/lib/audioKeys'
 import { toBnDigits } from '@/lib/bn'
 import { type Answer, saveDiagnosis } from '@/lib/captureStore'
+import { PHOTO_SPECS } from '@/lib/diagnosis/crops'
 import { labelOf } from '@/lib/diagnosis/explain'
+import { finalOf, notConfirmedHints, toConfirm } from '@/lib/diagnosis/flow'
 import { nextQuestion, questionCount, remainingAfter } from '@/lib/diagnosis/questions'
 import { useDiagnosisState } from '@/lib/diagnosis/useDiagnosis'
 import { bengaliVoice, rateOf, SPEECH_CRASHED_KEY, SPEECH_RATE_KEY, speechEnded, speechStarted } from '@/lib/speech'
@@ -79,7 +81,14 @@ export default function QuestionFlow() {
   const left = remainingAfter(candidates, answers, crop)
   const q = nextQuestion(candidates, answers, crop)
   const total = questionCount(candidates, answers, crop)
-  const outcome = q ? null : left.length === 1 ? 'one' : left.length === 0 ? 'none' : 'many'
+  // 'one' only once there is a final answer: a disease the crop must confirm needs the farmer's "yes".
+  const final = finalOf(record)
+  const outcome = q ? null : final ? 'one' : PHOTO_SPECS[crop].confirmDiseases ? 'unknown' : left.length === 0 ? 'none' : 'many'
+  // A single disease to confirm isn't named until the farmer has said "yes".
+  const neutral = toConfirm(record)
+  const hints = outcome === 'unknown' ? notConfirmedHints(record) : []
+  const advice = hints.length ? hints : ['আন্দাজে ওষুধ না দিয়ে কৃষি কর্মকর্তাকে দেখানোই ভালো']
+  const narrowed = final?.confirmed ? 'আপনার উত্তরে লক্ষণ মিলেছে' : 'তালিকা ছোট হয়ে একটায় এসেছে'
   const stepLabel = q ? `প্রশ্ন ${toBnDigits(answers.length + 1)} / ${toBnDigits(total)}` : 'শেষ'
 
   // Answers are saved with the diagnosis.
@@ -90,14 +99,16 @@ export default function QuestionFlow() {
   }
   const answer = (kind: Answer) => q && update([...answers, { question: q.id, answer: kind }])
 
-  const name = outcome === 'one' ? labelOf(left[0], config) : ''
+  const name = final ? labelOf(final.id, config) : ''
   const speech = q
     ? q.text
     : outcome === 'one'
-      ? `তালিকা ছোট হয়ে একটায় এসেছে: ${name}`
-      : outcome === 'none'
-        ? 'আপনার উত্তর ছবির সাথে মিলছে না। কৃষি কর্মকর্তাকে দেখানোই ভালো।'
-        : 'এখনও নিশ্চিত নই। আন্দাজে ওষুধ না দিয়ে কৃষি কর্মকর্তাকে দেখানোই ভালো।'
+      ? `${narrowed}: ${name}`
+      : outcome === 'unknown'
+        ? `এটা আমি চিনতে পারছি না। ${advice.join('। ')}।`
+        : outcome === 'none'
+          ? 'আপনার উত্তর ছবির সাথে মিলছে না। কৃষি কর্মকর্তাকে দেখানোই ভালো।'
+          : 'এখনও নিশ্চিত নই। আন্দাজে ওষুধ না দিয়ে কৃষি কর্মকর্তাকে দেখানোই ভালো।'
 
   return (
     <div className="flex flex-1 flex-col">
@@ -118,30 +129,32 @@ export default function QuestionFlow() {
         <ListenButton text={speech} audio={q ? AUDIO_KEY.question(q.id) : undefined} label="প্রশ্নটি আবার শোনান" />
       </header>
 
-      <section className="stitch-lg mx-4 flex shrink-0 flex-col gap-2.5 rounded-[20px] px-3.5 pt-3.5 pb-4">
-        <div className="flex items-center justify-between px-1">
-          <span className="text-sm font-bold text-muted">সম্ভাব্য তালিকা</span>
-          <span className="text-sm font-bold text-teal" aria-live="polite">
-            বাকি {toBnDigits(left.length)}টা
-          </span>
-        </div>
-        <ul className="m-0 flex min-h-[52px] list-none flex-wrap gap-2 p-0">
-          {candidates.map((id) => {
-            const gone = !left.includes(id)
-            return (
-              <li
-                key={id}
-                className={`flex h-11 items-center gap-1.5 rounded-full border-2 px-3.5 text-base font-bold transition-all duration-300 ${
-                  gone ? 'border-line bg-sand/60 text-muted' : 'border-sun bg-sun-soft'
-                }`}
-              >
-                <span className={gone ? 'line-through decoration-2' : ''}>{labelOf(id, config)}</span>
-                {gone && <span className="rounded-lg bg-danger-soft px-[7px] py-px text-sm font-bold text-[#8A3424]">বাদ</span>}
-              </li>
-            )
-          })}
-        </ul>
-      </section>
+      {!neutral && (
+        <section className="stitch-lg mx-4 flex shrink-0 flex-col gap-2.5 rounded-[20px] px-3.5 pt-3.5 pb-4">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-sm font-bold text-muted">সম্ভাব্য তালিকা</span>
+            <span className="text-sm font-bold text-teal" aria-live="polite">
+              বাকি {toBnDigits(left.length)}টা
+            </span>
+          </div>
+          <ul className="m-0 flex min-h-[52px] list-none flex-wrap gap-2 p-0">
+            {candidates.map((id) => {
+              const gone = !left.includes(id)
+              return (
+                <li
+                  key={id}
+                  className={`flex h-11 items-center gap-1.5 rounded-full border-2 px-3.5 text-base font-bold transition-all duration-300 ${
+                    gone ? 'border-line bg-sand/60 text-muted' : 'border-sun bg-sun-soft'
+                  }`}
+                >
+                  <span className={gone ? 'line-through decoration-2' : ''}>{labelOf(id, config)}</span>
+                  {gone && <span className="rounded-lg bg-danger-soft px-[7px] py-px text-sm font-bold text-[#8A3424]">বাদ</span>}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
 
       {q ? (
         <div key={q.id} className="flex flex-1 flex-col gap-3.5 px-4 py-[18px]">
@@ -181,9 +194,21 @@ export default function QuestionFlow() {
                 <span className="flex size-[72px] items-center justify-center rounded-full bg-leaf-soft text-leaf">
                   <CheckIcon size={40} weight={2.6} />
                 </span>
-                <span className="text-base font-semibold text-muted">তালিকা ছোট হয়ে একটায় এসেছে</span>
+                <span className="text-base font-semibold text-muted">{narrowed}</span>
                 <span className="font-display text-[2.5rem] leading-[1.1] font-extrabold">{name}</span>
                 <span className="max-w-[280px] text-[0.9375rem] leading-[1.45]">ছবি আর আপনার উত্তর মিলিয়ে বাছাই করলাম।</span>
+              </>
+            ) : outcome === 'unknown' ? (
+              <>
+                <span className="flex size-[72px] items-center justify-center rounded-full bg-amber-soft text-amber">
+                  <QuestionIcon size={40} weight={2.2} />
+                </span>
+                <span className="font-display text-[1.875rem] leading-[1.15] font-extrabold">এটা আমি চিনতে পারছি না</span>
+                {advice.map((line) => (
+                  <span key={line} className="max-w-[290px] text-[0.9375rem] leading-[1.45]">
+                    {line}।
+                  </span>
+                ))}
               </>
             ) : (
               <>

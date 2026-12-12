@@ -58,7 +58,8 @@ function markdown(outcomes: Outcome[], groups: string[], diseases: string[], dir
     const count = (v: ReturnType<typeof verdict>) => mine.filter((o) => verdict(o) === v).length
     return { g, n: mine.length, right: count('right'), shortlist: count('shortlist'), unknown: count('unknown'), misleading: count('misleading') }
   })
-  const confident = outcomes.filter((o) => o.truth !== UNSEEN && o.result.decision === 'confident')
+  // Every confident answer, unseen ones included: a disease named on an unseen leaf is wrong too.
+  const confident = outcomes.filter((o) => o.result.decision === 'confident')
   const total = outcomes.length
   const misleading = rows.reduce((sum, r) => sum + r.misleading, 0)
   const blight = outcomes.filter((o) => o.truth === 'late_blight')
