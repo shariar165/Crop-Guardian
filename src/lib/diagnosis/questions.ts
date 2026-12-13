@@ -8,6 +8,8 @@ import { mustConfirm } from './crops'
 export type AnswerArtKind =
   | 'rings' | 'plain' | 'spores' | 'noSpores'
   | 'riceSpots' | 'riceClean' | 'riceEye' | 'riceRound' | 'riceTipDry' | 'riceStunted' | 'riceTall' | 'riceSheath' | 'riceSheathClean'
+  | 'brinjalSpots' | 'brinjalClean' | 'brinjalDots' | 'brinjalPlainSpot' | 'brinjalBored' | 'brinjalSound' | 'brinjalRings'
+  | 'brinjalGrey' | 'brinjalPowder' | 'brinjalMosaic'
 
 export type Question = {
   id: string
@@ -93,7 +95,80 @@ const PADDY: Question[] = [
   },
 ]
 
-export const QUESTIONS: Record<CropId, Question[]> = { potato: POTATO, paddy: PADDY }
+// Drafts, to review with BARI or an agronomist. Each disease and pest has one question asking for its
+// hallmark, whose "yes" confirms it (brinjal confirms before naming, see crops.ts); "no" rules it out,
+// "yes" only what can't show that sign. Phomopsis comes first: the unseen verticillium wilt came out as
+// phomopsis 128 of 160 times, and only phomopsis has the black pinpoint dots.
+const BRINJAL: Question[] = [
+  {
+    id: 'brinjal_symptom',
+    text: 'পাতা, ডগা বা ফলে কি কোনো দাগ, ছোপ, সাদা গুঁড়া বা ফুটো আছে?',
+    subject: 'পাতা, ডগা বা ফলে দাগ, ছোপ, গুঁড়া বা ফুটো',
+    art: { yes: 'brinjalSpots', no: 'brinjalClean' },
+    rulesOut: {
+      yes: ['healthy'],
+      no: ['phomopsis_blight', 'shoot_fruit_borer', 'alternaria_leaf_spot', 'cercospora_leaf_spot', 'powdery_mildew', 'mosaic_virus'],
+    },
+    about: 'healthy',
+  },
+  {
+    id: 'brinjal_dots',
+    text: 'বাদামি দাগের ভেতরে কি আলপিনের মাথার মতো ছোট ছোট কালো বিন্দু আছে? বা ফল পচে তাতে কালো বিন্দু?',
+    subject: 'বাদামি দাগে বা পচা ফলে আলপিনের মাথার মতো কালো বিন্দু',
+    art: { yes: 'brinjalDots', no: 'brinjalPlainSpot' },
+    // Powdery mildew and mosaic make no brown spots to hold the dots.
+    rulesOut: { yes: ['healthy', 'powdery_mildew', 'mosaic_virus'], no: ['phomopsis_blight'] },
+    about: 'phomopsis_blight',
+    confirms: 'phomopsis_blight',
+  },
+  {
+    id: 'brinjal_borer',
+    text: 'ডগার আগা কি নেতিয়ে ঝুলে পড়েছে? বা ফলে ছোট ফুটো, ভেতরে পোকার বিষ্ঠা?',
+    subject: 'নেতানো ডগা, বা ফলে ফুটো আর পোকার বিষ্ঠা',
+    art: { yes: 'brinjalBored', no: 'brinjalSound' },
+    rulesOut: { yes: ['healthy'], no: ['shoot_fruit_borer'] },
+    about: 'shoot_fruit_borer',
+    confirms: 'shoot_fruit_borer',
+  },
+  {
+    id: 'brinjal_rings',
+    text: 'পাতার দাগের ভেতরে কি চাকতির মতো গোল গোল রিং আছে?',
+    subject: 'পাতার দাগের ভেতরে চাকতির মতো রিং',
+    art: { yes: 'brinjalRings', no: 'brinjalPlainSpot' },
+    rulesOut: { yes: ['healthy', 'powdery_mildew', 'mosaic_virus', 'shoot_fruit_borer'], no: ['alternaria_leaf_spot'] },
+    about: 'alternaria_leaf_spot',
+    confirms: 'alternaria_leaf_spot',
+  },
+  {
+    id: 'brinjal_grey',
+    text: 'পাতার দাগগুলো কি এলোমেলো আকারের, হলদে-বাদামি, আর পাতা উল্টালে দাগের ওপর ধূসর আস্তরণ?',
+    subject: 'এলোমেলো হলদে-বাদামি দাগ, নিচে ধূসর আস্তরণ',
+    art: { yes: 'brinjalGrey', no: 'brinjalPlainSpot' },
+    rulesOut: { yes: ['healthy', 'mosaic_virus', 'shoot_fruit_borer'], no: ['cercospora_leaf_spot'] },
+    about: 'cercospora_leaf_spot',
+    confirms: 'cercospora_leaf_spot',
+  },
+  {
+    id: 'brinjal_powder',
+    text: 'পাতায় কি সাদা পাউডারের মতো গুঁড়া আছে, যা আঙুলে ঘষলে উঠে আসে?',
+    subject: 'পাতায় আঙুলে উঠে আসা সাদা গুঁড়া',
+    art: { yes: 'brinjalPowder', no: 'brinjalClean' },
+    rulesOut: { yes: ['healthy'], no: ['powdery_mildew'] },
+    about: 'powdery_mildew',
+    confirms: 'powdery_mildew',
+  },
+  {
+    id: 'brinjal_mosaic',
+    text: 'পাতায় কি হালকা আর গাঢ় সবুজের ছোপ ছোপ নকশা, আর পাতা কুঁচকানো বা ছোট?',
+    subject: 'পাতায় হালকা-গাঢ় সবুজের ছোপ, কুঁচকানো বা ছোট পাতা',
+    art: { yes: 'brinjalMosaic', no: 'brinjalClean' },
+    rulesOut: { yes: ['healthy'], no: ['mosaic_virus'] },
+    about: 'mosaic_virus',
+    confirms: 'mosaic_virus',
+  },
+]
+
+export const QUESTIONS: Record<CropId, Question[]> = { potato: POTATO, paddy: PADDY, brinjal: BRINJAL }
 
 const after = (candidates: string[], q: Question, answer: Answer) =>
   answer === 'unsure' ? candidates : candidates.filter((id) => !q.rulesOut[answer].includes(id))

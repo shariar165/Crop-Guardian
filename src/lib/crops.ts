@@ -8,12 +8,12 @@ import type { Risk } from '@/lib/data'
 import { assessRisk, classifyDays, DECISION, type RiskAssessment, type StripDay, summarizeDays } from '@/lib/risk'
 import type { HourlyForecast } from '@/lib/weather'
 
-export type CropId = 'potato' | 'paddy'
-export const CROP_IDS: CropId[] = ['potato', 'paddy']
+export type CropId = 'potato' | 'paddy' | 'brinjal'
+export const CROP_IDS: CropId[] = ['potato', 'paddy', 'brinjal']
 export const isCropId = (v: unknown): v is CropId => CROP_IDS.includes(v as CropId)
 
-export type SeasonId = 'potato' | 'boro' | 'aman'
-export const SEASON_IDS: SeasonId[] = ['potato', 'boro', 'aman']
+export type SeasonId = 'potato' | 'boro' | 'aman' | 'brinjal'
+export const SEASON_IDS: SeasonId[] = ['potato', 'boro', 'aman', 'brinjal']
 export const isSeasonId = (v: unknown): v is SeasonId => SEASON_IDS.includes(v as SeasonId)
 
 export type MonthDay = { month: number; day: number }
@@ -35,6 +35,11 @@ export const SEASONS: Record<SeasonId, SeasonSpec> = {
   potato: { crop: 'potato', nameBn: 'আলু', startDays: 15, endDays: 100, fallback: { start: { month: 11, day: 15 }, end: { month: 3, day: 15 } } },
   boro: { crop: 'paddy', nameBn: 'বোরো ধান', startDays: 15, endDays: 110, fallback: { start: { month: 1, day: 1 }, end: { month: 5, day: 15 } } },
   aman: { crop: 'paddy', nameBn: 'আমন ধান', startDays: 15, endDays: 110, fallback: { start: { month: 7, day: 15 }, end: { month: 11, day: 15 } } },
+  // Draft, from transplanting. Brinjal is grown all year in Bangladesh (Islam et al. 2020, BARI
+  // Gazipur), so without a date it is always in season. The DAE/BAMIS fruit-rot calendars give a
+  // rabi crop (Oct–Apr) and a kharif crop (Mar–Sep) of 180–210 days from seedbed to last harvest,
+  // about a month of it in the seedbed: hence harvest up to ~180 days after transplanting.
+  brinjal: { crop: 'brinjal', nameBn: 'বেগুন', startDays: 15, endDays: 180, fallback: { start: { month: 1, day: 1 }, end: { month: 12, day: 31 } } },
 }
 
 // What only a weather rule needs: the disease it forecasts, the words around its risk, and the rule.
@@ -116,6 +121,18 @@ export const CROPS: Record<CropId, CropSpec> = {
       assess: assessBlast,
       classify: (hourly) => strip(classifyBlastDays(summarizeBlastDays(hourly))),
     },
+  },
+  brinjal: {
+    nameBn: 'বেগুন',
+    ofBn: 'বেগুনের',
+    plantedQuestion: 'বেগুনের চারা কবে লাগিয়েছেন?',
+    startPhrase: 'চারা লেগে গেলে',
+    afterHarvest: 'ফসল তোলার সময় পেরিয়ে গেছে। নতুন বেগুন লাগালে তারিখ দিন।',
+    // The photo model's leave-one-dataset-out numbers are low (docs/model-card-brinjal.md).
+    experimental: true,
+    photoNote: null,
+    // No weather rule: none is validated for brinjal's diseases in Bangladesh.
+    weather: null,
   },
 }
 

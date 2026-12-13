@@ -14,7 +14,7 @@ import {
   topHint,
 } from '@/lib/imageQuality'
 import type { Pixels, QualityReport } from '@/lib/imageQuality'
-import { leafNearOf } from '@/lib/diagnosis/crops'
+import { leafLimitsOf } from '@/lib/diagnosis/crops'
 
 const SIZE = 40
 
@@ -161,8 +161,8 @@ describe('leaf presence', () => {
       const shade = (x + y) % 2 ? 40 : 0
       return [120 + shade, 90 + shade, 60 + shade]
     })
-    for (const leafNear of [undefined, leafNearOf('paddy')]) {
-      const r = assessQuality(soil, { leafNear })
+    for (const leaf of [undefined, leafLimitsOf('paddy')]) {
+      const r = assessQuality(soil, { leaf })
       assert.equal(r.leaf, 'absent')
       assert.equal(topHint(r), 'পাতা ফ্রেমের ভেতরে আনুন')
     }
@@ -179,8 +179,22 @@ describe('leaf presence', () => {
     // A rice blade close up fills only a tenth of the frame.
     const px = greenPatch(0.35)
     assert.equal(assessQuality(px).leaf, 'far')
-    assert.equal(assessQuality(px, { leafNear: leafNearOf('potato') }).leaf, 'far')
-    assert.equal(assessQuality(px, { leafNear: leafNearOf('paddy') }).leaf, 'ok')
+    assert.equal(assessQuality(px, { leaf: leafLimitsOf('potato') }).leaf, 'far')
+    assert.equal(assessQuality(px, { leaf: leafLimitsOf('paddy') }).leaf, 'ok')
+  })
+
+  it('lets a crop skip the green-share checks but not light or focus', () => {
+    // A purple brinjal fruit has no green at all.
+    const purple = frame((x, y) => ((x + y) % 2 ? [150, 70, 140] : [130, 50, 120]))
+    const brinjal = leafLimitsOf('brinjal')
+    assert.equal(assessQuality(purple).leaf, 'absent')
+    const r = assessQuality(purple, { leaf: brinjal })
+    assert.equal(r.leaf, 'ok')
+    assert.equal(r.light, 'ok')
+    // Light is still judged, on the whole frame since nothing is green.
+    assert.equal(assessQuality(flat(20), { leaf: brinjal }).light, 'dark')
+    assert.equal(assessQuality(flat(240), { leaf: brinjal }).light, 'bright')
+    assert.equal(assessQuality(flat(128), { leaf: brinjal }).focus, 'blurry')
   })
 
   it('only counts the given region', () => {

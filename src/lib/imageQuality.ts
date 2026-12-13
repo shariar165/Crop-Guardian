@@ -29,9 +29,15 @@ export const BLUR_THRESHOLD = 100
 export const EXG_GREEN = 20
 
 // Share of green pixels inside LEAF_REGION: below ABSENT there's no leaf, below NEAR it's too far away.
-// NEAR is the default; a crop can set its own (a paddy leaf is narrow, see diagnosis/crops.ts).
+// These are the defaults; a crop sets its own (a paddy leaf is narrow, a brinjal fruit is purple, see
+// diagnosis/crops.ts). The light check always uses LEAF_ABSENT_FRACTION to decide whether to measure
+// the leaf or the whole frame, whatever the crop's limits.
 export const LEAF_ABSENT_FRACTION = 0.05
 export const LEAF_NEAR_FRACTION = 0.25
+
+// A crop's green-share limits. { absent: 0, near: 0 } skips the leaf checks, keeping light and focus.
+export type LeafLimits = { absent: number; near: number }
+export const LEAF_LIMITS: LeafLimits = { absent: LEAF_ABSENT_FRACTION, near: LEAF_NEAR_FRACTION }
 
 // The dashed leaf frame in the viewfinder.
 export const LEAF_REGION: Region = { x: 0.1, y: 0.2, w: 0.8, h: 0.7 }
@@ -114,8 +120,8 @@ export function greenFraction(px: Pixels, region: Region = LEAF_REGION): number 
   return regionStats(px, region).green
 }
 
-/** `leafNear`: the crop's green share below which the leaf is too far (LEAF_NEAR_FRACTION by default). */
-export function assessQuality(px: Pixels, { leafNear = LEAF_NEAR_FRACTION }: { leafNear?: number } = {}): QualityReport {
+/** `leaf`: the crop's green-share limits (LEAF_LIMITS by default). */
+export function assessQuality(px: Pixels, { leaf = LEAF_LIMITS }: { leaf?: LeafLimits } = {}): QualityReport {
   const gray = toGray(px)
   const sharpness = laplacianVariance(gray, px.width, px.height)
   const { green, leafLuma, blown } = regionStats(px, LEAF_REGION)
@@ -130,7 +136,7 @@ export function assessQuality(px: Pixels, { leafNear = LEAF_NEAR_FRACTION }: { l
     blown,
     light: luma < DARK_LUMA ? 'dark' : bright ? 'bright' : 'ok',
     focus: sharpness < BLUR_THRESHOLD ? 'blurry' : 'ok',
-    leaf: green < LEAF_ABSENT_FRACTION ? 'absent' : green < leafNear ? 'far' : 'ok',
+    leaf: green < leaf.absent ? 'absent' : green < leaf.near ? 'far' : 'ok',
   }
 }
 

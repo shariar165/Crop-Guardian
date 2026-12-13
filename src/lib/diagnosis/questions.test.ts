@@ -47,17 +47,48 @@ describe('the question bank', () => {
     assert.match(spores.subject, /দাগের কিনারায়/)
   })
 
-  it('can narrow any two paddy classes down to one', () => {
-    const classes = classesOf('paddy')
-    for (const a of classes) {
-      for (const b of classes.filter((x) => x > a)) {
-        const q = nextQuestion([a, b], [], 'paddy')
-        assert.ok(q, `${a} / ${b}: no question splits them`)
-        const yes = remainingAfter([a, b], [{ question: q.id, answer: 'yes' }], 'paddy')
-        const no = remainingAfter([a, b], [{ question: q.id, answer: 'no' }], 'paddy')
-        assert.ok(yes.length === 1 || no.length === 1, `${a} / ${b} via ${q.id}`)
+  for (const crop of ['paddy', 'brinjal'] as const) {
+    it(`can narrow any two ${crop} classes down to one`, () => {
+      const classes = classesOf(crop)
+      for (const a of classes) {
+        for (const b of classes.filter((x) => x > a)) {
+          const q = nextQuestion([a, b], [], crop)
+          assert.ok(q, `${a} / ${b}: no question splits them`)
+          const yes = remainingAfter([a, b], [{ question: q.id, answer: 'yes' }], crop)
+          const no = remainingAfter([a, b], [{ question: q.id, answer: 'no' }], crop)
+          assert.ok(yes.length === 1 || no.length === 1, `${a} / ${b} via ${q.id}`)
+        }
       }
-    }
+    })
+
+    it(`names in every ${crop} question the class it is about, and rules that class out on "no"`, () => {
+      for (const q of QUESTIONS[crop]) {
+        assert.ok(q.about && classesOf(crop).includes(q.about), q.id)
+        assert.ok(q.rulesOut.no.includes(q.about!) || q.about === 'healthy', q.id)
+        if (q.confirms) assert.equal(q.confirms, q.about, q.id)
+      }
+    })
+  }
+})
+
+describe('brinjal questions', () => {
+  it('confirms phomopsis only by its own black pinpoint dots, which verticillium wilt does not show', () => {
+    const q = QUESTIONS.brinjal.find((q) => q.confirms === 'phomopsis_blight')!
+    assert.match(q.text, /কালো বিন্দু/)
+    assert.match(q.subject, /কালো বিন্দু/)
+  })
+
+  it('holds back a sure phomopsis until the farmer has seen the dots', () => {
+    // The unseen verticillium wilt came out like this, confidently, 128 of 160 times.
+    assert.equal(nextQuestion(['phomopsis_blight'], [], 'brinjal')?.id, 'brinjal_dots')
+    assert.equal(nextQuestion(['phomopsis_blight'], [ans('brinjal_dots', 'no')], 'brinjal'), null)
+    assert.deepEqual(remainingAfter(['phomopsis_blight'], [ans('brinjal_dots', 'no')], 'brinjal'), [])
+  })
+
+  it('asks about the borer by the wilted shoot or the bored fruit', () => {
+    const q = QUESTIONS.brinjal.find((q) => q.confirms === 'shoot_fruit_borer')!
+    assert.match(q.text, /ডগা/)
+    assert.match(q.text, /ফুটো/)
   })
 })
 
@@ -82,13 +113,6 @@ describe('paddy questions', () => {
     }
     assert.ok(!asked.includes('rice_eye'), asked.join())
     assert.equal(questionCount(left, [], 'paddy'), 4)
-  })
-
-  it('every paddy question names the class it is about, and rules that class out on "no"', () => {
-    for (const q of QUESTIONS.paddy) {
-      assert.ok(q.about && classesOf('paddy').includes(q.about), q.id)
-      assert.ok(q.rulesOut.no.includes(q.about!) || q.about === 'healthy', q.id)
-    }
   })
 
   it('ignores answers to the other crop’s questions', () => {

@@ -12,7 +12,7 @@ export const MAX_HISTORY_ANSWER = 200
 
 export const EXPERIMENTAL_NOTE = 'পরীক্ষামূলক: অ্যাপের পরামর্শ থেকে লেখা। সন্দেহ হলে উপসহকারী কৃষি কর্মকর্তাকে জিজ্ঞেস করুন।'
 export const DOSE_LINE = 'ওষুধের মাত্রা: বোতলের লেবেল অনুযায়ী।'
-export const OUT_OF_SCOPE = 'আমি শুধু আলু আর ধানের রোগ, চাষ আর এই অ্যাপ নিয়ে বলতে পারি। অন্য বিষয়ে উপজেলা কৃষি অফিসে জিজ্ঞেস করুন।'
+export const OUT_OF_SCOPE = 'আমি শুধু আলু, ধান আর বেগুনের রোগ, চাষ আর এই অ্যাপ নিয়ে বলতে পারি। অন্য বিষয়ে উপজেলা কৃষি অফিসে জিজ্ঞেস করুন।'
 export const NO_SOURCE = 'এ বিষয়ে অ্যাপের পরামর্শে কিছু পাইনি। উপসহকারী কৃষি কর্মকর্তাকে জিজ্ঞেস করুন, বা পাতার ছবি তুলে পাঠান।'
 // Said before a passage shown as it stands: it is the closest advice, not an answer to the question.
 export const PASSAGE_INTRO = 'এখন উত্তর লেখা যাচ্ছে না। অ্যাপের পরামর্শের সবচেয়ে কাছের অংশ:'
@@ -36,7 +36,7 @@ export const looksLikeQuestion = (text: string): boolean => text.length > 40 || 
 
 // Models have called "ডাইথেন না সিকিউর, কোনটা ভালো?" off topic, which tells a farmer holding a bottle
 // that the app can't help. A question about medicine is always answered, or sent to the officer.
-const MEDICINE_WORD = /ওষুধ|ছত্রাকনাশক|কীটনাশক|স্প্রে|fungicide|pesticide|spray/i
+const MEDICINE_WORD = /ওষুধ|ছত্রাকনাশক|কীটনাশক|স্প্রে|fungicide|pesticide|insecticide|spray/i
 export const aboutMedicine = (text: string): boolean => MEDICINE_WORD.test(text) || hasBrand(text)
 
 // The same mistake on the app's own words ("হোমে লাল রং মানে কী?"). A wrong "off topic" turns a farmer
@@ -74,20 +74,24 @@ const PER = /(?:প্রতি|per)\s*(?:লিটার|বিঘা|শতক
 
 export const hasDose = (text: string): boolean => AMOUNT.test(text) || PER.test(text)
 
-// Fungicide brands sold in Bangladesh. The app leaves the choice of medicine to the officer, so an
-// answer naming one is never shown, whatever it says about it. Chemical groups that BRRI or BARI name
-// (ট্রাইসাইক্লাজোল) are allowed. Add names as officers report them.
+// Fungicide and insecticide brands sold in Bangladesh. The app leaves the choice of medicine to the
+// officer, so an answer naming one is never shown, whatever it says about it. Chemical groups that
+// BRRI or BARI name (ট্রাইসাইক্লাজোল, কার্বেন্ডাজিম) are allowed. Add names as officers report them.
 const BRANDS_EN = [
   'dithane', 'ridomil', 'indofil', 'autostin', 'bavistin', 'curzate', 'antracol', 'amistar', 'nativo',
   'folicur', 'melody duo', 'acrobat', 'cabrio', 'sunvit', 'trooper', 'filia', 'contaf', 'rovral',
+  // Insecticides farmers use on brinjal.
+  'ripcord', 'cymbush', 'sevin', 'imitaf', 'coragen', 'virtako', 'suntap', 'dursban', 'basudin',
 ]
-// Bengali spellings, with the common variants. Secure, Score, Tilt and Companion are everyday
-// English words, so only their Bengali spellings are matched.
+// Bengali spellings, with the common variants. Secure, Score, Tilt, Companion, Karate, Marshal,
+// Admire, Tracer and Proclaim are everyday English words, so only their Bengali spellings are matched.
 const BRANDS_BN = [
   'ডাইথেন', 'ডায়থেন', 'রিডোমিল', 'রিডমিল', 'ইন্ডোফিল', 'ইনডোফিল', 'অটোস্টিন', 'ব্যাভিস্টিন', 'বাভিস্টিন',
   'কারজেট', 'এন্ট্রাকল', 'অ্যান্ট্রাকল', 'এমিস্টার', 'অ্যামিস্টার', 'নাটিভো', 'নেটিভো', 'ফলিকুর',
   'মেলোডি ডুও', 'অ্যাক্রোব্যাট', 'এক্রোবেট', 'ক্যাব্রিও', 'সানভিট', 'ট্রুপার', 'ফিলিয়া', 'কম্প্যানিয়ন',
   'কনটাফ', 'রোভরাল', 'সিকিউর', 'স্কোর', 'টিল্ট',
+  'রিপকর্ড', 'সিমবুশ', 'সিমবাস', 'সেভিন', 'ইমিটাফ', 'কোরাজেন', 'ভিরতাকো', 'ভারটাকো', 'সানটাপ', 'ডারসবান', 'বাসুডিন',
+  'ক্যারাটে', 'কারাটে', 'মার্শাল', 'এডমায়ার', 'অ্যাডমায়ার', 'ট্রেসার', 'প্রোক্লেম',
 ]
 const BRAND_EN = new RegExp(`\\b(?:${BRANDS_EN.map((b) => b.replace(/ /g, '\\s*')).join('|')})\\b`, 'i')
 // A zero-width joiner or non-joiner can sit inside a Bengali word without changing how it looks.
@@ -102,7 +106,7 @@ export const hasBrand = (text: string): boolean => {
 // says may tell a farmer that spraying isn't needed, or that money is saved by not spraying. Late
 // blight is sprayed before it shows, so a dry forecast or one healthy leaf can't promise either.
 const NO_NEED = [
-  /(?:স্প্রে|ওষুধ|ছত্রাকনাশক|বালাইনাশক)(?:ের|র)?\s*(?:(?:করা|করার|দেওয়া|দেওয়ার|দেয়ার)\s*)?(?:লাগবে না|লাগেনি|লাগে না|দরকার নেই|দরকার হবে না|প্রয়োজন নেই|দেবেন না|দিবেন না|দিতে হবে না|করবেন না|করতে হবে না)/,
+  /(?:স্প্রে|ওষুধ|ছত্রাকনাশক|কীটনাশক|বালাইনাশক)(?:ের|র)?\s*(?:(?:করা|করার|দেওয়া|দেওয়ার|দেয়ার)\s*)?(?:লাগবে না|লাগেনি|লাগে না|দরকার নেই|দরকার হবে না|প্রয়োজন নেই|দেবেন না|দিবেন না|দিতে হবে না|করবেন না|করতে হবে না)/,
   /(?:টাকা|খরচ|স্প্রে)\S*\s*(?:বাঁচ|নষ্ট)|অপ্রয়োজনীয় স্প্রে/,
   /\b(?:no need to spray|(?:don't|do not|doesn't|does not) need (?:to )?spray|save[sd]? money|money saved)\b/i,
 ]

@@ -89,3 +89,17 @@ export function fixtureDiagnosis(kind: FixtureKind, config: DiagnosisConfig): Di
   }[kind]
   return { createdAt: Date.now(), result: combine(top, under, config), answers: [] }
 }
+
+// Parity images the camera's photo check may turn away (qualityParity.test.ts), keyed
+// `<crop>/<file>`, with why. None may be a showcase sample. To revisit with real field photos.
+export const QUALITY_EXCEPTIONS: Record<string, string> = {
+  // Brinjal leaves held up indoors against a white wall: the dark green leaf measures 37–50, under
+  // the darkness limit of 60, which stays as it is for every crop.
+  'brinjal/healthy_0.jpg': 'dark: a leaf held against a wall indoors',
+  'brinjal/healthy_1.jpg': 'dark: a leaf held against a wall indoors',
+  'brinjal/healthy_3.jpg': 'dark: a leaf held against a wall indoors',
+  // EggplantLeafDisease cut-outs on pure white: over 30% of the frame is blown out.
+  'brinjal/unseen_disease_0.jpg': 'bright: a background-removed cut-out on white',
+  'brinjal/unseen_disease_1.jpg': 'bright: a background-removed cut-out on white',
+  'brinjal/unseen_disease_3.jpg': 'bright: a background-removed cut-out on white',
+}

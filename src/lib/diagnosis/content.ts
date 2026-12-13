@@ -22,6 +22,9 @@ export type ClassContent = {
   // The crop and class in a few words for the area-report SMS (src/lib/reports.ts), e.g. «ধানে
   // ব্লাস্ট». Every reportable class has one, short enough for one SMS (tested). None for healthy.
   smsName?: string
+  // Advice with no Bangladeshi source yet, to check with BARI or an agronomist: its source line says
+  // so (TO_CHECK) instead of naming one.
+  toCheck?: true
 }
 
 const RECHECK = '৫–৭ দিন পর আবার পাতার ছবি তুলুন'
@@ -142,11 +145,126 @@ const PADDY: Record<string, ClassContent> = {
   },
 }
 
-export const CLASS_CONTENT: Record<CropId, Record<string, ClassContent>> = { potato: POTATO, paddy: PADDY }
+// The fruit and shoot borer's integrated control, worked out by BARI and AVRDC on farms in Jessore:
+// Alam et al. (2003), AVRDC Technical Bulletin 28, and AVRDC's farmers' guide of the same year
+// (https://assets.publishing.service.gov.uk/media/57a08d0fed915d3cfd0017b6/ipm_eggplant_borer.pdf).
+const EFSB_IPM: Source = {
+  label: 'সূত্র: বারি ও এভিআরডিসি, বেগুনের ডগা ও ফল ছিদ্রকারী পোকার সমন্বিত দমন (২০০৩)',
+  href: 'https://assets.publishing.service.gov.uk/media/57a08cf6e5274a27b200153f/TB28.pdf',
+}
+// BARI plant pathology, Gazipur: Islam et al. (2020), J. Science Foundation 18(2). It compares
+// fungicides by brand and dose; only the chemical group is taken from it. The weather in the steps is
+// from the DAE/BAMIS brinjal fruit-rot calendars (e.g. bamis.gov.bd/res/calendars/2023/04/17/27285.pdf).
+const PHOMOPSIS_STUDY: Source = {
+  label: 'সূত্র: বারি উদ্ভিদ রোগতত্ত্ব বিভাগ, গাজীপুর: ফোমপসিস ব্লাইট দমন গবেষণা (২০২০)',
+  href: 'https://banglajol.info/index.php/JSF/article/view/52783/37307',
+}
+// For advice marked toCheck: it names no source, and sends the farmer to the officer.
+const TO_CHECK: Source = { label: 'সূত্র: যাচাই বাকি, কৃষি কর্মকর্তার সাথে মিলিয়ে নিন', href: 'https://dae.gov.bd' }
+
+const RECHECK_FRUIT = '৫–৭ দিন পর আবার আক্রান্ত পাতা, ডগা বা ফলের ছবি তুলুন'
+// The borer guides warn that frequent insecticide kills its natural enemies and breeds tolerance.
+const SPRAY_PEST = `ঘন ঘন কীটনাশক দিলে মাকড়সা, লেডিবার্ডের মতো উপকারী পোকা মরে, আর এই পোকা ওষুধ সহ্য করতে শেখে। কীটনাশক দিতে হলে কোনটা দেবেন, উপসহকারী কৃষি কর্মকর্তার কাছে জেনে নিন। ${LABEL}`
+
+// Drafts to read with BARI or an agronomist. The borer follows the BARI/AVRDC IPM, phomopsis the BARI
+// Gazipur study; the leaf spots, powdery mildew and mosaic have no Bangladeshi source yet (toCheck).
+const BRINJAL: Record<string, ClassContent> = {
+  phomopsis_blight: {
+    smsName: 'বেগুনে ফোমপসিস',
+    en: 'Phomopsis blight',
+    sign: 'পাতা বা ফলে বাদামি দাগ, দাগের ভেতর আলপিনের মাথার মতো কালো বিন্দু; ফল পচে যায়',
+    banner: { text: 'ফল পচিয়ে দেয় — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'danger' },
+    steps: [
+      `কার্বেন্ডাজিম গ্রুপের ছত্রাকনাশক স্প্রে করুন: বারির গবেষণায় এটা সবচেয়ে ভালো কাজ করেছে। কোনটা দেবেন, উপসহকারী কৃষি কর্মকর্তার কাছে জেনে নিন। ${LABEL}`,
+      'গরম আর ভেজা আবহাওয়ায় রোগ বাড়ে: ফল ধরার সময় বেশি নজর রাখুন',
+      RECHECK_FRUIT,
+    ],
+    // The unseen verticillium wilt came out as this class; a wilting plant is the officer's to see.
+    notConfirmed: [
+      'গাছ কি ঢলে পড়ছে, বা পাতা এক পাশ থেকে হলুদ হয়ে শুকাচ্ছে? তাহলে গাছটা কৃষি কর্মকর্তাকে দেখান',
+      'দাগ বা পচা ফল বাড়তে থাকলে ২–৩ দিন পর আবার ছবি তুলুন',
+    ],
+    source: PHOMOPSIS_STUDY,
+  },
+  shoot_fruit_borer: {
+    smsName: 'বেগুনে ফল-পোকা',
+    en: 'Shoot and fruit borer',
+    sign: 'ডগার আগা নেতিয়ে ঝুলে পড়ে; ফলে ছোট ফুটো, ভেতরে পোকার বিষ্ঠা',
+    banner: { text: 'ডগা থেকে ফলে যায় — আজ থেকেই ব্যবস্থা নিন', tone: 'danger' },
+    confirmedSteps: [
+      'নেতানো ডগা ভেতরের পোকাসহ কেটে ফেলুন, সপ্তাহে অন্তত একবার, শেষ তোলা পর্যন্ত। কাটা ডগা জমিতে ফেলবেন না: পুড়িয়ে ফেলুন বা মাটিতে পুঁতে দিন',
+      'ফুটো হওয়া ফল তুলে পুড়িয়ে ফেলুন বা মাটিতে পুঁতে দিন',
+      'শেষ তোলার পর পুরোনো গাছ আর শুকনো বেগুন গাছের স্তূপ পুড়িয়ে বা পুঁতে নষ্ট করুন: এর নিচের মাটিতে পোকা থাকে',
+    ],
+    steps: [
+      'চারা লাগানোর ৩–৪ সপ্তাহ পর থেকে শেষ তোলা পর্যন্ত সেক্স ফেরোমন ফাঁদ দিন: ফাঁদ থেকে ফাঁদ ১০–১৫ মিটার দূরে, গাছের মাথার ঠিক ওপরে',
+      'পাশের বেগুন চাষিদের সাথে একসাথে ডগা কাটুন ও ফাঁদ দিন: মথ এক জমি থেকে আরেক জমিতে উড়ে যায়',
+      SPRAY_PEST,
+      'পরের বার চারা পুরোনো বেগুন খেত বা শুকনো গাছের স্তূপ থেকে দূরে, পারলে নাইলনের জালের নিচে তুলুন',
+    ],
+    notConfirmed: ['কয়েক দিন ডগার আগা আর ফল দেখুন: নেতানো ডগা বা ফুটো ফল দেখলে আবার ছবি তুলুন'],
+    source: EFSB_IPM,
+  },
+  alternaria_leaf_spot: {
+    smsName: 'বেগুনে রিং-দাগ',
+    en: 'Alternaria leaf spot',
+    sign: 'পাতায় বাদামি দাগ, ভেতরে চাকতির মতো গোল গোল রিং',
+    banner: { text: 'নিচের পাতা থেকে ওপরে ছড়ায় — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
+    confirmedSteps: ['দাগওয়ালা নিচের পাতা তুলে মাটিতে পুঁতে ফেলুন'],
+    steps: [SPRAY, RECHECK_FRUIT],
+    toCheck: true,
+  },
+  cercospora_leaf_spot: {
+    smsName: 'বেগুনে পাতা-দাগ',
+    en: 'Cercospora leaf spot',
+    sign: 'পাতায় এলোমেলো আকারের হলদে-বাদামি দাগ, পাতার নিচে দাগের ওপর ধূসর আস্তরণ',
+    banner: { text: 'ভেজা আবহাওয়ায় পাতা থেকে পাতায় ছড়ায় — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
+    confirmedSteps: ['দাগওয়ালা পাতা তুলে মাটিতে পুঁতে ফেলুন'],
+    steps: [SPRAY, RECHECK_FRUIT],
+    toCheck: true,
+  },
+  powdery_mildew: {
+    smsName: 'বেগুনে পাউডারি',
+    en: 'Powdery mildew',
+    sign: 'পাতায় সাদা পাউডারের মতো গুঁড়া, আঙুলে ঘষলে উঠে আসে',
+    banner: { text: 'পাতা হলুদ হয়ে ঝরে যায় — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
+    confirmedSteps: ['বেশি আক্রান্ত পাতা তুলে মাটিতে পুঁতে ফেলুন'],
+    steps: [SPRAY, RECHECK_FRUIT],
+    toCheck: true,
+  },
+  mosaic_virus: {
+    smsName: 'বেগুনে মোজাইক',
+    en: 'Mosaic virus',
+    sign: 'পাতায় হালকা ও গাঢ় সবুজের ছোপ ছোপ নকশা, পাতা কুঁচকানো ও ছোট',
+    banner: { text: 'গাছ থেকে গাছে ছড়ায় — কৃষি কর্মকর্তাকে দেখান', tone: 'watch' },
+    confirmedSteps: ['আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন, যেন অন্য গাছে না ছড়ায়'],
+    steps: [
+      'পাতার নিচে জাবপোকা বা সাদা মাছির মতো ছোট পোকা আছে কি না দেখুন: এরা রোগ ছড়াতে পারে',
+      'আক্রান্ত গাছ ধরার পর হাত ধুয়ে অন্য গাছ ধরুন',
+      'কী করবেন, উপসহকারী কৃষি কর্মকর্তার কাছে জেনে নিন',
+      RECHECK_FRUIT,
+    ],
+    toCheck: true,
+  },
+  healthy: {
+    en: 'Healthy',
+    sign: 'দাগ বা ফুটো নেই, পাতা সবুজ ও সতেজ',
+    banner: { text: 'এই ছবিতে রোগ বা পোকার লক্ষণ নেই', tone: 'ok' },
+    steps: [
+      'অন্য গাছের পাতা, ডগা আর ফলও দেখুন',
+      'ডগার আগা নেতিয়ে পড়লে বা ফলে ফুটো দেখলে আবার ছবি তুলুন',
+      'নতুন দাগ দেখলে বা ৫–৭ দিন পর আবার ছবি তুলুন',
+    ],
+  },
+}
+
+export const CLASS_CONTENT: Record<CropId, Record<string, ClassContent>> = { potato: POTATO, paddy: PADDY, brinjal: BRINJAL }
 
 const CROP_SOURCE: Record<CropId, Source> = {
   potato: { label: 'সূত্র: কৃষি সম্প্রসারণ অধিদপ্তরের নির্দেশিকা', href: 'https://dae.gov.bd' },
   paddy: { label: 'সূত্র: বাংলাদেশ ধান গবেষণা ইনস্টিটিউট (ব্রি)', href: 'https://brri.gov.bd' },
+  // Only a healthy brinjal result uses it: every other class has its own source or is toCheck.
+  brinjal: { label: 'সূত্র: কৃষি সম্প্রসারণ অধিদপ্তর', href: 'https://dae.gov.bd' },
 }
 
 export const contentOf = (crop: CropId, id: string): ClassContent | undefined => CLASS_CONTENT[crop][id]
@@ -159,4 +277,7 @@ export const stepsFor = (c: ClassContent, final: { confirmed: boolean }): string
 // about one farmer's leaf.
 export const allSteps = (c: ClassContent): string[] => [...(c.confirmedSteps ?? []), ...c.steps]
 
-export const sourceOf = (crop: CropId, id: string): Source => contentOf(crop, id)?.source ?? CROP_SOURCE[crop]
+export function sourceOf(crop: CropId, id: string): Source {
+  const c = contentOf(crop, id)
+  return c?.toCheck ? TO_CHECK : (c?.source ?? CROP_SOURCE[crop])
+}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { alertMessage, cropsInField, cropsToAlert, nextAlert, SMS_MAX_CHARS } from '@/lib/alerts'
-import { CROP_IDS, CROPS } from '@/lib/crops'
+import { CROPS, WEATHER_CROPS } from '@/lib/crops'
 import type { Risk } from '@/lib/data'
 import { addDays } from '@/lib/dates'
 import type { StripDay } from '@/lib/risk'
@@ -74,7 +74,7 @@ describe('nextAlert', () => {
 
 describe('alertMessage', () => {
   it('names the day and fits one Bengali SMS for every crop', () => {
-    for (const crop of CROP_IDS) {
+    for (const crop of WEATHER_CROPS) {
       for (const index of [0, 1]) {
         const text = alertMessage(crop, strip(START, 'danger', 'danger', 'safe', 'safe', 'safe'), index)
         assert.ok(text.includes(index === 0 ? 'আজ থেকে' : 'কাল থেকে'), text)
@@ -84,7 +84,7 @@ describe('alertMessage', () => {
   })
 
   it('marks the warning of every experimental crop as experimental', () => {
-    for (const crop of CROP_IDS) {
+    for (const crop of WEATHER_CROPS) {
       if (CROPS[crop].experimental) assert.match(alertMessage(crop, strip(START, 'safe', 'danger'), 1), /পরীক্ষামূলক/, crop)
     }
     assert.equal(alertMessage('potato', strip(START, 'safe', 'danger'), 1), 'সবুজবিধি: কাল থেকে আলুতে ধসার ঝুঁকি (পরীক্ষামূলক)। পাতা দেখুন।')

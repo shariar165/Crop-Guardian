@@ -12,7 +12,7 @@
 // No server-only import: scripts/eval-assistant.ts runs the same code with its own database client.
 import { generateText, type LanguageModelUsage, type ModelMessage, NoObjectGeneratedError, Output } from 'ai'
 import { z } from 'zod'
-import { type CropId, hasWeather } from '@/lib/crops'
+import { CROP_IDS, type CropId, hasWeather } from '@/lib/crops'
 import { bnDate } from '@/lib/bn'
 import { DAY_STATE, type Risk } from '@/lib/data'
 import { RISK_RULE } from '@/lib/guide'
@@ -77,7 +77,7 @@ export type AskResult = {
 const rewriteSchema = z.object({
   kind: z.enum(['greeting', 'off_topic', 'question']),
   queries: z.array(z.string()).max(3).describe('Short Bengali search phrases with root words'),
-  crop: z.enum(['potato', 'paddy']).nullable(),
+  crop: z.enum(CROP_IDS as [CropId, ...CropId[]]).nullable(),
   disease: z.string().nullable().describe('The one disease named, or null'),
   wantsRisk: z.boolean(),
   wantsRule: z.boolean(),

@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { type DiagnosisRecord, getDiagnosis } from '@/lib/captureStore'
-import type { CropId } from '@/lib/crops'
+import { type CropId, hasWeather } from '@/lib/crops'
 import type { RiskAssessment } from '@/lib/risk'
 import { type DiagnosisConfig, loadConfig } from './config'
 import { configUrlOf, cropOfRecord } from './crops'
@@ -66,6 +66,8 @@ export function useDiagnosisState() {
 export function useTodayRisk(crop: CropId): TodayRisk | null {
   const [risk, setRisk] = useState<TodayRisk | null>(null)
   useEffect(() => {
+    // /api/risk refuses a crop without a weather rule; there is nothing to fetch.
+    if (!hasWeather(crop)) return
     let cancelled = false
     fetch(`/api/risk?crop=${crop}`)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))

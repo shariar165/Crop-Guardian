@@ -63,7 +63,7 @@ function pythonFunction(source: string, name: string): string {
 
 // A crop's model is trained before the app has the crop: these specs exist ahead of their crop in CROP_IDS and
 // PHOTO_SPECS, which each gains in the PR where its model lands (and leaves this list then).
-const SPEC_BEFORE_APP = ['brinjal', 'maize', 'mango', 'potol']
+const SPEC_BEFORE_APP = ['maize', 'mango', 'potol']
 
 describe('notebooks/crops/<crop>.json', () => {
   it('has a spec for paddy at least', () => {

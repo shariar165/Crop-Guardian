@@ -15,14 +15,14 @@ import { todayIn } from '@/lib/dates'
 import { store } from '@/lib/deviceStore'
 import { diagnose, loadModel, type ModelState, whenReady } from '@/lib/diagnosis/client'
 import { type CombinedResult, combine } from '@/lib/diagnosis/combine'
-import { configUrlOf, leafNearOf, PHOTO_CROPS, PHOTO_SPECS } from '@/lib/diagnosis/crops'
+import { configUrlOf, leafLimitsOf, PHOTO_CROPS, PHOTO_SPECS } from '@/lib/diagnosis/crops'
 import { screenFor } from '@/lib/diagnosis/flow'
 import { cropFromParam, defaultPhotoCrop } from '@/lib/diagnosis/pickCrop'
 import { SAMPLE_BUTTON, type SampleLeaf, samplesFor } from '@/lib/diagnosis/samples'
 import { useChosenSeason, useFields } from '@/lib/fields'
 import { FOLLOW_UP_KEY } from '@/lib/followUp'
 import { ANALYSIS_WIDTH, assessQuality, confirmText, coverSourceRect, isAcceptable, topHint } from '@/lib/imageQuality'
-import type { QualityReport } from '@/lib/imageQuality'
+import type { LeafLimits, QualityReport } from '@/lib/imageQuality'
 
 // Saved photos: longest side in px, and JPEG quality.
 const MAX_SIDE = 1024
@@ -39,11 +39,14 @@ const FOCUS_LABEL = { ok: 'ফোকাস ঠিক', blurry: 'স্থির 
 
 type Pill = { label: string; state: 'ok' | 'warn' | 'wait' }
 
-function pills(r: QualityReport | null): Pill[] {
-  if (!r) return ['আলো', 'দূরত্ব', 'ফোকাস'].map((l) => ({ label: `${l} দেখছি…`, state: 'wait' }))
+// A crop that skips the green-share checks (brinjal: purple fruit) shows no distance pill, which
+// would always say "দূরত্ব ঠিক" without having looked.
+function pills(r: QualityReport | null, leaf: LeafLimits): Pill[] {
+  const distance = leaf.near > 0
+  if (!r) return ['আলো', ...(distance ? ['দূরত্ব'] : []), 'ফোকাস'].map((l) => ({ label: `${l} দেখছি…`, state: 'wait' }))
   return [
     { label: LIGHT_LABEL[r.light], state: r.light === 'ok' ? 'ok' : 'warn' },
-    { label: LEAF_LABEL[r.leaf], state: r.leaf === 'ok' ? 'ok' : 'warn' },
+    ...(distance ? [{ label: LEAF_LABEL[r.leaf], state: r.leaf === 'ok' ? 'ok' : 'warn' } as Pill] : []),
     { label: FOCUS_LABEL[r.focus], state: r.focus === 'ok' ? 'ok' : 'warn' },
   ]
 }
@@ -138,13 +141,13 @@ function drawScaled(source: CanvasImageSource, crop: Crop, width: number, canvas
 }
 
 /** Compresses the cropped image to a JPEG and checks the quality of what was actually captured. */
-async function makeCapture(source: CanvasImageSource, crop: Crop, leafNear: number): Promise<Capture> {
+async function makeCapture(source: CanvasImageSource, crop: Crop, leaf: LeafLimits): Promise<Capture> {
   const width = Math.round(crop.sw * Math.min(1, MAX_SIDE / Math.max(crop.sw, crop.sh)))
   const { canvas } = drawScaled(source, crop, width)
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY))
   if (!blob) throw new Error('JPEG encoding failed')
   const small = drawScaled(canvas, { sx: 0, sy: 0, sw: canvas.width, sh: canvas.height }, ANALYSIS_WIDTH)
-  const quality = assessQuality(small.ctx.getImageData(0, 0, ANALYSIS_WIDTH, small.height), { leafNear })
+  const quality = assessQuality(small.ctx.getImageData(0, 0, ANALYSIS_WIDTH, small.height), { leaf })
   return { blob, takenAt: Date.now(), quality }
 }
 
@@ -180,7 +183,7 @@ export default function CameraScreen() {
   const asked = cropFromParam(useLinkParam('crop'))
   const crop = picked ?? asked ?? defaultPhotoCrop(fields, chosenSeason, todayIn())
   const configUrl = configUrlOf(crop)
-  const leafNear = leafNearOf(crop)
+  const leaf = leafLimitsOf(crop)
 
   // Load (or download, the first time) the crop's model while the farmer takes the photos.
   useEffect(() => {
@@ -262,14 +265,14 @@ export default function CameraScreen() {
       const video = videoRef.current
       if (!video || video.readyState < 2 || !video.videoWidth || document.hidden) return
       const { ctx, height } = drawScaled(video, visibleCrop(video), ANALYSIS_WIDTH, canvas)
-      const r = assessQuality(ctx.getImageData(0, 0, ANALYSIS_WIDTH, height), { leafNear })
+      const r = assessQuality(ctx.getImageData(0, 0, ANALYSIS_WIDTH, height), { leaf })
       if (process.env.NODE_ENV === 'development') {
         console.debug('[quality]', { luma: Math.round(r.luma), blown: r.blown?.toFixed(2), sharpness: Math.round(r.sharpness), green: r.green.toFixed(2) })
       }
       setReport(r)
     }, ANALYSIS_INTERVAL_MS)
     return () => clearInterval(id)
-  }, [status, pending, leafNear])
+  }, [status, pending, leaf])
 
   // Diagnoses each photo on its own, combines them, and opens the matching result screen.
   async function analyse() {
@@ -329,14 +332,14 @@ export default function CameraScreen() {
       fileRef.current?.click()
       return
     }
-    take(() => makeCapture(video, visibleCrop(video), leafNear))
+    take(() => makeCapture(video, visibleCrop(video), leaf))
   }
 
   function onPickFile(file: File) {
     take(async () => {
       const bitmap = await createImageBitmap(file)
       try {
-        return await makeCapture(bitmap, { sx: 0, sy: 0, sw: bitmap.width, sh: bitmap.height }, leafNear)
+        return await makeCapture(bitmap, { sx: 0, sy: 0, sw: bitmap.width, sh: bitmap.height }, leaf)
       } finally {
         bitmap.close()
       }
@@ -355,7 +358,7 @@ export default function CameraScreen() {
       const bitmap = await createImageBitmap(await res.blob())
       let capture: Capture
       try {
-        capture = await makeCapture(bitmap, { sx: 0, sy: 0, sw: bitmap.width, sh: bitmap.height }, leafNear)
+        capture = await makeCapture(bitmap, { sx: 0, sy: 0, sw: bitmap.width, sh: bitmap.height }, leaf)
       } finally {
         bitmap.close()
       }
@@ -455,7 +458,7 @@ export default function CameraScreen() {
 
         {live && (
           <ul className="absolute right-3.5 bottom-3.5 left-3.5 m-0 flex list-none flex-wrap gap-2 p-0">
-            {pills(report).map((p) => (
+            {pills(report, leaf).map((p) => (
               <li
                 key={p.label}
                 className={`flex h-9 items-center gap-[5px] rounded-full bg-[rgba(23,18,14,0.82)] px-3 text-sm font-semibold ${

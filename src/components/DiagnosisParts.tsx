@@ -48,14 +48,19 @@ export function WhyCard({
   const risk = useTodayRisk(crop)
   const rows: Row[] = [
     { icon: <PhotoChip />, text: photoLine(record.result, config, crop) },
-    {
-      icon: (
-        <span className="flex size-[46px] shrink-0 items-center justify-center rounded-xl bg-mist text-teal">
-          <MistCloudIcon size={26} />
-        </span>
-      ),
-      text: risk ? riskLine(risk, crop) : 'আজকের আবহাওয়া দেখছি…',
-    },
+    // A crop with no weather rule (brinjal) has no weather line.
+    ...(PHOTO_SPECS[crop].riskLabel
+      ? [
+          {
+            icon: (
+              <span className="flex size-[46px] shrink-0 items-center justify-center rounded-xl bg-mist text-teal">
+                <MistCloudIcon size={26} />
+              </span>
+            ),
+            text: risk ? riskLine(risk, crop) : 'আজকের আবহাওয়া দেখছি…',
+          },
+        ]
+      : []),
     ...answers.map((text) => ({
       icon: (
         <span className="flex size-[46px] shrink-0 items-center justify-center rounded-xl bg-sun-soft text-amber">

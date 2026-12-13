@@ -77,6 +77,30 @@ test('an unconfirmed late-blight sample is "can’t identify", with what to look
   await expect(page.getByText(BURY)).toHaveCount(0)
 })
 
+// Brinjal's phomopsis sample: the unseen verticillium wilt came out as phomopsis 128 of 160 times, so
+// a sure phomopsis is held back until the farmer has seen its black pinpoint dots. Without them it is
+// "can't identify", with the wilt check and never the burying step.
+test('a sure brinjal phomopsis sample asks for the black dots, and without them is "can’t identify"', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/camera?crop=brinjal')
+  await page.getByRole('button', { name: 'নমুনা ছবি দিয়ে দেখুন / Try a sample leaf' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /ফোমপসিস/ }).click()
+  await expect(page).toHaveURL(/[/]result[/]uncertain$/, { timeout: 90_000 })
+  await expect(page.getByText('ফোমপসিস ব্লাইট')).toHaveCount(0)
+  await page.getByRole('link', { name: /১টা প্রশ্নের উত্তর দিন/ }).click()
+  await expect(page.getByRole('heading', { level: 2, name: /কালো বিন্দু/ })).toBeVisible()
+  await page.getByRole('button', { name: /না, নেই/ }).click()
+  await expect(page.getByText('এটা আমি চিনতে পারছি না')).toBeVisible()
+  await expect(page.getByText(/গাছ কি ঢলে পড়ছে/)).toBeVisible()
+  await expect(page.getByText(BURY)).toHaveCount(0)
+})
+
+test('/brinjal is the brinjal guide', async ({ page }) => {
+  await page.goto('/brinjal')
+  await expect(page.getByRole('heading', { name: 'বেগুন চাষের পরামর্শ' })).toBeVisible()
+  await expect(page.getByText(/সেক্স ফেরোমন ফাঁদ/).first()).toBeVisible()
+})
+
 // «এলাকার হিসাবে যোগ করব?» (src/lib/reports.ts): a sample leaf never reports, so the sample's result is
 // made the farmer's own. The server's answers come from here, so nothing reaches the database.
 test('a disease result can be added to the area reports with one tap, once signed in', async ({ page, context }) => {

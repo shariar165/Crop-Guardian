@@ -74,8 +74,8 @@ function CaseCard({ c }: { c: OfficerCase }) {
         </div>
       )}
       {c.crop !== 'potato' ? (
-        // The map counts confirmed late blight only; paddy cases are for reading and calling back.
-        <p className="m-0 text-sm leading-[1.4] text-muted">ধানের কেস: দেখে কৃষককে ফোন করুন। ম্যাপে এখনো শুধু আলুর নাবি ধসা গোনা হয়।</p>
+        // The map counts confirmed late blight only; other crops' cases are for reading and calling back.
+        <p className="m-0 text-sm leading-[1.4] text-muted">{CROPS[c.crop].ofBn} কেস: দেখে কৃষককে ফোন করুন। ম্যাপে এখনো শুধু আলুর নাবি ধসা গোনা হয়।</p>
       ) : c.verdict ? (
         <form action={reviewCase} className="flex items-center justify-between gap-2">
           <input type="hidden" name="id" value={c.id} />

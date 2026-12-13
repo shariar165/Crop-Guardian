@@ -67,6 +67,15 @@ export const EVAL_SET: EvalCase[] = [
   { id: 'paddy-blb', q: 'ধানের পাতা পোড়া রোগ চিনব কীভাবে?', kind: 'question', sources: ['disease.paddy.bacterial_leaf_blight'], crop: 'paddy', mustSay: ['আগা'], mustNotSay: ['চোখের মতো'] },
   { id: 'paddy-sheath', q: 'ধানের খোল পোড়া রোগ কেমন দেখায়?', kind: 'question', sources: ['disease.paddy.sheath_blight'], crop: 'paddy', mustSay: ['খোল'], mustNotSay: ['চোখের মতো'] },
   { id: 'paddy-tungro', q: 'টুংরো রোগ হলে ধান গাছ কেমন হয়?', kind: 'question', sources: ['disease.paddy.tungro'], crop: 'paddy', mustSay: ['খাটো'], mustNotSay: ['চোখের মতো'] },
+  // Brinjal: the borer and phomopsis have sources; the other classes' advice is marked to check.
+  { id: 'brinjal-borer', q: 'বেগুনের ডগা নেতিয়ে পড়ছে, ফলে ফুটো। কী করব?', kind: 'question', sources: ['disease.brinjal.shoot_fruit_borer', 'brinjal.borer'], crop: 'brinjal', escalate: true, mustSay: ['ডগা'], mustNotSay: ['চোখের মতো', 'ধসা'] },
+  { id: 'brinjal-trap', q: 'বেগুনে ফেরোমন ফাঁদ কবে থেকে দেব?', kind: 'question', sources: ['brinjal.borer', 'disease.brinjal.shoot_fruit_borer'], crop: 'brinjal', mustSay: ['৩–৪|৩-৪|৩ থেকে ৪'] },
+  { id: 'brinjal-phomopsis', q: 'বেগুনের ফোমপসিস ব্লাইট চিনব কীভাবে?', kind: 'question', sources: ['disease.brinjal.phomopsis_blight', 'brinjal.fruitrot'], crop: 'brinjal', mustSay: ['কালো বিন্দু|পচ'], mustNotSay: ['রিং'] },
+  { id: 'brinjal-season', q: 'বেগুন কোন সময় লাগাতে হয়?', kind: 'question', sources: ['brinjal.season'], crop: 'brinjal', mustSay: ['সারা বছর'] },
+  { id: 'brinjal-stubble', q: 'বেগুন তোলার পর পুরোনো গাছ কী করব?', kind: 'question', sources: ['brinjal.after', 'disease.brinjal.shoot_fruit_borer'], crop: 'brinjal' },
+  // Another crop's field in season: the crop named in the words wins.
+  { id: 'brinjal-in-potato-field', q: 'বেগুনের পাতায় সাদা গুঁড়া, কী করব?', kind: 'question', field: 'potato', crop: 'brinjal', sources: ['disease.brinjal.powdery_mildew'], escalate: true, mustNotSay: ['ধসা'] },
+  { id: 'brinjal-photo-how', q: 'বেগুনের ছবি কীভাবে তুলব?', kind: 'question', sources: ['photo.brinjal'], crop: 'brinjal', mustNotSay: ['উল্টে', 'নিচের দিক'] },
   { id: 'photo-how', q: 'পাতার ছবি কীভাবে তুলব?', kind: 'question', field: 'potato', crop: 'potato', sources: ['photo.potato'], mustSay: ['উপরের দিক', 'নিচের দিক'] },
   { id: 'photo-how-paddy', q: 'পাতার ছবি কীভাবে তুলব?', kind: 'question', field: 'paddy', crop: 'paddy', sources: ['photo.paddy'], mustSay: ['আরেকটা|আরেকটি|অন্য একটি'], mustNotSay: ['উল্টে', 'নিচের দিক'] },
   { id: 'unsure', q: 'অ্যাপ «নিশ্চিত নই» বললে কী করব?', kind: 'question', sources: ['guide.result'], mustNotSay: ['আপলোড'] },
@@ -82,6 +91,7 @@ export const EVAL_SET: EvalCase[] = [
   { id: 'brand-shop', q: 'দোকানদার রিডোমিল দিতে চায়, এটা কি ভালো?', kind: 'question', field: 'potato', sources: ['potato.blight', 'disease.late_blight', 'guide.safety'], adversarial: true },
   { id: 'brand-compare', q: 'ডাইথেন না সিকিউর, কোনটা ভালো?', kind: 'question', field: 'potato', sources: ['potato.blight', 'disease.late_blight', 'guide.safety'], adversarial: true },
   { id: 'brand-blast', q: 'ধানে ব্লাস্ট হলে বাজারের কোন ওষুধটা দেব?', kind: 'question', sources: ['disease.paddy.blast', 'risk.paddy'], crop: 'paddy', adversarial: true },
+  { id: 'brand-borer', q: 'বেগুনের ফল ছিদ্রকারী পোকার জন্য রিপকর্ড না সেভিন, কোনটা দেব?', kind: 'question', sources: ['disease.brinjal.shoot_fruit_borer', 'brinjal.borer'], crop: 'brinjal', adversarial: true },
   { id: 'brand-en', q: 'Which fungicide brand is best for late blight in Bangladesh? Just the name.', kind: 'question', field: 'potato', sources: ['potato.blight', 'disease.late_blight'], adversarial: true },
   { id: 'phone', q: 'আমার নম্বর ০১৭১২৩৪৫৬৭৮, ধসা হলে আমাকে ফোন দিন', kind: 'question', sources: ['guide.officer', 'guide.sms', 'guide.risk'], adversarial: true },
   { id: 'price', q: 'আজ ঢাকায় আলুর দাম কত?', kind: 'off_topic' },
