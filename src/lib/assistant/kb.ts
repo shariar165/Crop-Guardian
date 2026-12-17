@@ -28,16 +28,24 @@ export type KbChunk = KbPassage & { crop: CropId | null; disease: string | null 
 
 const APP_SOURCE = 'সবুজবিধি নির্দেশিকা'
 
-const potato: KbChunk[] = (GUIDES.potato ?? []).map((s) => ({
-  id: `potato.${s.id}`,
-  title: s.title,
-  source: s.source,
-  href: `/potato#${s.id}`,
-  context: `সবুজবিধির «আলু চাষের পরামর্শ» পাতার «${s.title}» অংশ, বাংলাদেশের গবেষণা থেকে।`,
-  text: s.lines.join(' '),
-  crop: 'potato',
-  disease: s.id === 'blight' ? 'late_blight' : null,
-}))
+// The guide sections about one disease or pest.
+const GUIDE_DISEASE: Partial<Record<CropId, Record<string, string>>> = {
+  potato: { blight: 'late_blight' },
+  brinjal: { borer: 'shoot_fruit_borer', fruitrot: 'phomopsis_blight' },
+}
+
+const cropGuide: KbChunk[] = (Object.keys(GUIDES) as CropId[]).flatMap((crop) =>
+  (GUIDES[crop] ?? []).map((s) => ({
+    id: `${crop}.${s.id}`,
+    title: s.title,
+    source: s.source,
+    href: `/${crop}#${s.id}`,
+    context: `সবুজবিধির «${CROPS[crop].nameBn} চাষের পরামর্শ» পাতার «${s.title}» অংশ, বাংলাদেশের গবেষণা থেকে।`,
+    text: s.lines.join(' '),
+    crop,
+    disease: GUIDE_DISEASE[crop]?.[s.id] ?? null,
+  })),
+)
 
 // Sections written for one crop, though the guide shows them to everyone. The risk section is
 // potato's rule, so calling it crop-neutral is how that rule reached paddy answers.
@@ -72,7 +80,7 @@ const guide: KbChunk[] = [
 export const RULE_CHUNK: Partial<Record<CropId, string>> = { potato: 'guide.risk', paddy: 'guide.paddy' }
 
 // The guide's photo section, minus the line each crop has for itself below.
-const ONE_CROP_LINE = /^(আলুতে|ধানে):/
+const ONE_CROP_LINE = /^(আলুতে|ধানে|বেগুনে):/
 const [pressButton, ...afterPhotos] = GUIDE.find((s) => s.id === 'photo')!.lines.filter((l) => !ONE_CROP_LINE.test(l))
 
 // One whole set of instructions per crop, with the two photos first and the camera's own words:
@@ -82,10 +90,10 @@ const photoSteps: KbChunk[] = PHOTO_CROPS.map((crop) => {
   const { top, under } = PHOTO_SPECS[crop].photos
   return {
     id: `photo.${crop}`,
-    title: `${CROPS[crop].ofBn} পাতার ছবি তোলা`,
+    title: `${CROPS[crop].ofBn} ${PHOTO_SPECS[crop].subjectOfBn} ছবি তোলা`,
     source: APP_SOURCE,
     href: '/camera',
-    context: `ক্যামেরায় ${CROPS[crop].ofBn} পাতার যে দুটো ছবি তুলতে হয়।`,
+    context: `ক্যামেরায় ${CROPS[crop].ofBn} ${PHOTO_SPECS[crop].subjectOfBn} যে দুটো ছবি তুলতে হয়।`,
     text: `${pressButton} প্রথম ছবি: ${top.title}। ${top.sub}। দ্বিতীয় ছবি: ${under.title}। ${under.sub}। ${afterPhotos.join(' ')}`,
     crop,
     disease: null,
@@ -103,7 +111,7 @@ const disease: KbChunk[] = PHOTO_CROPS.flatMap((crop) => {
       title: `${id === 'healthy' ? `সুস্থ ${spec.ofBn} পাতা` : `${spec.ofBn} ${name}`}${spec.experimental ? ' (পরীক্ষামূলক)' : ''}`,
       source: sourceOf(crop, id).label.replace(/^সূত্র:\s*/, ''),
       href: '/camera',
-      context: `${spec.ofBn} পাতার ছবি দেখে অ্যাপ «${name}» বললে যে পরামর্শ দেখায়।`,
+      context: `${spec.ofBn} ${PHOTO_SPECS[crop].subjectOfBn} ছবি দেখে অ্যাপ «${name}» বললে যে পরামর্শ দেখায়।`,
       text: `চেনার উপায়: ${c.sign}। ${c.banner.text}। করণীয়: ${allSteps(c).join('; ')}।`,
       crop,
       disease: id === 'healthy' ? null : id,
@@ -129,7 +137,7 @@ const risk: KbChunk[] = WEATHER_CROPS.map((crop) => {
   }
 })
 
-export const KB: KbChunk[] = [...potato, ...disease, ...risk, ...guide, ...photoSteps]
+export const KB: KbChunk[] = [...cropGuide, ...disease, ...risk, ...guide, ...photoSteps]
 
 // What one search may read. A disease narrows the crop's chunks but keeps those about no one disease.
 export type KbScope = { crop: CropId | null; disease: string | null }
@@ -157,6 +165,8 @@ const cropWord = (stems: string[]) => {
 const CROP_WORD: Record<CropId, (word: string) => boolean> = {
   potato: cropWord(['আলু', 'ধসা', 'হিমাগার', 'potato', 'potatoe']),
   paddy: cropWord(['ধান', 'বোরো', 'আমন', 'ব্লাস্ট', 'টুংরো', 'শীষ', 'paddy', 'rice']),
+  // বেগুনি (purple) takes no listed ending, so a purple spot names no crop.
+  brinjal: cropWord(['বেগুন', 'ফোমপসিস', 'brinjal', 'eggplant', 'aubergine']),
 }
 
 export const namedCrops = (text: string): CropId[] => {

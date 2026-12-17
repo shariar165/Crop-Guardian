@@ -1,0 +1,59 @@
+{
+  "model_file": "crop_guardian_brinjal_v1_fp16w.onnx",
+  "input_name": "image",
+  "output_name": "logits",
+  "classes": [
+    "healthy",
+    "cercospora_leaf_spot",
+    "phomopsis_blight",
+    "alternaria_leaf_spot",
+    "powdery_mildew",
+    "mosaic_virus",
+    "shoot_fruit_borer",
+    "other"
+  ],
+  "labels_bn": {
+    "healthy": "সুস্থ",
+    "cercospora_leaf_spot": "সারকোস্পোরা পাতার দাগ",
+    "phomopsis_blight": "ফোমপসিস ব্লাইট",
+    "alternaria_leaf_spot": "অলটারনারিয়া পাতার দাগ",
+    "powdery_mildew": "পাউডারি মিলডিউ",
+    "mosaic_virus": "মোজাইক ভাইরাস",
+    "shoot_fruit_borer": "ডগা ও ফল ছিদ্রকারী পোকা",
+    "other": "অন্য রোগ"
+  },
+  "preprocess": {
+    "resize_shorter_side": 256,
+    "center_crop": 224,
+    "scale": 0.00392156862745098,
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "layout": "NCHW",
+    "dtype": "float32"
+  },
+  "temperature": 1.2111467123031616,
+  "conformal_qhat": 0.8004058599472046,
+  "conformal_alpha": 0.1,
+  "ood": {
+    "method": "p_other",
+    "threshold": 0.20633064210414886
+  },
+  "decision": [
+    "disease_logits = logits[0:7]",
+    "p = softmax(disease_logits / temperature)",
+    "ood_score = softmax(all logits)[7] if method == 'p_other'",
+    "set = [i for i in 0..6 if p[i] >= 1 - conformal_qhat]",
+    "if ood_score > threshold or set is empty -> 'unknown' (চিনি না)",
+    "elif len(set) == 1 -> 'confident' (নিশ্চিত), label = classes[set[0]]",
+    "else -> 'uncertain' (নিশ্চিত নই), candidates = set sorted by p desc"
+  ],
+  "provenance": "crop_training.ipynb (brinjal v1), 2026-12-12: EfficientNet-B0 + \"other\" (downy_mildew, leaf_curl, flea_beetle, hadda_beetle, jassid, tobacco_caterpillar, aphid, magnesium_deficiency, phytophthora_blight, wet_rot, fruit_cracking, defect_fruit, othercrop:maize, othercrop:paddy, othercrop:mango); datasets BrinjalFruitX, BrinjalLeafDisease, BrinjalLeafFruit, EggplantLeafDisease; group-aware split 70/10/10/10; thresholds fitted on the cal split; FP16 weights; unseen test: verticillium_wilt"
+}

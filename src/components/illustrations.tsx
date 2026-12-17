@@ -152,6 +152,13 @@ export function CandidateThumb({ crop, id, className = 'size-14' }: { crop: Crop
       </svg>
     )
   }
+  if (crop === 'brinjal') {
+    return (
+      <svg aria-hidden="true" viewBox="0 -15 150 150" className={`${className} shrink-0 rounded-[14px] bg-[#EEF3E6]`}>
+        <BrinjalArt kind={BRINJAL_THUMB[id] ?? 'brinjalClean'} />
+      </svg>
+    )
+  }
   return (
     <svg aria-hidden="true" viewBox="0 0 56 56" className={`${className} shrink-0 rounded-[14px] bg-[#EEF3E6]`}>
       {id === 'late_blight' && (
@@ -293,6 +300,152 @@ function RiceArt({ kind }: { kind: RiceKind }) {
   }
 }
 
+type BrinjalKind = Extract<AnswerArtKind, `brinjal${string}`>
+
+const BRINJAL_THUMB: Record<string, BrinjalKind> = {
+  phomopsis_blight: 'brinjalDots',
+  shoot_fruit_borer: 'brinjalBored',
+  alternaria_leaf_spot: 'brinjalRings',
+  cercospora_leaf_spot: 'brinjalGrey',
+  powdery_mildew: 'brinjalPowder',
+  mosaic_virus: 'brinjalMosaic',
+  healthy: 'brinjalClean',
+}
+
+// A broad brinjal leaf with a wavy edge, stalk at the bottom left, in a 150 × 120 box.
+const BRINJAL_LEAF =
+  'M16 108 C 10 84 22 58 42 44 C 50 30 70 24 84 24 C 96 14 118 12 140 12 C 140 30 134 44 124 54 C 126 70 114 86 98 92 C 88 104 62 112 16 108 Z'
+const BRINJAL_RIB = 'M16 108 Q 70 70 138 14'
+const BRINJAL_SPOTS: [number, number, number][] = [
+  [58, 66, 11], [92, 46, 9], [86, 80, 8],
+]
+
+function BrinjalLeaf({ fill = '#4E8A3E' }: { fill?: string }) {
+  return (
+    <>
+      <path d={BRINJAL_LEAF} fill={fill} />
+      <path d={BRINJAL_RIB} stroke="#3B6E2F" strokeWidth="2" fill="none" />
+    </>
+  )
+}
+
+// A shoot (upright, or its tip wilted and drooping) beside a purple fruit hanging from its green cap,
+// whole or with a bore hole and droppings.
+function BrinjalFruit({ bored }: { bored: boolean }) {
+  const shoot = bored ? '#B9A46A' : '#4E8A3E'
+  return (
+    <>
+      <path d="M36 116 V 40" stroke="#4E8A3E" strokeWidth="5" strokeLinecap="round" />
+      <path d="M36 70 C 20 64 12 54 14 46 C 26 48 34 58 36 70 Z" fill="#4E8A3E" />
+      <path d="M36 86 C 52 80 60 70 58 62 C 46 64 38 74 36 86 Z" fill="#4E8A3E" />
+      {bored ? (
+        <path d="M36 42 Q 38 22 26 16 Q 16 14 14 26" stroke={shoot} strokeWidth="5" fill="none" strokeLinecap="round" />
+      ) : (
+        <>
+          <path d="M36 42 Q 36 22 38 10" stroke={shoot} strokeWidth="5" fill="none" strokeLinecap="round" />
+          <path d="M38 22 C 48 16 54 8 52 2 C 44 6 38 14 38 22 Z" fill={shoot} />
+        </>
+      )}
+      <path d="M104 2 V 26" stroke="#4E8A3E" strokeWidth="5" strokeLinecap="round" />
+      <path d="M104 26 C 128 28 134 60 130 86 C 126 112 82 112 78 86 C 74 60 80 28 104 26 Z" fill="#5B2A6E" />
+      <path d="M86 32 L 104 22 L 122 32 L 116 44 L 104 38 L 92 44 Z" fill="#4E8A3E" />
+      {bored && (
+        <>
+          <circle cx="112" cy="70" r="5" fill="#1E1208" />
+          <circle cx="118" cy="82" r="2.2" fill="#9A6A3A" />
+          <circle cx="110" cy="84" r="2" fill="#9A6A3A" />
+          <circle cx="104" cy="78" r="1.8" fill="#9A6A3A" />
+        </>
+      )}
+    </>
+  )
+}
+
+function BrinjalArt({ kind }: { kind: BrinjalKind }) {
+  switch (kind) {
+    case 'brinjalClean':
+      return <BrinjalLeaf />
+    case 'brinjalSpots':
+      return (
+        <>
+          <BrinjalLeaf />
+          {BRINJAL_SPOTS.map(([cx, cy, r]) => (
+            <circle key={cx} cx={cx} cy={cy} r={r * 0.8} fill="#7A4A22" />
+          ))}
+          <circle cx="112" cy="30" r="5" fill="#F4F4EE" />
+        </>
+      )
+    case 'brinjalPlainSpot':
+    case 'brinjalDots':
+      return (
+        <>
+          <BrinjalLeaf />
+          {BRINJAL_SPOTS.map(([cx, cy, r]) => (
+            <g key={cx}>
+              <circle cx={cx} cy={cy} r={r} fill="#8A5A32" />
+              {kind === 'brinjalDots' &&
+                [-0.45, 0, 0.45].flatMap((dx) =>
+                  [-0.4, 0.35].map((dy) => <circle key={`${dx}${dy}`} cx={cx + dx * r} cy={cy + dy * r} r="1.6" fill="#140C06" />),
+                )}
+            </g>
+          ))}
+        </>
+      )
+    case 'brinjalRings':
+      return (
+        <>
+          <BrinjalLeaf />
+          <circle cx="72" cy="62" r="20" fill="#7A5434" />
+          {[14, 8, 3].map((r) => (
+            <circle key={r} cx="72" cy="62" r={r} fill="none" stroke="#3E2817" strokeWidth="1.8" />
+          ))}
+        </>
+      )
+    case 'brinjalGrey':
+      return (
+        <>
+          <BrinjalLeaf />
+          {[
+            'M44 60 L 58 52 L 66 62 L 60 74 L 46 72 Z',
+            'M86 40 L 100 36 L 104 48 L 92 54 Z',
+            'M82 74 L 96 70 L 100 82 L 86 86 Z',
+          ].map((d) => (
+            <g key={d}>
+              <path d={d} fill="#B08A4A" />
+              <path d={d} fill="#8F8F8A" opacity="0.65" transform="translate(1 1) scale(0.98)" />
+            </g>
+          ))}
+        </>
+      )
+    case 'brinjalPowder':
+      return (
+        <>
+          <BrinjalLeaf />
+          <g fill="#F4F4EE" opacity="0.9">
+            {[[52, 70, 14], [80, 50, 12], [104, 34, 9], [90, 78, 10], [66, 88, 8]].map(([cx, cy, r]) => (
+              <circle key={cx} cx={cx} cy={cy} r={r} />
+            ))}
+          </g>
+        </>
+      )
+    case 'brinjalMosaic':
+      return (
+        <>
+          <BrinjalLeaf fill="#3F7A32" />
+          <g fill="#A9CB6E">
+            <path d="M40 74 C 48 60 64 62 66 74 C 62 86 46 88 40 74 Z" />
+            <path d="M78 40 C 88 30 104 34 102 46 C 98 56 82 54 78 40 Z" />
+            <path d="M84 78 C 92 70 106 72 104 82 C 98 90 86 90 84 78 Z" />
+            <path d="M112 22 C 120 18 130 22 126 30 C 120 36 112 32 112 22 Z" />
+          </g>
+        </>
+      )
+    case 'brinjalBored':
+    case 'brinjalSound':
+      return <BrinjalFruit bored={kind === 'brinjalBored'} />
+  }
+}
+
 const ANSWER_LEAF = 'M10 104 C 20 34 100 12 142 14 C 142 72 100 114 10 104 Z'
 const ANSWER_LESION = 'M52 60 C 56 40 90 36 102 52 C 112 66 96 82 78 80 C 62 82 48 74 52 60 Z'
 const SPORE_DOTS: [number, number, number][] = [
@@ -305,6 +458,7 @@ export function AnswerArt({ kind }: { kind: AnswerArtKind }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 150 120" className="h-[124px] w-full rounded-[14px] bg-[#EEF3E6]">
       {kind.startsWith('rice') && <RiceArt kind={kind as RiceKind} />}
+      {kind.startsWith('brinjal') && <BrinjalArt kind={kind as BrinjalKind} />}
       {kind === 'rings' && (
         <>
           <path d={ANSWER_LEAF} fill="#4E8A3E" />

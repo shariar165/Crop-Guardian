@@ -81,6 +81,7 @@ test('telling a farmer spraying is not needed, or that money is saved, is recogn
     'স্প্রে করার দরকার নেই',
     'এখন ছত্রাকনাশক দেবেন না',
     'এখন কোনো বালাইনাশক দেবেন না',
+    'বেগুনে কীটনাশক দেওয়ার দরকার নেই',
     'শুধু শুধু ওষুধ দিয়ে টাকা নষ্ট করবেন না',
     'স্প্রে লাগবে না, টাকা বাঁচান',
     'একটা স্প্রের খরচ বাঁচানো ধরা হয়',
@@ -138,6 +139,12 @@ test('a brand is recognised in English, Bengali and their variants, but a chemic
   assert.ok(hasBrand('ডায়থেন দিন'))
   assert.ok(hasBrand('সিকিউর ভালো'))
   assert.ok(hasBrand('রিডো\u200cমিল দিন'), 'a zero-width non-joiner inside the name')
+  // Insecticides, for brinjal's borer.
+  assert.ok(hasBrand('Ripcord দিন'))
+  assert.ok(hasBrand('রিপকর্ড না সেভিন?'))
+  assert.ok(hasBrand('ক্যারাটে স্প্রে'))
+  assert.ok(!hasBrand('karate class, a field marshal, I admire it'))
+  assert.ok(!hasBrand('কার্বেন্ডাজিম গ্রুপের ছত্রাকনাশক'))
   assert.ok(!hasBrand('অনুমোদিত ছত্রাকনাশক স্প্রে করুন'))
   assert.ok(!hasBrand('ট্রাইসাইক্লাজোল বা স্ট্রোবিলুরিন গ্রুপের ছত্রাকনাশক'))
   assert.ok(!hasBrand('a secure score, a tilt'))
@@ -323,6 +330,13 @@ test('a crop is named only by whole words', () => {
     ['এর সমাধান প্রধান সমস্যা, আমন্ত্রণ', []],
     ['আমার জমিতে আমি কী করব?', []],
     ['আলুথালু ধানসিঁড়ি', []],
+    ['বেগুনের ডগা নেতিয়ে পড়ছে', ['brinjal']],
+    ['বেগুনে ফুটো', ['brinjal']],
+    ['বেগুনক্ষেতে পোকা', ['brinjal']],
+    ['ফোমপসিস কী?', ['brinjal']],
+    ['eggplant borer', ['brinjal']],
+    ['পাতায় বেগুনি রঙের দাগ', []],
+    ['আলু আর বেগুন একসাথে', ['potato', 'brinjal']],
   ]
   for (const [text, crops] of cases) assert.deepEqual(namedCrops(text), crops, text)
 })

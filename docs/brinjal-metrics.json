@@ -1,0 +1,362 @@
+{
+ "n": {
+  "train": 7342,
+  "val": 1053,
+  "cal": 1064,
+  "test": 1078,
+  "unseen": 160
+ },
+ "n_by_class_test": {
+  "healthy": 163,
+  "cercospora_leaf_spot": 123,
+  "phomopsis_blight": 103,
+  "mosaic_virus": 95,
+  "alternaria_leaf_spot": 90,
+  "extra_other": 89,
+  "shoot_fruit_borer": 72,
+  "hadda_beetle": 52,
+  "powdery_mildew": 51,
+  "downy_mildew": 47,
+  "tobacco_caterpillar": 45,
+  "leaf_curl": 29,
+  "defect_fruit": 27,
+  "fruit_cracking": 22,
+  "magnesium_deficiency": 22,
+  "wet_rot": 21,
+  "aphid": 9,
+  "flea_beetle": 8,
+  "phytophthora_blight": 6,
+  "jassid": 4
+ },
+ "accuracy": 0.890961262553802,
+ "macro_f1": 0.8875097073017477,
+ "ece_before": 0.03182588968762709,
+ "ece_after": 0.05575427913255296,
+ "temperature": 1.2111467123031616,
+ "qhat": 0.8004058599472046,
+ "ood_threshold": 0.20633064210414886,
+ "alpha": 0.1,
+ "per_class": {
+  "healthy": {
+   "precision": 0.957,
+   "recall": 0.963,
+   "f1-score": 0.96,
+   "support": 163.0
+  },
+  "cercospora_leaf_spot": {
+   "precision": 0.822,
+   "recall": 0.789,
+   "f1-score": 0.805,
+   "support": 123.0
+  },
+  "phomopsis_blight": {
+   "precision": 0.899,
+   "recall": 0.864,
+   "f1-score": 0.881,
+   "support": 103.0
+  },
+  "alternaria_leaf_spot": {
+   "precision": 0.784,
+   "recall": 0.844,
+   "f1-score": 0.813,
+   "support": 90.0
+  },
+  "powdery_mildew": {
+   "precision": 0.878,
+   "recall": 0.843,
+   "f1-score": 0.86,
+   "support": 51.0
+  },
+  "mosaic_virus": {
+   "precision": 0.893,
+   "recall": 0.968,
+   "f1-score": 0.929,
+   "support": 95.0
+  },
+  "shoot_fruit_borer": {
+   "precision": 1.0,
+   "recall": 0.931,
+   "f1-score": 0.964,
+   "support": 72.0
+  }
+ },
+ "confusion": [
+  [
+   157,
+   1,
+   0,
+   2,
+   2,
+   1,
+   0
+  ],
+  [
+   1,
+   97,
+   4,
+   14,
+   4,
+   3,
+   0
+  ],
+  [
+   1,
+   8,
+   89,
+   4,
+   0,
+   1,
+   0
+  ],
+  [
+   1,
+   6,
+   3,
+   76,
+   0,
+   4,
+   0
+  ],
+  [
+   1,
+   3,
+   1,
+   1,
+   43,
+   2,
+   0
+  ],
+  [
+   0,
+   3,
+   0,
+   0,
+   0,
+   92,
+   0
+  ],
+  [
+   3,
+   0,
+   2,
+   0,
+   0,
+   0,
+   67
+  ]
+ ],
+ "coverage": 0.9415292353823088,
+ "coverage_counting_unknown_as_miss": 0.9010043041606887,
+ "avg_set_size": 1.1409295352323838,
+ "decisions_known": {
+  "confident": 582,
+  "uncertain": 85,
+  "unknown": 30
+ },
+ "app_outcomes": {
+  "alternaria_leaf_spot": {
+   "misleading": 7,
+   "right": 71,
+   "shortlist": 10,
+   "unknown": 2
+  },
+  "aphid": {
+   "misleading": 1,
+   "right": 8,
+   "shortlist": 0,
+   "unknown": 0
+  },
+  "cercospora_leaf_spot": {
+   "misleading": 14,
+   "right": 73,
+   "shortlist": 26,
+   "unknown": 10
+  },
+  "defect_fruit": {
+   "misleading": 2,
+   "right": 25,
+   "shortlist": 0,
+   "unknown": 0
+  },
+  "downy_mildew": {
+   "misleading": 5,
+   "right": 42,
+   "shortlist": 0,
+   "unknown": 0
+  },
+  "extra_other": {
+   "misleading": 0,
+   "right": 89,
+   "shortlist": 0,
+   "unknown": 0
+  },
+  "flea_beetle": {
+   "misleading": 5,
+   "right": 3,
+   "shortlist": 0,
+   "unknown": 0
+  },
+  "fruit_cracking": {
+   "misleading": 1,
+   "right": 21,
+   "shortlist": 0,
+   "unknown": 0
+  },
+  "hadda_beetle": {
+   "misleading": 20,
+   "right": 32,
+   "shortlist": 0,
+   "unknown": 0
+  },
+  "healthy": {
+   "misleading": 3,
+   "right": 146,
+   "shortlist": 10,
+   "unknown": 4
+  },
+  "jassid": {
+   "misleading": 4,
+   "right": 0,
+   "shortlist": 0,
+   "unknown": 0
+  },
+  "leaf_curl": {
+   "misleading": 14,
+   "right": 15,
+   "shortlist": 0,
+   "unknown": 0
+  },
+  "magnesium_deficiency": {
+   "misleading": 20,
+   "right": 2,
+   "shortlist": 0,
+   "unknown": 0
+  },
+  "mosaic_virus": {
+   "misleading": 1,
+   "right": 83,
+   "shortlist": 9,
+   "unknown": 2
+  },
+  "phomopsis_blight": {
+   "misleading": 5,
+   "right": 76,
+   "shortlist": 15,
+   "unknown": 7
+  },
+  "phytophthora_blight": {
+   "misleading": 0,
+   "right": 6,
+   "shortlist": 0,
+   "unknown": 0
+  },
+  "powdery_mildew": {
+   "misleading": 5,
+   "right": 34,
+   "shortlist": 9,
+   "unknown": 3
+  },
+  "shoot_fruit_borer": {
+   "misleading": 4,
+   "right": 62,
+   "shortlist": 4,
+   "unknown": 2
+  },
+  "tobacco_caterpillar": {
+   "misleading": 6,
+   "right": 39,
+   "shortlist": 0,
+   "unknown": 0
+  },
+  "wet_rot": {
+   "misleading": 1,
+   "right": 20,
+   "shortlist": 0,
+   "unknown": 0
+  }
+ },
+ "by_dataset": {
+  "BrinjalFruitX": 0.9629629629629629,
+  "BrinjalLeafDisease": 0.91796875,
+  "BrinjalLeafFruit": 0.8117647058823529,
+  "EggplantLeafDisease": 0.8676470588235294
+ },
+ "ood": {
+  "false_unknown_on_known": 0.043041606886657105,
+  "unseen_n": 160,
+  "auroc_known_vs_unseen": 0.3983949067431851,
+  "unseen_called_unknown": 0.0375,
+  "unseen_called_confident": {
+   "phomopsis_blight": 128,
+   "mosaic_virus": 2,
+   "cercospora_leaf_spot": 3,
+   "healthy": 1
+  },
+  "other_n": 381,
+  "auroc_known_vs_other": 0.9570374721811137,
+  "other_called_unknown": 0.7926509186351706
+ },
+ "leave_one_dataset_out": {
+  "BrinjalFruitX": {
+   "n": 657,
+   "classes": [
+    "healthy",
+    "phomopsis_blight"
+   ],
+   "accuracy": 0.8264840182648402,
+   "macro_f1": 0.23456399901873834,
+   "misleading": 0.0121765601217656,
+   "unknown": 0.3378995433789954
+  },
+  "BrinjalLeafDisease": {
+   "n": 2430,
+   "classes": [
+    "alternaria_leaf_spot",
+    "cercospora_leaf_spot",
+    "healthy",
+    "phomopsis_blight",
+    "powdery_mildew"
+   ],
+   "accuracy": 0.3366255144032922,
+   "macro_f1": 0.22133625427713147,
+   "misleading": 0.3720164609053498,
+   "unknown": 0.42345679012345677
+  },
+  "BrinjalLeafFruit": {
+   "n": 1636,
+   "classes": [
+    "alternaria_leaf_spot",
+    "cercospora_leaf_spot",
+    "healthy",
+    "mosaic_virus",
+    "phomopsis_blight",
+    "powdery_mildew"
+   ],
+   "accuracy": 0.2982885085574572,
+   "macro_f1": 0.23335957883154096,
+   "misleading": 0.36491442542787283,
+   "unknown": 0.36735941320293397
+  },
+  "EggplantLeafDisease": {
+   "n": 1357,
+   "classes": [
+    "cercospora_leaf_spot",
+    "healthy",
+    "mosaic_virus",
+    "phomopsis_blight"
+   ],
+   "accuracy": 0.22697126013264554,
+   "macro_f1": 0.1436549365746446,
+   "misleading": 0.06927044952100221,
+   "unknown": 0.871039056742815
+  }
+ },
+ "export": {
+  "model_file": "crop_guardian_brinjal_v1_fp16w.onnx",
+  "fp32_mb": 16.1,
+  "model_mb": 8.1,
+  "compared": 1238,
+  "max_logit_diff_vs_pytorch": 0.04057168960571289,
+  "changed_decisions_vs_pytorch": 2
+ }
+}

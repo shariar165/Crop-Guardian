@@ -51,7 +51,7 @@ export type TodayRisk = { today: Risk; reason: string } | 'unavailable'
 
 export function riskLine(risk: TodayRisk, crop: CropId): string {
   if (risk === 'unavailable') return 'আজকের আবহাওয়ার তথ্য পাওয়া যায়নি (নেট নেই)'
-  return `আজ এলাকায় ${PHOTO_SPECS[crop].riskLabel}: ${DAY_STATE[risk.today].word}। ${risk.reason}`
+  return `আজ এলাকায় ${PHOTO_SPECS[crop].riskLabel ?? 'আবহাওয়া-ঝুঁকি'}: ${DAY_STATE[risk.today].word}। ${risk.reason}`
 }
 
 // The classes this model can recognise, for the "can't identify" screen.

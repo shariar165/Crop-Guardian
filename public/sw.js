@@ -2,14 +2,15 @@
 // The model, its config and the wasm runtime are cached by the model worker itself (Cache API
 // 'crop-guardian-model'), so this worker leaves /model/ and /ort/ alone.
 
-const SHELL = 'crop-guardian-shell-v6'
+const SHELL = 'crop-guardian-shell-v7'
 // Hashed build files never change, so they are kept across versions.
 const STATIC = 'crop-guardian-static'
 const KEEP = [SHELL, STATIC, 'crop-guardian-model']
 
-// The screens of the diagnosis flow, the guide, the potato advice and settings, which must open with no
-// internet. Home is not here: its weather risk would be stale, so offline it shows /offline instead.
-const PAGES = ['/camera', '/result', '/result/uncertain', '/questions', '/unknown', '/offline', '/guide', '/potato', '/settings']
+// The screens of the diagnosis flow, the guide, the crop guides (/potato, /brinjal) and settings,
+// which must open with no internet. Home is not here: its weather risk would be stale, so offline it
+// shows /offline instead.
+const PAGES = ['/camera', '/result', '/result/uncertain', '/questions', '/unknown', '/offline', '/guide', '/potato', '/brinjal', '/settings']
 
 const ASSET = /\/_next\/static\/[^"'\s\\)]+/g
 

@@ -306,6 +306,15 @@ The unseen test becomes a disease none of the sources trains: Paddy Doctor's `ba
 
 **You**: download; run Colab; unzip; find BARI's brinjal pages for the advice; read the advice.
 
+**Landed (13 Dec 2026, v1 from `crop_training.ipynb` on 12 Dec).** Seven classes: healthy, cercospora, phomopsis, alternaria, powdery mildew, mosaic, shoot and fruit borer. What the data turned out to be:
+
+- **EggplantLeafDisease (`pvsv534ccg`) is background-removed cut-outs on white**, though the plan read it as field photos with pests on leaves. The notebook's white-background filter goes by folder name, and its folders aren't named so. v1 ships with it, stated in the model card: its LODO row and the whole unseen test (verticillium wilt, all 160 from it) were measured on cut-outs. A pixel-based white-background check belongs in the next spec version only, since the v1 runs must resume on their saved splits.
+- Verticillium wilt came out confidently as phomopsis 128 of 160 times, so phomopsis's confirming question asks for its own black pinpoint dots, and is asked first.
+- The other pests (jassid, aphid, flea and hadda beetles, tobacco caterpillar) are in "other" (`other_train` in `brinjal.json`), as are Mg deficiency, downy mildew, leaf curl, phytophthora, wet rot and cracked or defective fruit.
+- The camera's green-share checks are off for brinjal (`leaf: { absent: 0, near: 0 }`); three dataset leaves held against a wall are too dark for the unchanged limit of 60, and three cut-outs too bright, listed in `QUALITY_EXCEPTIONS`. So the showcase has two samples, not three.
+- No Bengali BARI page was found. The borer's advice follows the BARI/AVRDC IPM papers (TB28 and the farmers' guide), phomopsis's the BARI Gazipur study (Islam et al. 2020: carbendazim group, no brands or doses), the season the DAE/BAMIS fruit-rot calendars. The other diseases' advice is `toCheck`.
+- Which 2 decisions the FP16 export changed is not known yet: the notebook now lists them (`export.changed`, PR #37), and brinjal is to be re-run on its Colab account to see them.
+
 ---
 
 ## PR 7 — ভুট্টা (maize)
