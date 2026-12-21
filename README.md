@@ -8,18 +8,36 @@ The name means "green rule" (সবুজ, green; বিধি, rule or prescrip
 
 Built with Next.js (App Router), TypeScript and Tailwind CSS v4.
 
-## Why potato late blight
+## Why these crops
 
-This is a deliberate focus: one crop and one disease done honestly, rather than many done thinly.
+The app started with one crop and one disease done honestly, potato late blight, and grows a crop at a time by a fixed rule rather than many crops thinly.
 
-- **Potato is a main winter crop of northern Bangladesh**, and late blight (নাবি ধসা) is its most destructive disease. A 16-district survey found it cuts yields by up to 30% ([Potato Research, 2022](https://doi.org/10.1007/s11540-022-09581-w)).
-- **It is driven by the weather**, so it can be forecast. Fog and cold, wet spells in December–January spread it within days. A warning the afternoon before lets a farmer spray in time. Whether a quiet forecast can also save calendar sprays is not shown: the rule calls danger in most winter weeks and isn't validated against outbreaks ([docs/rule-comparison.md](docs/rule-comparison.md)), so the app never says a spray isn't needed.
-- **It has look-alikes** (early blight, other leaf spots), which is where a photo check that admits doubt helps most.
+- **Potato is a main winter crop of northern Bangladesh**, and late blight (নাবি ধসা) is its most destructive disease. A 16-district survey found it cuts yields by up to 30% ([Potato Research, 2022](https://doi.org/10.1007/s11540-022-09581-w)). It is driven by the weather, so it can be forecast: fog and cold, wet spells in December–January spread it within days. Whether a quiet forecast can also save calendar sprays is not shown: the rule calls danger in most winter weeks and isn't validated against outbreaks ([docs/rule-comparison.md](docs/rule-comparison.md)), so the app never says a spray isn't needed.
+- **Paddy, brinjal, maize and mango** joined for their photo diagnosis (paddy also has a draft blast rule). Each was added only when it met the rule below, and each says how well it does on photos it has never seen.
 
-**Pests are not covered.** The challenge asks for pests and diseases. We chose to cover one disease end to end (forecast, SMS alert, photo check, officer review, ledger) first. The pieces are built to grow:
+**The rule for a crop's photo model** ([docs/quantity-plan.md](docs/quantity-plan.md)):
 
-- **More crops and diseases.** Crops are a registry (`src/lib/crops.ts`), and paddy blast already runs on it as a draft rule (experimental). A crop and its weather rule are separate, so a crop with no validated rule (most of them) can still be added: Home shows it without a risk, and `/planting`, the camera and the assistant list it like the others. Tree crops (no planting date) are supported too. The plan for more crops, pests and districts is [docs/quantity-plan.md](docs/quantity-plan.md).
-- **More photo classes and crops.** Each crop's photo model, classes and thresholds come from its own exported config (`src/lib/diagnosis/crops.ts`). Paddy diagnosis runs end to end on a model trained by [`notebooks/paddy_training.ipynb`](notebooks/paddy_training.ipynb), labelled experimental; new crops and model versions are trained by one shared notebook, [`notebooks/crop_training.ipynb`](notebooks/crop_training.ipynb), from a spec per crop, and pests such as potato tuber moth or aphids would be new classes the same way.
+1. Bangladeshi photos, from public datasets with a licence that allows it.
+2. Every class from at least two datasets (the notebook's data gate), so the model can't learn one dataset's camera instead of the disease. Maize's fall armyworm is the one allowed exception (KaraAgro only).
+
+Potato (Indonesian field photos) and paddy v1 predate the rule; paddy v2 follows it.
+3. Leave-one-dataset-out (LODO) measured and written at the top of the model card. That number, not the test split, sets `confirmDiseases`: with low LODO numbers the app names a disease only after the farmer confirms its hallmark.
+4. Advice from a Bangladeshi source, or marked `toCheck`.
+
+| Crop | Classes (pests in italics) | Test split | A dataset it never saw | Field photos |
+|---|---|--:|---|---|
+| Potato | late blight, early blight | not measured | not measured (one dataset) | 67 BARI station photos ([docs/field-photo-test.md](docs/field-photo-test.md)) |
+| Paddy | bacterial leaf blight, blast, brown spot, sheath blight, tungro | 98% | 9–37%, up to 43% misleading | none yet |
+| Brinjal | cercospora, phomopsis, alternaria, powdery mildew, mosaic, *shoot and fruit borer* | 89% | 23–83%, up to 37% misleading | none yet |
+| Maize | *fall armyworm*, grey leaf spot, leaf blight, common rust, bacterial leaf streak | 94% | 23–45%, up to 24% misleading | none yet |
+| Mango | anthracnose, *gall midge*, powdery mildew, bacterial canker, die-back | 99% | 61–72%, up to 12% misleading | none yet |
+
+`/docs` builds the same table, and every dataset's credit, from the model cards and `docs/<crop>-metrics.json`, so it can't drift from them.
+
+The pieces are built to grow:
+
+- **More crops and diseases.** Crops are a registry (`src/lib/crops.ts`). A crop and its weather rule are separate, so a crop with no validated rule (most of them) can still be added: Home shows it without a risk, and `/planting`, the camera and the assistant list it like the others. Tree crops (no planting date) are supported, and mango is the first.
+- **More photo classes and crops.** Each crop's photo model, classes and thresholds come from its own exported config (`src/lib/diagnosis/crops.ts`). New crops and model versions are trained by one shared notebook, [`notebooks/crop_training.ipynb`](notebooks/crop_training.ipynb), from a spec per crop (`notebooks/crops/<crop>.json`); paddy v1 came from [`notebooks/paddy_training.ipynb`](notebooks/paddy_training.ipynb). Pests are classes like any other: brinjal's shoot and fruit borer, maize's fall armyworm and mango's gall midge are the first.
 - **Every place.** The area list covers all 64 districts, down to unions, so a farmer anywhere can pick their own union for the forecast.
 
 See [Limitations and next steps](#limitations-and-next-steps) for what is not yet validated.
@@ -450,7 +468,7 @@ We say what isn't proven yet, in the app as well as here.
 | The **brinjal photo model** is 23–83% accurate on a dataset it never saw, with up to 37% confident wrong answers; its unseen-disease test was on cut-outs, where verticillium wilt came out as phomopsis 128 of 160 times; the borer comes from one dataset; and only the borer and phomopsis advice have a Bangladeshi source | No brinjal disease or pest is named from the photos alone (`confirmDiseases: true`); phomopsis needs its black pinpoint dots; the other diseases' advice says «সূত্র: যাচাই বাকি» ([model card](docs/model-card-brinjal.md)) | Brinjal field photos from a new district; v2 without the cut-outs; BARI review of the advice |
 | The **maize photo model** is 23–45% accurate on a dataset it never saw, with up to 24% confident wrong answers; the unseen virus came out healthy 14 of 89 times; KaraAgro may still hold augmented copies; and rust, grey leaf spot and bacterial leaf streak have no Bangladeshi source | No maize disease or pest is named from the photos alone; a healthy result asks for the whorl check and yellow stripes; bacterial leaf streak goes to the officer and isn't reported ([model card](docs/model-card-maize.md)) | Maize field photos with armyworm in the whorl; v2 without KaraAgro's copies; BWMRI review of the advice |
 | The **mango photo model** is 61–72% accurate on a dataset it never saw, with up to 12% confident wrong answers; every training photo is a picked leaf on white; the unseen sooty mould is at chance (59 of 492 called powdery mildew); and canker and gall midge have no Bangladeshi source | No mango disease or pest is named from the photos alone; the camera asks for a picked leaf on light paper; the powdery mildew question asks for white powder, and a healthy result asks about a black coating ([model card](docs/model-card-mango.md)) | Photos of leaves on the tree from new orchards, sooty mould among them; review of the advice by BARI's fruit researchers |
-| Pests other than brinjal's shoot and fruit borer, maize's fall armyworm and mango's gall midge aren't covered | A deliberate focus (see [Why potato late blight](#why-potato-late-blight)) | New crops and photo classes are registry and config changes |
+| Pests other than brinjal's shoot and fruit borer, maize's fall armyworm and mango's gall midge aren't covered | A deliberate focus (see [Why these crops](#why-these-crops)) | New crops and photo classes are registry and config changes |
 | **Area reports** are the app's own (experimental) reading of farmers' photos, from signed-in phones only, and nobody checks them | Labelled «যাচাই হয়নি» and পরীক্ষামূলক everywhere, kept apart from officer-confirmed cases, shown only from 3 phones per union and 5 per upazila, one per phone per crop and class every 14 days. An upazila count next to its unions' can still hint at a union below 3 | Let officers give a verdict for every crop, and show confirmed counts beside the reports |
 | SMS alerts go through **one SMS Gate phone** | Sent one at a time, behind sign-in codes, one SMS per run of danger days | A bulk SMS provider once more farmers sign up |
 | Bengali **read-aloud** depends on the phone having a Bengali voice | The first tap on Home's শুনুন on a phone without one shows how to install Google's Bengali voice (`BENGALI_VOICE_STEPS` in `guide.ts`, also on /guide), instead of reading with a voice that can't say Bengali | Confirm those settings steps on low-cost Android phones (they are a draft: settings search first, the menu path as a fallback). Find why the tab crashed on one Android phone when reading aloud; for now a crash is remembered and the next tap explains it instead |

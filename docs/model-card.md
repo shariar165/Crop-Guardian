@@ -21,7 +21,13 @@ The on-device model that looks at potato leaf photos. The paddy model has its ow
 
 **⏳ from the notebook:** source and licence, the number of photos per class, and the train/validation/calibration/test splits.
 
-- **Training data: Potato Leaf Disease Dataset in Uncontrolled Environment.** These are photos of leaves taken in real fields, with soil, other leaves, uneven light and shadows in the frame. We chose it over PlantVillage, the usual benchmark, because PlantVillage photographs single leaves on a plain background in a lab. Models trained on PlantVillage are known to lose much of their accuracy on field photos, and a farmer's phone photo is a field photo.
+### Datasets
+
+| Dataset | Authors | Place | Licence | Photos used |
+|---|---|---|---|--:|
+| [Potato Leaf Disease Dataset in Uncontrolled Environment](https://data.mendeley.com/datasets/ptz377bwb8/1) | Nabila Husna Shabrina, Siwi Indarti, Rina Maharani, Dinar Ajeng Kristiyanti, Irmawati, Niki Prastomo, Tika Adilah M. | Potato farms in Java, Indonesia | CC BY 4.0 | – |
+
+- **Training data: Potato Leaf Disease Dataset in Uncontrolled Environment** (Shabrina et al., *Data in Brief* 2024). These are photos of leaves taken in real fields, with soil, other leaves, uneven light and shadows in the frame. We chose it over PlantVillage, the usual benchmark, because PlantVillage photographs single leaves on a plain background in a lab. Models trained on PlantVillage are known to lose much of their accuracy on field photos, and a farmer's phone photo is a field photo.
 - **Calibration data: an Indonesian field split** (`provenance` in the config: "thresholds fitted on Indonesian field-cal split"). The temperature, conformal threshold and OOD threshold were fitted on it. It is still not Bangladeshi data (see [Limitations](#limitations)).
 - **"Other" class and unseen diseases:** the OOD check was tested leave-class-out (notebook 03): some disease classes were held out of training entirely, to measure whether the model says "unknown" for diseases it has never seen.
 

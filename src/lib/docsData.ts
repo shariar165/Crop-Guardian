@@ -69,3 +69,61 @@ export function parseFieldPhotoAbout(md: string): string {
   const first = section.trim().split(/\n\s*\n/)[0] ?? ''
   return first.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim()
 }
+
+export type DatasetCredit = { name: string; url: string; authors: string; place: string; licence: string; note?: string }
+
+// A model card's "### Datasets": | [Name](url) (note) | Authors | Place | Licence | Photos used |.
+// The rows for other crops' photos (no link) are left out: they are credited on their own crop.
+export function parseDatasetCredits(md: string): DatasetCredit[] {
+  const section = md.split('### Datasets')[1]?.split('\n#')[0] ?? ''
+  return tableRows(section).flatMap(([dataset, authors, place, licence]) => {
+    const m = dataset?.match(/^\[([^\]]+)\]\(([^)]+)\)\s*(?:\((.+)\))?$/)
+    return m && licence ? [{ name: m[1], url: m[2], authors, place, licence, ...(m[3] ? { note: m[3] } : {}) }] : []
+  })
+}
+
+// The unseen class a model card names: "| Unseen class (never trained) | sooty_mould |".
+export function parseUnseenClass(md: string): string | null {
+  return md.match(/^\| Unseen (?:class|disease) \(never trained\) \| ([^|]+?) \|/m)?.[1] ?? null
+}
+
+export type Coverage = {
+  testAccuracy: number
+  // Over the datasets held out one at a time; null with fewer than two datasets.
+  heldOut: { min: number; max: number; misleadingMax: number } | null
+  unseenUnknown: number
+  unseenPhotos: number
+  // Decisions the FP16 export changed, when the notebook recorded it.
+  fp16Changed: number | null
+}
+
+// docs/<crop>-metrics.json, as the training notebooks write it.
+export function parseMetrics(json: string): Coverage | null {
+  let m: Record<string, unknown>
+  try {
+    m = JSON.parse(json)
+  } catch {
+    return null
+  }
+  const ood = m.ood as { unseen_called_unknown?: number; unseen_n?: number } | undefined
+  if (typeof m.accuracy !== 'number' || !ood) return null
+  const lodo = Object.values((m.leave_one_dataset_out ?? {}) as Record<string, { accuracy: number; misleading: number }>)
+  const exp = m.export as { changed_decisions_vs_pytorch?: number } | undefined
+  return {
+    testAccuracy: m.accuracy,
+    heldOut:
+      lodo.length >= 2
+        ? {
+            min: Math.min(...lodo.map((r) => r.accuracy)),
+            max: Math.max(...lodo.map((r) => r.accuracy)),
+            misleadingMax: Math.max(...lodo.map((r) => r.misleading)),
+          }
+        : null,
+    unseenUnknown: ood.unseen_called_unknown ?? 0,
+    unseenPhotos: ood.unseen_n ?? 0,
+    fp16Changed: exp?.changed_decisions_vs_pytorch ?? null,
+  }
+}
+
+// 0.6139 → "61%"
+export const pct = (x: number) => `${Math.round(x * 100)}%`

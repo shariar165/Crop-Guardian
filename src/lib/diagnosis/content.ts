@@ -25,6 +25,8 @@ export type ClassContent = {
   // Advice with no Bangladeshi source yet, to check with BARI or an agronomist: its source line says
   // so (TO_CHECK) instead of naming one.
   toCheck?: true
+  // An insect, not a disease: /docs marks it so.
+  pest?: true
 }
 
 const RECHECK = '৫–৭ দিন পর আবার পাতার ছবি তুলুন'
@@ -187,6 +189,7 @@ const BRINJAL: Record<string, ClassContent> = {
     source: PHOMOPSIS_STUDY,
   },
   shoot_fruit_borer: {
+    pest: true,
     smsName: 'বেগুনে ফল-পোকা',
     en: 'Shoot and fruit borer',
     sign: 'ডগার আগা নেতিয়ে ঝুলে পড়ে; ফলে ছোট ফুটো, ভেতরে পোকার বিষ্ঠা',
@@ -279,6 +282,7 @@ const STRIPES_TO_OFFICER = 'পাতায় লম্বা হলুদ ড�
 // officer and stays out of the area reports (`unreported` in crops.ts).
 const MAIZE: Record<string, ClassContent> = {
   fall_armyworm: {
+    pest: true,
     smsName: 'ভুট্টায় পোকা',
     en: 'Fall armyworm',
     sign: `পাতায় জানালার মতো পাতলা স্বচ্ছ দাগ বা এলোমেলো ফুটো; ${WHORL}র ভেতর কাঠের গুঁড়ার মতো বিষ্ঠা`,
@@ -419,6 +423,7 @@ const MANGO: Record<string, ClassContent> = {
     toCheck: true,
   },
   gall_midge: {
+    pest: true,
     smsName: 'আমে গল মাছি',
     en: 'Gall midge',
     sign: 'পাতার দুই পিঠে ছোট ছোট উঁচু গোটা, আঁচিলের মতো; পরে গোটার জায়গা বাদামি হয়ে ফুটো হতে পারে',
