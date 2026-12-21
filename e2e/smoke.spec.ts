@@ -135,6 +135,43 @@ test('/maize is the maize guide', async ({ page }) => {
   await expect(page.getByText(/সেক্স ফেরোমন ফাঁদ/).first()).toBeVisible()
 })
 
+// Mango's anthracnose sample: sure, but unnamed until the farmer sees the torn, brown-black patches.
+test('a sure mango anthracnose sample is named only after its hallmark is confirmed', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/camera?crop=mango')
+  await page.getByRole('button', { name: 'নমুনা ছবি দিয়ে দেখুন / Try a sample leaf' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /অ্যানথ্রাকনোজ/ }).click()
+  await expect(page).toHaveURL(/[/]result[/]uncertain$/, { timeout: 90_000 })
+  await expect(page.getByText('অ্যানথ্রাকনোজ')).toHaveCount(0)
+  await page.getByRole('link', { name: /১টা প্রশ্নের উত্তর দিন/ }).click()
+  await expect(page.getByRole('heading', { level: 2, name: /ছেঁড়া/ })).toBeVisible()
+  await page.getByRole('button', { name: /হ্যাঁ, আছে/ }).click()
+  await page.getByRole('link', { name: 'ফলাফল ও করণীয় দেখুন' }).click()
+  await expect(page).toHaveURL(/[/]result$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'অ্যানথ্রাকনোজ' })).toBeVisible()
+  await expect(page.getByText(/ছবি আর আপনার উত্তর মিলিয়ে/).first()).toBeVisible()
+})
+
+// Sooty mould was never trained; this sample comes out «চিনি না», and a healthy result asks about it.
+test('the unseen sooty mould sample is unknown, and a healthy mango leaf asks about a black coating', async ({ page }) => {
+  test.setTimeout(180_000)
+  await page.goto('/camera?crop=mango')
+  await page.getByRole('button', { name: 'নমুনা ছবি দিয়ে দেখুন / Try a sample leaf' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /শুটি মোল্ড/ }).click()
+  await expect(page).toHaveURL(/[/]unknown$/, { timeout: 90_000 })
+  await page.goto('/camera?crop=mango')
+  await page.getByRole('button', { name: 'নমুনা ছবি দিয়ে দেখুন / Try a sample leaf' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /সুস্থ পাতা/ }).click()
+  await expect(page).toHaveURL(/[/]result$/, { timeout: 90_000 })
+  await expect(page.getByText(/কালো ঝুলের মতো আস্তরণ/).first()).toBeVisible()
+})
+
+test('/mango is the mango guide', async ({ page }) => {
+  await page.goto('/mango')
+  await expect(page.getByRole('heading', { name: 'আম চাষের পরামর্শ' })).toBeVisible()
+  await expect(page.getByText(/ট্রাইকোডার্মা/).first()).toBeVisible()
+})
+
 // «এলাকার হিসাবে যোগ করব?» (src/lib/reports.ts): a sample leaf never reports, so the sample's result is
 // made the farmer's own. The server's answers come from here, so nothing reaches the database.
 test('a disease result can be added to the area reports with one tap, once signed in', async ({ page, context }) => {

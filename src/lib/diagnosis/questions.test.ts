@@ -47,7 +47,7 @@ describe('the question bank', () => {
     assert.match(spores.subject, /দাগের কিনারায়/)
   })
 
-  for (const crop of ['paddy', 'brinjal', 'maize'] as const) {
+  for (const crop of ['paddy', 'brinjal', 'maize', 'mango'] as const) {
     it(`can narrow any two ${crop} classes down to one`, () => {
       const classes = classesOf(crop)
       for (const a of classes) {
@@ -106,6 +106,22 @@ describe('maize questions', () => {
   it('confirms every disease and the pest by one question of its own', () => {
     for (const id of classesOf('maize').filter((id) => id !== 'healthy')) {
       assert.equal(QUESTIONS.maize.filter((q) => q.confirms === id).length, 1, id)
+    }
+  })
+})
+
+describe('mango questions', () => {
+  it('confirms powdery mildew only by white or grey powder, which the black sooty mould is not', () => {
+    const q = QUESTIONS.mango.find((q) => q.confirms === 'powdery_mildew')!
+    assert.match(q.text, /সাদা বা ধূসর/)
+    assert.equal(nextQuestion(['powdery_mildew'], [], 'mango')?.id, 'mango_powder')
+    assert.equal(nextQuestion(['powdery_mildew'], [ans('mango_powder', 'no')], 'mango'), null)
+    assert.match(contentOf('mango', 'powdery_mildew')!.notConfirmed!.join(' '), /কালো ঝুল/)
+  })
+
+  it('confirms every disease and the pest by one question of its own', () => {
+    for (const id of classesOf('mango').filter((id) => id !== 'healthy')) {
+      assert.equal(QUESTIONS.mango.filter((q) => q.confirms === id).length, 1, id)
     }
   })
 })

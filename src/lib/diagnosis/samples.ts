@@ -29,6 +29,11 @@ export const SAMPLE_LEAVES: SampleLeaf[] = [
   // narrow boxes the question asks about; and the chlorotic mottle virus, which no class covers.
   { id: 'maize-healthy', crop: 'maize', src: '/samples/maize/healthy.jpg', fixture: 'healthy_1.jpg', truthBn: 'সুস্থ পাতা', truthEn: 'Healthy' },
   { id: 'maize-gray-leaf-spot', crop: 'maize', src: '/samples/maize/gray_leaf_spot.jpg', fixture: 'disease_3.jpg', truthBn: 'পাতার ধূসর দাগ', truthEn: 'Grey leaf spot' },
+  // Leaves laid on white, like every mango training photo. Sooty mould is unseen: 85% of it came out
+  // «চিনি না», but its p_other is no better than chance, so this sample is luckier than most.
+  { id: 'mango-healthy', crop: 'mango', src: '/samples/mango/healthy.jpg', fixture: 'healthy_1.jpg', truthBn: 'সুস্থ পাতা', truthEn: 'Healthy' },
+  { id: 'mango-anthracnose', crop: 'mango', src: '/samples/mango/anthracnose.jpg', fixture: 'disease_3.jpg', truthBn: 'অ্যানথ্রাকনোজ', truthEn: 'Anthracnose' },
+  { id: 'mango-unseen-sooty-mould', crop: 'mango', src: '/samples/mango/unseen_sooty_mould.jpg', fixture: 'unseen_disease_3.jpg', truthBn: 'অন্য রোগ (শুটি মোল্ড)', truthEn: 'Sooty mould (not one of its five)' },
   { id: 'maize-unseen-virus', crop: 'maize', src: '/samples/maize/unseen_virus.jpg', fixture: 'unseen_disease_1.jpg', truthBn: 'অন্য রোগ (ভাইরাস)', truthEn: 'Virus (not one of its five)' },
 ]
 

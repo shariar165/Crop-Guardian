@@ -11,6 +11,7 @@ export type AnswerArtKind =
   | 'brinjalSpots' | 'brinjalClean' | 'brinjalDots' | 'brinjalPlainSpot' | 'brinjalBored' | 'brinjalSound' | 'brinjalRings'
   | 'brinjalGrey' | 'brinjalPowder' | 'brinjalMosaic'
   | 'maizeSpots' | 'maizeClean' | 'maizeEaten' | 'maizeCigar' | 'maizePlain' | 'maizeBoxes' | 'maizePustules' | 'maizeStreak'
+  | 'mangoSpots' | 'mangoClean' | 'mangoPowder' | 'mangoCanker' | 'mangoBlotch' | 'mangoGalls' | 'mangoDieback' | 'mangoTwig' | 'mangoPlain'
 
 export type Question = {
   id: string
@@ -233,7 +234,66 @@ const MAIZE: Question[] = [
   },
 ]
 
-export const QUESTIONS: Record<CropId, Question[]> = { potato: POTATO, paddy: PADDY, brinjal: BRINJAL, maize: MAIZE }
+// Signs from the BARI/BAU mango nursery study (2016) and, for gall midge, textbook ones: to review
+// with BARI's fruit researchers. Powdery mildew comes first and asks for WHITE powder: the unseen sooty
+// mould, a black coating, came out as powdery mildew 59 of 492 times.
+const MANGO: Question[] = [
+  {
+    id: 'mango_symptom',
+    text: 'পাতায় কি কোনো দাগ, গুঁড়া, গোটা বা শুকানো অংশ আছে?',
+    subject: 'পাতায় দাগ, গুঁড়া, গোটা বা শুকানো অংশ',
+    art: { yes: 'mangoSpots', no: 'mangoClean' },
+    rulesOut: { yes: ['healthy'], no: ['anthracnose', 'powdery_mildew', 'bacterial_canker', 'die_back', 'gall_midge'] },
+    about: 'healthy',
+  },
+  {
+    id: 'mango_powder',
+    text: 'কচি পাতায় কি সাদা বা ধূসর পাউডারের মতো গুঁড়া আছে, যা আঙুলে ঘষলে উঠে আসে?',
+    subject: 'কচি পাতায় আঙুলে উঠে আসা সাদা বা ধূসর গুঁড়া',
+    art: { yes: 'mangoPowder', no: 'mangoClean' },
+    rulesOut: { yes: ['healthy'], no: ['powdery_mildew'] },
+    about: 'powdery_mildew',
+    confirms: 'powdery_mildew',
+  },
+  {
+    id: 'mango_canker',
+    text: 'পাতায় কি ছোট ছোট কালো, কোনাচে দাগ আছে, শিরার মাঝে আটকে থাকা, চারপাশে হলুদ বলয়?',
+    subject: 'শিরার মাঝে আটকে থাকা ছোট কালো কোনাচে দাগ, চারপাশে হলুদ বলয়',
+    art: { yes: 'mangoCanker', no: 'mangoPlain' },
+    rulesOut: { yes: ['healthy', 'powdery_mildew'], no: ['bacterial_canker'] },
+    about: 'bacterial_canker',
+    confirms: 'bacterial_canker',
+  },
+  {
+    id: 'mango_blotch',
+    text: 'পাতার আগা বা কিনারা থেকে কি এলোমেলো বাদামি-কালো দাগ ছড়িয়েছে, যাতে পাতা ফুটো বা ছেঁড়া-ছেঁড়া হয়ে গেছে?',
+    subject: 'আগা বা কিনারা থেকে ছড়ানো বাদামি-কালো দাগ, পাতা ফুটো বা ছেঁড়া',
+    art: { yes: 'mangoBlotch', no: 'mangoPlain' },
+    rulesOut: { yes: ['healthy', 'powdery_mildew'], no: ['anthracnose'] },
+    about: 'anthracnose',
+    confirms: 'anthracnose',
+  },
+  {
+    id: 'mango_galls',
+    text: 'পাতার দুই পিঠে কি ছোট ছোট উঁচু গোটা আছে, আঁচিলের মতো?',
+    subject: 'পাতার দুই পিঠে আঁচিলের মতো ছোট উঁচু গোটা',
+    art: { yes: 'mangoGalls', no: 'mangoClean' },
+    rulesOut: { yes: ['healthy'], no: ['gall_midge'] },
+    about: 'gall_midge',
+    confirms: 'gall_midge',
+  },
+  {
+    id: 'mango_dieback',
+    text: 'ডালের আগা থেকে কি পাতা বাদামি হয়ে শুকিয়ে নিচের দিকে নামছে, আর পাতার কিনারা ওপরে গুটিয়ে গেছে?',
+    subject: 'ডালের আগা থেকে শুকিয়ে নামা বাদামি, গুটানো পাতা',
+    art: { yes: 'mangoDieback', no: 'mangoTwig' },
+    rulesOut: { yes: ['healthy', 'powdery_mildew', 'gall_midge'], no: ['die_back'] },
+    about: 'die_back',
+    confirms: 'die_back',
+  },
+]
+
+export const QUESTIONS: Record<CropId, Question[]> = { potato: POTATO, paddy: PADDY, brinjal: BRINJAL, maize: MAIZE, mango: MANGO }
 
 const after = (candidates: string[], q: Question, answer: Answer) =>
   answer === 'unsure' ? candidates : candidates.filter((id) => !q.rulesOut[answer].includes(id))

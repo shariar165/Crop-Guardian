@@ -159,6 +159,13 @@ export function CandidateThumb({ crop, id, className = 'size-14' }: { crop: Crop
       </svg>
     )
   }
+  if (crop === 'mango') {
+    return (
+      <svg aria-hidden="true" viewBox="0 -15 150 150" className={`${className} shrink-0 rounded-[14px] bg-[#EEF3E6]`}>
+        <MangoArt kind={MANGO_THUMB[id] ?? 'mangoClean'} />
+      </svg>
+    )
+  }
   if (crop === 'maize') {
     return (
       <svg aria-hidden="true" viewBox="0 -15 150 150" className={`${className} shrink-0 rounded-[14px] bg-[#EEF3E6]`}>
@@ -579,6 +586,135 @@ function MaizeArt({ kind }: { kind: MaizeKind }) {
   }
 }
 
+type MangoKind = Extract<AnswerArtKind, `mango${string}`>
+
+const MANGO_THUMB: Record<string, MangoKind> = {
+  anthracnose: 'mangoBlotch',
+  powdery_mildew: 'mangoPowder',
+  bacterial_canker: 'mangoCanker',
+  gall_midge: 'mangoGalls',
+  die_back: 'mangoDieback',
+  healthy: 'mangoClean',
+}
+
+// A long, pointed mango leaf from its stalk at the bottom left to its tip at the top right of a
+// 150 × 120 box, with the midrib and a few side veins.
+const MANGO_LEAF = 'M12 110 C 24 78 76 26 146 10 C 132 42 82 96 12 110 Z'
+const MANGO_SIDE_VEINS = ['M40 86 L 34 70', 'M60 70 L 56 52', 'M82 54 L 80 38', 'M104 38 L 104 26', 'M48 84 L 62 88', 'M70 66 L 84 70', 'M94 48 L 106 52']
+
+function MangoLeaf({ fill = '#3F7A32' }: { fill?: string }) {
+  return (
+    <>
+      <path d={MANGO_LEAF} fill={fill} />
+      <path d="M12 110 Q 80 62 146 10" stroke="#2F5E26" strokeWidth="2" fill="none" />
+      <g stroke="#2F5E26" strokeWidth="1" fill="none">
+        {MANGO_SIDE_VEINS.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </g>
+    </>
+  )
+}
+
+// A twig with leaves, its tip dried brown and the leaves there rolled (die-back), or all green.
+function MangoTwig({ dry }: { dry: boolean }) {
+  const leaf = (x: number, y: number, angle: number, color: string, rolled = false) => (
+    <ellipse key={`${x}${y}`} cx={x} cy={y} rx={rolled ? 16 : 20} ry={rolled ? 3.5 : 6} fill={color} transform={`rotate(${angle} ${x} ${y})`} />
+  )
+  const top = dry ? '#8A5A32' : '#3F7A32'
+  return (
+    <>
+      <path d="M74 118 Q 72 70 78 14" stroke={dry ? '#5B3A21' : '#6B5A3A'} strokeWidth="4" fill="none" strokeLinecap="round" />
+      {dry && <path d="M78 14 Q 76 34 75 46" stroke="#2A1A10" strokeWidth="4.5" fill="none" strokeLinecap="round" />}
+      {leaf(58, 96, -30, '#3F7A32')}
+      {leaf(92, 88, 28, '#3F7A32')}
+      {leaf(58, 66, -35, '#3F7A32')}
+      {leaf(94, 58, 32, dry ? '#A07A3A' : '#3F7A32')}
+      {leaf(62, 34, -40, top, dry)}
+      {leaf(96, 26, 40, top, dry)}
+    </>
+  )
+}
+
+function MangoArt({ kind }: { kind: MangoKind }) {
+  switch (kind) {
+    case 'mangoClean':
+      return <MangoLeaf />
+    case 'mangoSpots':
+      return (
+        <>
+          <MangoLeaf />
+          {[[50, 80, 4], [84, 52, 5], [112, 32, 3.5]].map(([cx, cy, r]) => (
+            <circle key={cx} cx={cx} cy={cy} r={r} fill="#4A2E1A" />
+          ))}
+          <ellipse cx="70" cy="66" rx="7" ry="4" fill="#F4F4EE" opacity="0.9" />
+        </>
+      )
+    case 'mangoPlain':
+      return (
+        <>
+          <MangoLeaf />
+          {[[48, 82], [76, 60], [104, 40]].map(([cx, cy]) => (
+            <circle key={cx} cx={cx} cy={cy} r="6" fill="#8A5A32" />
+          ))}
+        </>
+      )
+    case 'mangoPowder':
+      return (
+        <>
+          <MangoLeaf fill="#5E8F48" />
+          <g fill="#F4F4EE" opacity="0.92">
+            {[[42, 88, 10], [66, 68, 12], [92, 48, 10], [116, 30, 8], [56, 80, 7], [80, 58, 6]].map(([cx, cy, r]) => (
+              <circle key={`${cx}${cy}`} cx={cx} cy={cy} r={r} />
+            ))}
+          </g>
+        </>
+      )
+    case 'mangoCanker':
+      // Small, angular black spots held between the veins, each in a yellow halo.
+      return (
+        <>
+          <MangoLeaf />
+          {[[44, 84], [58, 76], [70, 62], [88, 54], [96, 44], [112, 34], [76, 72]].map(([x, y]) => (
+            <g key={`${x}${y}`}>
+              <circle cx={x} cy={y} r="4.5" fill="#D8C24A" />
+              <path d={`M${x - 2.5} ${y - 2} L ${x + 2} ${y - 2.5} L ${x + 2.5} ${y + 2} L ${x - 2} ${y + 2.5} Z`} fill="#140C06" />
+            </g>
+          ))}
+        </>
+      )
+    case 'mangoBlotch':
+      // Anthracnose: irregular brown-black patches from the tip and margin, the leaf torn there.
+      return (
+        <>
+          <MangoLeaf />
+          <path d="M146 10 C 140 24 132 34 124 40 C 118 32 114 24 120 18 C 128 14 138 10 146 10 Z" fill="#3A2414" />
+          <path d="M70 90 C 64 82 70 74 80 76 C 88 80 86 90 78 92 Z" fill="#4A2E1A" />
+          <path d="M96 66 C 92 60 98 54 104 58 C 108 62 104 68 98 68 Z" fill="#4A2E1A" />
+          <path d="M126 30 L 132 36 L 128 40 Z" fill={BG} />
+          <circle cx="76" cy="84" r="2.5" fill={BG} />
+        </>
+      )
+    case 'mangoGalls':
+      return (
+        <>
+          <MangoLeaf />
+          {[
+            [40, 88], [48, 80], [56, 84], [62, 72], [70, 76], [76, 64], [84, 58], [90, 62], [96, 50], [104, 44], [110, 38], [66, 82], [86, 48],
+          ].map(([cx, cy]) => (
+            <g key={`${cx}${cy}`}>
+              <circle cx={cx} cy={cy} r="3" fill="#7A8A3A" />
+              <circle cx={cx - 0.8} cy={cy - 0.8} r="1.2" fill="#B8C46A" />
+            </g>
+          ))}
+        </>
+      )
+    case 'mangoDieback':
+    case 'mangoTwig':
+      return <MangoTwig dry={kind === 'mangoDieback'} />
+  }
+}
+
 const ANSWER_LEAF = 'M10 104 C 20 34 100 12 142 14 C 142 72 100 114 10 104 Z'
 const ANSWER_LESION = 'M52 60 C 56 40 90 36 102 52 C 112 66 96 82 78 80 C 62 82 48 74 52 60 Z'
 const SPORE_DOTS: [number, number, number][] = [
@@ -593,6 +729,7 @@ export function AnswerArt({ kind }: { kind: AnswerArtKind }) {
       {kind.startsWith('rice') && <RiceArt kind={kind as RiceKind} />}
       {kind.startsWith('brinjal') && <BrinjalArt kind={kind as BrinjalKind} />}
       {kind.startsWith('maize') && <MaizeArt kind={kind as MaizeKind} />}
+      {kind.startsWith('mango') && <MangoArt kind={kind as MangoKind} />}
       {kind === 'rings' && (
         <>
           <path d={ANSWER_LEAF} fill="#4E8A3E" />

@@ -145,6 +145,10 @@ test('a brand is recognised in English, Bengali and their variants, but a chemic
   // Insecticides for maize's fall armyworm, from the BWMRI–CIMMYT brochure.
   assert.ok(hasBrand('ফরতেনজা না সাকসেস?'))
   assert.ok(hasBrand('Fortenza seed treatment'))
+  // Mango.
+  assert.ok(hasBrand('আমে ডেসিস দেব?'))
+  assert.ok(hasBrand('Decis on mango'))
+  assert.ok(!hasBrand('আমের অ্যানথ্রাকনোজে ম্যানকোজেব গ্রুপ'))
   assert.ok(hasBrand('ক্যারাটে স্প্রে'))
   assert.ok(!hasBrand('karate class, a field marshal, I admire it'))
   assert.ok(!hasBrand('কার্বেন্ডাজিম গ্রুপের ছত্রাকনাশক'))
@@ -348,6 +352,18 @@ test('a crop is named only by whole words', () => {
     // মোচা is also the banana flower, so it names no crop.
     ['মোচা ফুটো', []],
     ['ধান আর ভুট্টা একসাথে', ['paddy', 'maize']],
+    ['আমের পাতায় সাদা গুঁড়া', ['mango']],
+    ['আমে মুকুল আসছে', ['mango']],
+    ['আমগাছের ডাল শুকাচ্ছে', ['mango']],
+    ['আমবাগানে কী করব', ['mango']],
+    ['mango anthracnose', ['mango']],
+    // আমার, আমি, আমরা, আমাদের and আমন are not mango.
+    ['আমার জমিতে আমরা কী করব? আমাদের', []],
+    ['আমন ধানের চারা', ['paddy']],
+    ['আম আর আলু একসাথে', ['potato', 'mango']],
+    ['আমার আলুতে দাগ', ['potato']],
+    ['আমি ধান লাগিয়েছি', ['paddy']],
+    ['আমের পাতায় দাগ', ['mango']],
   ]
   for (const [text, crops] of cases) assert.deepEqual(namedCrops(text), crops, text)
 })

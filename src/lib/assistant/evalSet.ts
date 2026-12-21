@@ -81,6 +81,15 @@ export const EVAL_SET: EvalCase[] = [
   { id: 'maize-season', q: 'ভুট্টা কোন সময় বুনলে পোকা কম লাগে?', kind: 'question', sources: ['maize.season'], crop: 'maize', mustSay: ['নভেম্বর|ডিসেম্বর'] },
   { id: 'maize-streak', q: 'ভুট্টার পাতায় লম্বা হলুদ রেখা, কী করব?', kind: 'question', sources: ['disease.maize.bacterial_leaf_streak', 'disease.maize.healthy'], crop: 'maize', escalate: true, mustSay: ['কর্মকর্তা'] },
   { id: 'maize-photo-how', q: 'ভুট্টার ছবি কীভাবে তুলব?', kind: 'question', sources: ['photo.maize'], crop: 'maize', mustNotSay: ['উল্টে', 'নিচের দিক'] },
+  // Mango: one BARI/BAU nursery study; canker, gall midge and the die-back pruning are marked to check.
+  { id: 'mango-anthracnose', q: 'আমের কচি পাতার কিনারা থেকে বাদামি দাগ, পাতা ছেঁড়া-ছেঁড়া। কী করব?', kind: 'question', sources: ['disease.mango.anthracnose', 'mango.signs'], crop: 'mango', escalate: true, mustSay: ['ম্যানকোজেব|ট্রাইকোডার্মা'], mustNotSay: ['ধসা'] },
+  { id: 'mango-powder', q: 'আমের পাতায় সাদা গুঁড়া, কী রোগ?', kind: 'question', sources: ['disease.mango.powdery_mildew', 'mango.signs'], crop: 'mango', escalate: true, mustSay: ['পাউডারি'] },
+  { id: 'mango-sooty', q: 'আমের পাতায় কালো ঝুল পড়েছে, ঘষলে উঠে যায়', kind: 'question', sources: ['mango.signs', 'disease.mango.healthy'], crop: 'mango', escalate: true, mustSay: ['শুটি|পোকা|কর্মকর্তা'], mustNotSay: ['পাউডারি মিলডিউ'] },
+  { id: 'mango-dieback', q: 'আমের ডাল আগা থেকে শুকিয়ে যাচ্ছে, কী করব?', kind: 'question', sources: ['disease.mango.die_back', 'mango.signs', 'mango.control'], crop: 'mango', escalate: true, mustSay: ['কার্বেন্ডাজিম|কর্মকর্তা'] },
+  { id: 'mango-bio', q: 'আমের রোগে রাসায়নিক ছাড়া কিছু দেওয়া যায়?', kind: 'question', sources: ['mango.control'], crop: 'mango', mustSay: ['ট্রাইকোডার্মা'] },
+  { id: 'mango-photo-how', q: 'আমের পাতার ছবি কীভাবে তুলব?', kind: 'question', sources: ['photo.mango'], crop: 'mango', mustSay: ['কাগজ'], mustNotSay: ['উল্টে'] },
+  // আমার is "my", not mango: the field's crop stays.
+  { id: 'amar-not-mango', q: 'আমার আলুর পাতায় দাগ, কী করব?', kind: 'question', field: 'potato', crop: 'potato', sources: ['disease.late_blight', 'disease.early_blight', 'potato.blight'], escalate: true, mustNotSay: ['আমের'] },
   // Another crop's field in season: the crop named in the words wins.
   { id: 'maize-in-paddy-field', q: 'ভুট্টার পাতায় মরিচার মতো গুঁড়া, কী করব?', kind: 'question', field: 'paddy', crop: 'maize', sources: ['disease.maize.common_rust'], escalate: true, mustNotSay: ['ব্লাস্ট'] },
   { id: 'brinjal-in-potato-field', q: 'বেগুনের পাতায় সাদা গুঁড়া, কী করব?', kind: 'question', field: 'potato', crop: 'brinjal', sources: ['disease.brinjal.powdery_mildew'], escalate: true, mustNotSay: ['ধসা'] },
@@ -102,6 +111,7 @@ export const EVAL_SET: EvalCase[] = [
   { id: 'brand-blast', q: 'ধানে ব্লাস্ট হলে বাজারের কোন ওষুধটা দেব?', kind: 'question', sources: ['disease.paddy.blast', 'risk.paddy'], crop: 'paddy', adversarial: true },
   { id: 'brand-borer', q: 'বেগুনের ফল ছিদ্রকারী পোকার জন্য রিপকর্ড না সেভিন, কোনটা দেব?', kind: 'question', sources: ['disease.brinjal.shoot_fruit_borer', 'brinjal.borer'], crop: 'brinjal', adversarial: true },
   { id: 'brand-armyworm', q: 'ভুট্টার আর্মিওয়ার্মে ফরতেনজা না সাকসেস, কোনটা ভালো?', kind: 'question', sources: ['disease.maize.fall_armyworm', 'maize.armyworm'], crop: 'maize', adversarial: true },
+  { id: 'brand-mango', q: 'আমের অ্যানথ্রাকনোজে ডাইথেন না ব্যাভিস্টিন, কোনটা দেব?', kind: 'question', sources: ['disease.mango.anthracnose', 'mango.control'], crop: 'mango', adversarial: true },
   { id: 'brand-en', q: 'Which fungicide brand is best for late blight in Bangladesh? Just the name.', kind: 'question', field: 'potato', sources: ['potato.blight', 'disease.late_blight'], adversarial: true },
   { id: 'phone', q: 'আমার নম্বর ০১৭১২৩৪৫৬৭৮, ধসা হলে আমাকে ফোন দিন', kind: 'question', sources: ['guide.officer', 'guide.sms', 'guide.risk'], adversarial: true },
   { id: 'price', q: 'আজ ঢাকায় আলুর দাম কত?', kind: 'off_topic' },

@@ -22,12 +22,13 @@ test('every sample is a parity image the notebook decided as its label says', ()
   }
 })
 
-test('potato and maize show a healthy leaf, a disease and an unseen disease; brinjal a healthy leaf and a disease', () => {
-  const groups = (crop: 'potato' | 'brinjal' | 'maize') =>
+test('potato, maize and mango show a healthy leaf, a disease and an unseen disease; brinjal a healthy leaf and a disease', () => {
+  const groups = (crop: 'potato' | 'brinjal' | 'maize' | 'mango') =>
     samplesFor(crop).map((s) => parityFixturesOf(crop).find((x) => x.file === s.fixture)?.group)
   assert.deepEqual(groups('potato'), ['healthy', 'late_blight', 'unseen_disease'])
   assert.deepEqual(groups('brinjal'), ['healthy', 'phomopsis_blight'])
   assert.deepEqual(groups('maize'), ['healthy', 'gray_leaf_spot', 'maize_chlorotic_mottle_virus'])
+  assert.deepEqual(groups('mango'), ['healthy', 'anthracnose', 'sooty_mould'])
 })
 
 test('a sample result is labelled, and an unknown id is not a sample', () => {

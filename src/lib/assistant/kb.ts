@@ -81,7 +81,7 @@ const guide: KbChunk[] = [
 export const RULE_CHUNK: Partial<Record<CropId, string>> = { potato: 'guide.risk', paddy: 'guide.paddy' }
 
 // The guide's photo section, minus the line each crop has for itself below.
-const ONE_CROP_LINE = /^(আলুতে|ধানে|বেগুনে|ভুট্টায়):/
+const ONE_CROP_LINE = /^(আলুতে|ধানে|বেগুনে|ভুট্টায়|আমে):/
 const [pressButton, ...afterPhotos] = GUIDE.find((s) => s.id === 'photo')!.lines.filter((l) => !ONE_CROP_LINE.test(l))
 
 // One whole set of instructions per crop, with the two photos first and the camera's own words:
@@ -170,6 +170,8 @@ const CROP_WORD: Record<CropId, (word: string) => boolean> = {
   brinjal: cropWord(['বেগুন', 'ফোমপসিস', 'brinjal', 'eggplant', 'aubergine']),
   // ভূট্টা is a common spelling. Not মোচা: it is also the banana flower.
   maize: cropWord(['ভুট্টা', 'ভূট্টা', 'আর্মিওয়ার্ম', 'maize', 'corn']),
+  // আম takes only the listed endings, so আমার, আমি, আমরা and আমন aren't mango.
+  mango: cropWord(['আম', 'আমবাগান', 'mango', 'mangoe']),
 }
 
 export const namedCrops = (text: string): CropId[] => {

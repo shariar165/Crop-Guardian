@@ -1,0 +1,205 @@
+{
+ "n": {
+  "train": 7321,
+  "val": 573,
+  "cal": 561,
+  "test": 578,
+  "unseen": 492
+ },
+ "n_by_class_test": {
+  "anthracnose": 111,
+  "gall_midge": 110,
+  "healthy": 93,
+  "extra_other": 91,
+  "bacterial_canker": 64,
+  "die_back": 59,
+  "powdery_mildew": 50
+ },
+ "accuracy": 0.9917864476386037,
+ "macro_f1": 0.9938398036000775,
+ "ece_before": 0.042235719961796946,
+ "ece_after": 0.007185261229959586,
+ "temperature": 0.47238484025001526,
+ "qhat": 0.0006319880485534668,
+ "ood_threshold": 0.011069797910749912,
+ "alpha": 0.1,
+ "per_class": {
+  "healthy": {
+   "precision": 1.0,
+   "recall": 0.989,
+   "f1-score": 0.995,
+   "support": 93.0
+  },
+  "anthracnose": {
+   "precision": 0.973,
+   "recall": 0.991,
+   "f1-score": 0.982,
+   "support": 111.0
+  },
+  "gall_midge": {
+   "precision": 0.991,
+   "recall": 0.982,
+   "f1-score": 0.986,
+   "support": 110.0
+  },
+  "powdery_mildew": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1-score": 1.0,
+   "support": 50.0
+  },
+  "bacterial_canker": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1-score": 1.0,
+   "support": 64.0
+  },
+  "die_back": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1-score": 1.0,
+   "support": 59.0
+  }
+ },
+ "confusion": [
+  [
+   92,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   110,
+   1,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   2,
+   108,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   50,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   64,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   59
+  ]
+ ],
+ "coverage": 1.0,
+ "coverage_counting_unknown_as_miss": 0.8357289527720739,
+ "avg_set_size": 1.0,
+ "decisions_known": {
+  "unknown": 80,
+  "confident": 407
+ },
+ "app_outcomes": {
+  "anthracnose": {
+   "right": 88,
+   "unknown": 23
+  },
+  "bacterial_canker": {
+   "right": 55,
+   "unknown": 9
+  },
+  "die_back": {
+   "right": 37,
+   "unknown": 22
+  },
+  "extra_other": {
+   "right": 91,
+   "unknown": 0
+  },
+  "gall_midge": {
+   "right": 92,
+   "unknown": 18
+  },
+  "healthy": {
+   "right": 86,
+   "unknown": 7
+  },
+  "powdery_mildew": {
+   "right": 49,
+   "unknown": 1
+  }
+ },
+ "by_dataset": {
+  "MLD-BD": 0.9897610921501706,
+  "MangoLeafBd2": 0.9948453608247423
+ },
+ "ood": {
+  "false_unknown_on_known": 0.16427104722792607,
+  "unseen_n": 492,
+  "auroc_known_vs_unseen": 0.5017862806964826,
+  "unseen_called_unknown": 0.8516260162601627,
+  "unseen_called_confident": {
+   "powdery_mildew": 59,
+   "bacterial_canker": 14
+  },
+  "other_n": 91,
+  "auroc_known_vs_other": 1.0,
+  "other_called_unknown": 1.0
+ },
+ "leave_one_dataset_out": {
+  "MLD-BD": {
+   "n": 2917,
+   "classes": [
+    "anthracnose",
+    "bacterial_canker",
+    "die_back",
+    "gall_midge",
+    "healthy"
+   ],
+   "accuracy": 0.6139869729173809,
+   "macro_f1": 0.502151248919024,
+   "misleading": 0.04456633527596846,
+   "unknown": 0.6527254028111072
+  },
+  "MangoLeafBd2": {
+   "n": 1872,
+   "classes": [
+    "anthracnose",
+    "gall_midge",
+    "healthy",
+    "powdery_mildew"
+   ],
+   "accuracy": 0.7174145299145299,
+   "macro_f1": 0.5061553679033821,
+   "misleading": 0.12393162393162394,
+   "unknown": 0.44764957264957267
+  }
+ },
+ "export": {
+  "model_file": "crop_guardian_mango_v1_fp16w.onnx",
+  "fp32_mb": 16.1,
+  "model_mb": 8.1,
+  "compared": 1070,
+  "max_logit_diff_vs_pytorch": 0.07892155647277832,
+  "changed_decisions_vs_pytorch": 3
+ }
+}

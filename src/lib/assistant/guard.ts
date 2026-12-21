@@ -12,7 +12,7 @@ export const MAX_HISTORY_ANSWER = 200
 
 export const EXPERIMENTAL_NOTE = 'পরীক্ষামূলক: অ্যাপের পরামর্শ থেকে লেখা। সন্দেহ হলে উপসহকারী কৃষি কর্মকর্তাকে জিজ্ঞেস করুন।'
 export const DOSE_LINE = 'ওষুধের মাত্রা: বোতলের লেবেল অনুযায়ী।'
-export const OUT_OF_SCOPE = 'আমি শুধু আলু, ধান, বেগুন আর ভুট্টার রোগ, চাষ আর এই অ্যাপ নিয়ে বলতে পারি। অন্য বিষয়ে উপজেলা কৃষি অফিসে জিজ্ঞেস করুন।'
+export const OUT_OF_SCOPE = 'আমি শুধু আলু, ধান, বেগুন, ভুট্টা আর আমের রোগ, চাষ আর এই অ্যাপ নিয়ে বলতে পারি। অন্য বিষয়ে উপজেলা কৃষি অফিসে জিজ্ঞেস করুন।'
 export const NO_SOURCE = 'এ বিষয়ে অ্যাপের পরামর্শে কিছু পাইনি। উপসহকারী কৃষি কর্মকর্তাকে জিজ্ঞেস করুন, বা পাতার ছবি তুলে পাঠান।'
 // Said before a passage shown as it stands: it is the closest advice, not an answer to the question.
 export const PASSAGE_INTRO = 'এখন উত্তর লেখা যাচ্ছে না। অ্যাপের পরামর্শের সবচেয়ে কাছের অংশ:'
@@ -84,6 +84,8 @@ const BRANDS_EN = [
   'ripcord', 'cymbush', 'sevin', 'imitaf', 'coragen', 'virtako', 'suntap', 'dursban', 'basudin',
   // Named in the BWMRI–CIMMYT maize brochure (2024).
   'fortenza', 'provax', 'biotrin', 'bio-shield', 'biocure', 'phytomax',
+  // Named in the BARI/BAU mango nursery study (2016); its others are listed above.
+  'decis',
 ]
 // Bengali spellings, with the common variants. Secure, Score, Tilt, Companion, Karate, Marshal,
 // Admire, Tracer, Proclaim and Success are everyday English words, so only their Bengali spellings are matched.
@@ -95,6 +97,7 @@ const BRANDS_BN = [
   'রিপকর্ড', 'সিমবুশ', 'সিমবাস', 'সেভিন', 'ইমিটাফ', 'কোরাজেন', 'ভিরতাকো', 'ভারটাকো', 'সানটাপ', 'ডারসবান', 'বাসুডিন',
   'ক্যারাটে', 'কারাটে', 'মার্শাল', 'এডমায়ার', 'অ্যাডমায়ার', 'ট্রেসার', 'প্রোক্লেম',
   'ফরতেনজা', 'ফোরটেনজা', 'সাকসেস', 'প্রোভ্যাক্স', 'প্রোভেক্স', 'বায়োট্রিন', 'বায়ো-শিল্ড', 'বায়োশিল্ড', 'বায়োকিউর', 'ফাইটোম্যাক্স',
+  'ডেসিস',
 ]
 const BRAND_EN = new RegExp(`\\b(?:${BRANDS_EN.map((b) => b.replace(/ /g, '\\s*')).join('|')})\\b`, 'i')
 // A zero-width joiner or non-joiner can sit inside a Bengali word without changing how it looks.

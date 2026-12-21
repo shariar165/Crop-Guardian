@@ -8,12 +8,12 @@ import type { Risk } from '@/lib/data'
 import { assessRisk, classifyDays, DECISION, type RiskAssessment, type StripDay, summarizeDays } from '@/lib/risk'
 import type { HourlyForecast } from '@/lib/weather'
 
-export type CropId = 'potato' | 'paddy' | 'brinjal' | 'maize'
-export const CROP_IDS: CropId[] = ['potato', 'paddy', 'brinjal', 'maize']
+export type CropId = 'potato' | 'paddy' | 'brinjal' | 'maize' | 'mango'
+export const CROP_IDS: CropId[] = ['potato', 'paddy', 'brinjal', 'maize', 'mango']
 export const isCropId = (v: unknown): v is CropId => CROP_IDS.includes(v as CropId)
 
-export type SeasonId = 'potato' | 'boro' | 'aman' | 'brinjal' | 'maize'
-export const SEASON_IDS: SeasonId[] = ['potato', 'boro', 'aman', 'brinjal', 'maize']
+export type SeasonId = 'potato' | 'boro' | 'aman' | 'brinjal' | 'maize' | 'mango'
+export const SEASON_IDS: SeasonId[] = ['potato', 'boro', 'aman', 'brinjal', 'maize', 'mango']
 export const isSeasonId = (v: unknown): v is SeasonId => SEASON_IDS.includes(v as SeasonId)
 
 export type MonthDay = { month: number; day: number }
@@ -46,6 +46,8 @@ export const SEASONS: Record<SeasonId, SeasonSpec> = {
   // the first leaves, hence +10 days. The Dhaka rabi calendar gives 112 days; 150 leaves room for a
   // crop sown late or slowed by the cold.
   maize: { crop: 'maize', nameBn: 'ভুট্টা', startDays: 10, endDays: 150, fallback: { start: { month: 11, day: 1 }, end: { month: 7, day: 31 } } },
+  // A tree: no planting date, always in the field. The days and window are unused.
+  mango: { crop: 'mango', nameBn: 'আমবাগান', startDays: 0, endDays: 0, fallback: { start: { month: 1, day: 1 }, end: { month: 12, day: 31 } }, perennial: true },
 }
 
 // What only a weather rule needs: the disease it forecasts, the words around its risk, and the rule.
@@ -150,6 +152,19 @@ export const CROPS: Record<CropId, CropSpec> = {
     experimental: true,
     photoNote: null,
     // No weather rule: none is validated for maize's diseases or fall armyworm in Bangladesh.
+    weather: null,
+  },
+  mango: {
+    nameBn: 'আম',
+    ofBn: 'আমের',
+    // A tree has no planting date: /planting keeps its field with one button.
+    plantedQuestion: 'আমবাগান যোগ করবেন?',
+    startPhrase: 'নতুন পাতা এলে',
+    afterHarvest: 'গাছের পাতা নিয়মিত দেখুন।',
+    // The photo model's leave-one-dataset-out numbers are low (docs/model-card-mango.md).
+    experimental: true,
+    photoNote: null,
+    // No weather rule: none is validated for mango's diseases in Bangladesh.
     weather: null,
   },
 }
