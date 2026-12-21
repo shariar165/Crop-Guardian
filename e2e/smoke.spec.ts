@@ -101,6 +101,40 @@ test('/brinjal is the brinjal guide', async ({ page }) => {
   await expect(page.getByText(/সেক্স ফেরোমন ফাঁদ/).first()).toBeVisible()
 })
 
+// Maize's grey leaf spot sample: the model is sure, but its spots are small, not the narrow boxes the
+// hallmark question asks about. A "no" is "can't identify", never the residue-burning step.
+test('a sure maize grey leaf spot sample asks for the narrow boxes, and without them is "can’t identify"', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/camera?crop=maize')
+  await page.getByRole('button', { name: 'নমুনা ছবি দিয়ে দেখুন / Try a sample leaf' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /ধূসর দাগ/ }).click()
+  await expect(page).toHaveURL(/[/]result[/]uncertain$/, { timeout: 90_000 })
+  await expect(page.getByText('পাতার ধূসর দাগ')).toHaveCount(0)
+  await page.getByRole('link', { name: /১টা প্রশ্নের উত্তর দিন/ }).click()
+  await expect(page.getByRole('heading', { level: 2, name: /চারকোনা/ })).toBeVisible()
+  await page.getByRole('button', { name: /না, নেই/ }).click()
+  await expect(page.getByText('এটা আমি চিনতে পারছি না')).toBeVisible()
+  await expect(page.getByText(/পুড়িয়ে বা মাটিতে পুঁতে/)).toHaveCount(0)
+})
+
+// A healthy result is never held back, so it carries the whorl check (fall armyworm hides there) and
+// the yellow stripes the model can't tell from healthy (the unseen virus came out healthy 14 of 89).
+test('a healthy maize sample is named at once, and asks to look in the whorl', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.goto('/camera?crop=maize')
+  await page.getByRole('button', { name: 'নমুনা ছবি দিয়ে দেখুন / Try a sample leaf' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /সুস্থ পাতা/ }).click()
+  await expect(page).toHaveURL(/[/]result$/, { timeout: 90_000 })
+  await expect(page.getByText(/পাকানো কচি পাতা ফাঁক করে দেখুন/)).toBeVisible()
+  await expect(page.getByText(/লম্বা হলুদ ডোরা/)).toBeVisible()
+})
+
+test('/maize is the maize guide', async ({ page }) => {
+  await page.goto('/maize')
+  await expect(page.getByRole('heading', { name: 'ভুট্টা চাষের পরামর্শ' })).toBeVisible()
+  await expect(page.getByText(/সেক্স ফেরোমন ফাঁদ/).first()).toBeVisible()
+})
+
 // «এলাকার হিসাবে যোগ করব?» (src/lib/reports.ts): a sample leaf never reports, so the sample's result is
 // made the farmer's own. The server's answers come from here, so nothing reaches the database.
 test('a disease result can be added to the area reports with one tap, once signed in', async ({ page, context }) => {

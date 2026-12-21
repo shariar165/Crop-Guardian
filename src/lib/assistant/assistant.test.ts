@@ -142,6 +142,9 @@ test('a brand is recognised in English, Bengali and their variants, but a chemic
   // Insecticides, for brinjal's borer.
   assert.ok(hasBrand('Ripcord দিন'))
   assert.ok(hasBrand('রিপকর্ড না সেভিন?'))
+  // Insecticides for maize's fall armyworm, from the BWMRI–CIMMYT brochure.
+  assert.ok(hasBrand('ফরতেনজা না সাকসেস?'))
+  assert.ok(hasBrand('Fortenza seed treatment'))
   assert.ok(hasBrand('ক্যারাটে স্প্রে'))
   assert.ok(!hasBrand('karate class, a field marshal, I admire it'))
   assert.ok(!hasBrand('কার্বেন্ডাজিম গ্রুপের ছত্রাকনাশক'))
@@ -337,6 +340,14 @@ test('a crop is named only by whole words', () => {
     ['eggplant borer', ['brinjal']],
     ['পাতায় বেগুনি রঙের দাগ', []],
     ['আলু আর বেগুন একসাথে', ['potato', 'brinjal']],
+    ['ভুট্টার পাতায় দাগ', ['maize']],
+    ['ভুট্টায় পোকা', ['maize']],
+    ['ভূট্টাক্ষেতে পোকা', ['maize']],
+    ['ফল আর্মিওয়ার্ম কী?', ['maize']],
+    ['corn leaf blight', ['maize']],
+    // মোচা is also the banana flower, so it names no crop.
+    ['মোচা ফুটো', []],
+    ['ধান আর ভুট্টা একসাথে', ['paddy', 'maize']],
   ]
   for (const [text, crops] of cases) assert.deepEqual(namedCrops(text), crops, text)
 })

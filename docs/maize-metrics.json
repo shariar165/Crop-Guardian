@@ -1,0 +1,252 @@
+{
+ "n": {
+  "train": 10428,
+  "val": 1509,
+  "cal": 1490,
+  "test": 1487,
+  "unseen": 89
+ },
+ "n_by_class_test": {
+  "healthy": 386,
+  "maize_streak": 377,
+  "fall_armyworm": 275,
+  "gray_leaf_spot": 198,
+  "extra_other": 93,
+  "leaf_blight": 63,
+  "common_rust": 43,
+  "bacterial_leaf_streak": 40,
+  "eyespot": 12
+ },
+ "accuracy": 0.9432835820895522,
+ "macro_f1": 0.9076578759058108,
+ "ece_before": 0.052956125807406294,
+ "ece_after": 0.024132187953635788,
+ "temperature": 0.7001585364341736,
+ "qhat": 0.18752866983413696,
+ "ood_threshold": 0.047523513436317444,
+ "alpha": 0.1,
+ "per_class": {
+  "healthy": {
+   "precision": 0.969,
+   "recall": 0.972,
+   "f1-score": 0.97,
+   "support": 386.0
+  },
+  "fall_armyworm": {
+   "precision": 0.97,
+   "recall": 0.935,
+   "f1-score": 0.952,
+   "support": 275.0
+  },
+  "gray_leaf_spot": {
+   "precision": 0.935,
+   "recall": 0.949,
+   "f1-score": 0.942,
+   "support": 198.0
+  },
+  "leaf_blight": {
+   "precision": 0.855,
+   "recall": 0.841,
+   "f1-score": 0.848,
+   "support": 63.0
+  },
+  "common_rust": {
+   "precision": 0.814,
+   "recall": 0.814,
+   "f1-score": 0.814,
+   "support": 43.0
+  },
+  "bacterial_leaf_streak": {
+   "precision": 0.851,
+   "recall": 1.0,
+   "f1-score": 0.92,
+   "support": 40.0
+  }
+ },
+ "confusion": [
+  [
+   375,
+   6,
+   3,
+   1,
+   0,
+   1
+  ],
+  [
+   12,
+   257,
+   1,
+   4,
+   0,
+   1
+  ],
+  [
+   0,
+   0,
+   188,
+   4,
+   1,
+   5
+  ],
+  [
+   0,
+   2,
+   1,
+   53,
+   7,
+   0
+  ],
+  [
+   0,
+   0,
+   8,
+   0,
+   35,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   40
+  ]
+ ],
+ "coverage": 0.9809843400447428,
+ "coverage_counting_unknown_as_miss": 0.872636815920398,
+ "avg_set_size": 1.0,
+ "decisions_known": {
+  "unknown": 111,
+  "confident": 894
+ },
+ "app_outcomes": {
+  "bacterial_leaf_streak": {
+   "misleading": 0,
+   "right": 39,
+   "unknown": 1
+  },
+  "common_rust": {
+   "misleading": 0,
+   "right": 28,
+   "unknown": 15
+  },
+  "extra_other": {
+   "misleading": 0,
+   "right": 93,
+   "unknown": 0
+  },
+  "eyespot": {
+   "misleading": 0,
+   "right": 12,
+   "unknown": 0
+  },
+  "fall_armyworm": {
+   "misleading": 6,
+   "right": 235,
+   "unknown": 34
+  },
+  "gray_leaf_spot": {
+   "misleading": 5,
+   "right": 187,
+   "unknown": 6
+  },
+  "healthy": {
+   "misleading": 5,
+   "right": 336,
+   "unknown": 45
+  },
+  "leaf_blight": {
+   "misleading": 1,
+   "right": 52,
+   "unknown": 10
+  },
+  "maize_streak": {
+   "misleading": 3,
+   "right": 374,
+   "unknown": 0
+  }
+ },
+ "by_dataset": {
+  "KaraAgro": 0.9431818181818182,
+  "MLD": 0.9559471365638766,
+  "MaizeMultiFormat": 0.7974683544303798,
+  "SeasonalCorn": 0.9768339768339769
+ },
+ "ood": {
+  "false_unknown_on_known": 0.11044776119402985,
+  "unseen_n": 89,
+  "auroc_known_vs_unseen": 0.7381966571636202,
+  "unseen_called_unknown": 0.6292134831460674,
+  "unseen_called_confident": {
+   "healthy": 14,
+   "bacterial_leaf_streak": 9,
+   "gray_leaf_spot": 9,
+   "leaf_blight": 1
+  },
+  "other_n": 482,
+  "auroc_known_vs_other": 0.9880328647220329,
+  "other_called_unknown": 0.9937759336099585
+ },
+ "leave_one_dataset_out": {
+  "KaraAgro": {
+   "n": 4542,
+   "classes": [
+    "fall_armyworm",
+    "healthy"
+   ],
+   "accuracy": 0.4482606781153677,
+   "macro_f1": 0.12496457593105541,
+   "misleading": 0.23645970937912814,
+   "unknown": 0.43901365037428447
+  },
+  "MLD": {
+   "n": 1996,
+   "classes": [
+    "fall_armyworm",
+    "gray_leaf_spot",
+    "healthy",
+    "leaf_blight"
+   ],
+   "accuracy": 0.4013026052104208,
+   "macro_f1": 0.28475544229981065,
+   "misleading": 0.10170340681362726,
+   "unknown": 0.751002004008016
+  },
+  "MaizeMultiFormat": {
+   "n": 658,
+   "classes": [
+    "bacterial_leaf_streak",
+    "common_rust",
+    "gray_leaf_spot",
+    "healthy",
+    "leaf_blight"
+   ],
+   "accuracy": 0.23100303951367782,
+   "macro_f1": 0.1684008614887603,
+   "misleading": 0.1702127659574468,
+   "unknown": 0.790273556231003
+  },
+  "SeasonalCorn": {
+   "n": 2839,
+   "classes": [
+    "bacterial_leaf_streak",
+    "common_rust",
+    "gray_leaf_spot",
+    "healthy"
+   ],
+   "accuracy": 0.3642127509686509,
+   "macro_f1": 0.14875940269138752,
+   "misleading": 0.20500176118351532,
+   "unknown": 0.5875308207115182
+  }
+ },
+ "export": {
+  "model_file": "crop_guardian_maize_v1_fp16w.onnx",
+  "fp32_mb": 16.1,
+  "model_mb": 8.1,
+  "compared": 1576,
+  "max_logit_diff_vs_pytorch": 0.042595744132995605,
+  "changed_decisions_vs_pytorch": 0
+ }
+}

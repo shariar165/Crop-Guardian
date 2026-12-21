@@ -1,0 +1,57 @@
+{
+  "model_file": "crop_guardian_maize_v1_fp16w.onnx",
+  "input_name": "image",
+  "output_name": "logits",
+  "classes": [
+    "healthy",
+    "fall_armyworm",
+    "gray_leaf_spot",
+    "leaf_blight",
+    "common_rust",
+    "bacterial_leaf_streak",
+    "other"
+  ],
+  "labels_bn": {
+    "healthy": "সুস্থ",
+    "fall_armyworm": "ফল আর্মিওয়ার্ম",
+    "gray_leaf_spot": "পাতার ধূসর দাগ",
+    "leaf_blight": "পাতা ঝলসানো",
+    "common_rust": "মরিচা রোগ",
+    "bacterial_leaf_streak": "ব্যাকটেরিয়াজনিত পাতার রেখা",
+    "other": "অন্য রোগ"
+  },
+  "preprocess": {
+    "resize_shorter_side": 256,
+    "center_crop": 224,
+    "scale": 0.00392156862745098,
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "layout": "NCHW",
+    "dtype": "float32"
+  },
+  "temperature": 0.7001585364341736,
+  "conformal_qhat": 0.18752866983413696,
+  "conformal_alpha": 0.1,
+  "ood": {
+    "method": "p_other",
+    "threshold": 0.047523513436317444
+  },
+  "decision": [
+    "disease_logits = logits[0:6]",
+    "p = softmax(disease_logits / temperature)",
+    "ood_score = softmax(all logits)[6] if method == 'p_other'",
+    "set = [i for i in 0..5 if p[i] >= 1 - conformal_qhat]",
+    "if ood_score > threshold or set is empty -> 'unknown' (চিনি না)",
+    "elif len(set) == 1 -> 'confident' (নিশ্চিত), label = classes[set[0]]",
+    "else -> 'uncertain' (নিশ্চিত নই), candidates = set sorted by p desc"
+  ],
+  "provenance": "crop_training.ipynb (maize v1), 2026-12-12: EfficientNet-B0 + \"other\" (eyespot, maize_streak, othercrop:paddy, othercrop:brinjal, othercrop:mango); datasets KaraAgro, MLD, MaizeMultiFormat, SeasonalCorn; group-aware split 70/10/10/10; thresholds fitted on the cal split; FP16 weights; unseen test: maize_chlorotic_mottle_virus"
+}

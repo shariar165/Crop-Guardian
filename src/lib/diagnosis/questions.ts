@@ -10,6 +10,7 @@ export type AnswerArtKind =
   | 'riceSpots' | 'riceClean' | 'riceEye' | 'riceRound' | 'riceTipDry' | 'riceStunted' | 'riceTall' | 'riceSheath' | 'riceSheathClean'
   | 'brinjalSpots' | 'brinjalClean' | 'brinjalDots' | 'brinjalPlainSpot' | 'brinjalBored' | 'brinjalSound' | 'brinjalRings'
   | 'brinjalGrey' | 'brinjalPowder' | 'brinjalMosaic'
+  | 'maizeSpots' | 'maizeClean' | 'maizeEaten' | 'maizeCigar' | 'maizePlain' | 'maizeBoxes' | 'maizePustules' | 'maizeStreak'
 
 export type Question = {
   id: string
@@ -168,7 +169,71 @@ const BRINJAL: Question[] = [
   },
 ]
 
-export const QUESTIONS: Record<CropId, Question[]> = { potato: POTATO, paddy: PADDY, brinjal: BRINJAL }
+// Drafts from the BWMRI–CIMMYT brochure (fall armyworm, leaf blight) and textbook signs for the rest,
+// to review with BWMRI or an agronomist. Each "no" rules its class out; "yes" rules out only what
+// can't show that sign. Fall armyworm comes first: it is the costliest, and both leaf blight parity
+// photos look like its feeding holes.
+const MAIZE: Question[] = [
+  {
+    id: 'maize_symptom',
+    text: 'পাতায় কি কোনো দাগ, রেখা, ফুসকুড়ি বা খাওয়া ফুটো আছে?',
+    subject: 'পাতায় দাগ, রেখা, ফুসকুড়ি বা খাওয়া ফুটো',
+    art: { yes: 'maizeSpots', no: 'maizeClean' },
+    rulesOut: {
+      yes: ['healthy'],
+      no: ['fall_armyworm', 'leaf_blight', 'gray_leaf_spot', 'common_rust', 'bacterial_leaf_streak'],
+    },
+    about: 'healthy',
+  },
+  {
+    id: 'maize_armyworm',
+    text: 'পাতায় কি জানালার মতো পাতলা স্বচ্ছ দাগ বা খাওয়া ফুটো আছে? বা গাছের মাথার পাকানো কচি পাতার ভেতর কাঠের গুঁড়ার মতো বিষ্ঠা বা পোকা?',
+    subject: 'পাতায় স্বচ্ছ জানালার মতো দাগ বা খাওয়া ফুটো, বা মাথার পাতায় বিষ্ঠা',
+    art: { yes: 'maizeEaten', no: 'maizeClean' },
+    rulesOut: { yes: ['healthy'], no: ['fall_armyworm'] },
+    about: 'fall_armyworm',
+    confirms: 'fall_armyworm',
+  },
+  {
+    id: 'maize_cigar',
+    text: 'পাতায় কি লম্বা, চুরুটের মতো ধূসর-বাদামি দাগ আছে, যা শিরা বরাবর বড় হয়েছে?',
+    subject: 'শিরা বরাবর লম্বা, চুরুটের মতো ধূসর-বাদামি দাগ',
+    art: { yes: 'maizeCigar', no: 'maizePlain' },
+    // Rust makes pustules and the armyworm holes, not long spots.
+    rulesOut: { yes: ['healthy', 'common_rust', 'fall_armyworm'], no: ['leaf_blight'] },
+    about: 'leaf_blight',
+    confirms: 'leaf_blight',
+  },
+  {
+    id: 'maize_boxes',
+    text: 'দাগগুলো কি সরু আর চারকোনা, ধার সোজা, দুই শিরার মাঝে আটকে থাকা?',
+    subject: 'দুই শিরার মাঝে আটকে থাকা সরু, চারকোনা দাগ',
+    art: { yes: 'maizeBoxes', no: 'maizePlain' },
+    rulesOut: { yes: ['healthy', 'common_rust', 'fall_armyworm'], no: ['gray_leaf_spot'] },
+    about: 'gray_leaf_spot',
+    confirms: 'gray_leaf_spot',
+  },
+  {
+    id: 'maize_rust',
+    text: 'পাতায় কি ছোট, উঁচু, লালচে-বাদামি ফুসকুড়ি আছে, যা আঙুলে ঘষলে মরিচার মতো গুঁড়া লাগে?',
+    subject: 'আঙুলে মরিচার মতো গুঁড়া লাগা ছোট উঁচু ফুসকুড়ি',
+    art: { yes: 'maizePustules', no: 'maizeClean' },
+    rulesOut: { yes: ['healthy'], no: ['common_rust'] },
+    about: 'common_rust',
+    confirms: 'common_rust',
+  },
+  {
+    id: 'maize_streak',
+    text: 'পাতাটা আলোর দিকে ধরুন: শিরার মাঝে সরু লম্বা রেখা দিয়ে কি আলো আসে, আর রেখার কিনারা ঢেউখেলানো?',
+    subject: 'শিরার মাঝে আলো আসা সরু রেখা, কিনারা ঢেউখেলানো',
+    art: { yes: 'maizeStreak', no: 'maizePlain' },
+    rulesOut: { yes: ['healthy', 'common_rust', 'fall_armyworm'], no: ['bacterial_leaf_streak'] },
+    about: 'bacterial_leaf_streak',
+    confirms: 'bacterial_leaf_streak',
+  },
+]
+
+export const QUESTIONS: Record<CropId, Question[]> = { potato: POTATO, paddy: PADDY, brinjal: BRINJAL, maize: MAIZE }
 
 const after = (candidates: string[], q: Question, answer: Answer) =>
   answer === 'unsure' ? candidates : candidates.filter((id) => !q.rulesOut[answer].includes(id))

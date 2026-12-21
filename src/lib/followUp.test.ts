@@ -16,7 +16,7 @@ describe('followUp', () => {
     assert.deepEqual(parseFollowUp(JSON.stringify(f)), f)
     assert.equal(parseFollowUp(null), null)
     assert.equal(parseFollowUp('not json'), null)
-    assert.equal(parseFollowUp(JSON.stringify({ ...f, crop: 'maize' })), null)
+    assert.equal(parseFollowUp(JSON.stringify({ ...f, crop: 'wheat' })), null)
     assert.equal(parseFollowUp(JSON.stringify({ ...f, date: '10 Nov' })), null)
   })
 })

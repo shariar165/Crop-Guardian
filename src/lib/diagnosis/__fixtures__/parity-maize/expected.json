@@ -1,0 +1,318 @@
+[
+  {
+    "file": "healthy_0.jpg",
+    "group": "healthy",
+    "source": "KaraAgro/healthy_01/healthy_01/healthy_01/71-11_0_40_jpeg.rf.7d0120306a1a8a909b4746caf6913d2c.jpg",
+    "logits": [
+      5.54933,
+      -1.50754,
+      -1.65137,
+      -0.92669,
+      -3.05957,
+      -1.48252,
+      1.54025
+    ],
+    "decision": "confident",
+    "candidates": [
+      "healthy"
+    ],
+    "probs": [
+      0.9998,
+      0.0,
+      0.0,
+      0.0001,
+      0.0,
+      0.0
+    ],
+    "ood_score": 0.0178
+  },
+  {
+    "file": "healthy_1.jpg",
+    "group": "healthy",
+    "source": "SeasonalCorn/Seasonal Corn Leaf Disease Dataset A Multi-Year Collection for Robust Analysis/Corn leaf disease dataset/Final corn dataset/Healthy/IMG_20240210_162026.jpg",
+    "logits": [
+      5.67107,
+      -1.58372,
+      -0.23469,
+      -2.20642,
+      -1.01853,
+      -1.32822,
+      -1.16965
+    ],
+    "decision": "confident",
+    "candidates": [
+      "healthy"
+    ],
+    "probs": [
+      0.9996,
+      0.0,
+      0.0002,
+      0.0,
+      0.0001,
+      0.0
+    ],
+    "ood_score": 0.0011
+  },
+  {
+    "file": "healthy_2.jpg",
+    "group": "healthy",
+    "source": "SeasonalCorn/Seasonal Corn Leaf Disease Dataset A Multi-Year Collection for Robust Analysis/Corn leaf disease dataset/Final corn dataset/Healthy/IMG_20240210_162026.png",
+    "logits": [
+      5.64064,
+      -1.58496,
+      -0.16856,
+      -2.19663,
+      -1.0494,
+      -1.2491,
+      -1.21392
+    ],
+    "decision": "confident",
+    "candidates": [
+      "healthy"
+    ],
+    "probs": [
+      0.9996,
+      0.0,
+      0.0002,
+      0.0,
+      0.0001,
+      0.0001
+    ],
+    "ood_score": 0.001
+  },
+  {
+    "file": "healthy_3.jpg",
+    "group": "healthy",
+    "source": "MLD/MLD A Multi-Class Maize Leaf Disease Image Dataset/Maize dataset/Maize dataset/Healthy/Healthy_114.JPG",
+    "logits": [
+      5.39223,
+      -0.68647,
+      -1.05714,
+      -0.79365,
+      -1.57172,
+      -0.80554,
+      -1.1264
+    ],
+    "decision": "confident",
+    "candidates": [
+      "healthy"
+    ],
+    "probs": [
+      0.9994,
+      0.0002,
+      0.0001,
+      0.0001,
+      0.0,
+      0.0001
+    ],
+    "ood_score": 0.0015
+  },
+  {
+    "file": "disease_0.jpg",
+    "group": "bacterial_leaf_streak",
+    "source": "MaizeMultiFormat/An Open-Source Multi-Format Maize Leaf Image Datas/maize (corn) leaf images/RAW_Image/Bacterial_Leaf_Streak/IMG_123.jpeg",
+    "logits": [
+      -1.05483,
+      -1.09149,
+      -0.68614,
+      -1.82432,
+      -0.607,
+      4.45077,
+      -0.39097
+    ],
+    "decision": "confident",
+    "candidates": [
+      "bacterial_leaf_streak"
+    ],
+    "probs": [
+      0.0004,
+      0.0004,
+      0.0006,
+      0.0001,
+      0.0007,
+      0.9977
+    ],
+    "ood_score": 0.0077
+  },
+  {
+    "file": "disease_1.jpg",
+    "group": "leaf_blight",
+    "source": "MLD/MLD A Multi-Class Maize Leaf Disease Image Dataset/Maize dataset/Maize dataset/Leaf_Blight/Leaf_Blight_151.JPG",
+    "logits": [
+      -1.23118,
+      -0.20641,
+      -0.51287,
+      4.42127,
+      -1.17709,
+      -1.45682,
+      -0.499
+    ],
+    "decision": "confident",
+    "candidates": [
+      "leaf_blight"
+    ],
+    "probs": [
+      0.0003,
+      0.0013,
+      0.0009,
+      0.9969,
+      0.0003,
+      0.0002
+    ],
+    "ood_score": 0.0071
+  },
+  {
+    "file": "disease_2.jpg",
+    "group": "leaf_blight",
+    "source": "MLD/MLD A Multi-Class Maize Leaf Disease Image Dataset/Maize dataset/Maize dataset/Leaf_Blight/Leaf_Blight_115.JPG",
+    "logits": [
+      -1.17156,
+      -0.51946,
+      -1.43632,
+      4.46733,
+      -0.45456,
+      0.02303,
+      0.01554
+    ],
+    "decision": "confident",
+    "candidates": [
+      "leaf_blight"
+    ],
+    "probs": [
+      0.0003,
+      0.0008,
+      0.0002,
+      0.996,
+      0.0009,
+      0.0017
+    ],
+    "ood_score": 0.0112
+  },
+  {
+    "file": "disease_3.jpg",
+    "group": "gray_leaf_spot",
+    "source": "MLD/MLD A Multi-Class Maize Leaf Disease Image Dataset/Maize dataset/Maize dataset/Gray_Spot/Gray_Spot_10.JPG",
+    "logits": [
+      -1.47001,
+      -1.59869,
+      4.96738,
+      1.32758,
+      -0.82085,
+      -2.01863,
+      -1.07481
+    ],
+    "decision": "confident",
+    "candidates": [
+      "gray_leaf_spot"
+    ],
+    "probs": [
+      0.0001,
+      0.0001,
+      0.994,
+      0.0055,
+      0.0003,
+      0.0
+    ],
+    "ood_score": 0.0023
+  },
+  {
+    "file": "unseen_disease_0.jpg",
+    "group": "maize_chlorotic_mottle_virus",
+    "source": "SeasonalCorn/Seasonal Corn Leaf Disease Dataset A Multi-Year Collection for Robust Analysis/Corn leaf disease dataset/Final corn dataset/Maize Chlorotic Mottle Virus/IMG_20230103_162328.jpg",
+    "logits": [
+      -0.1117,
+      -0.75392,
+      -0.48535,
+      0.24041,
+      0.05509,
+      -0.69037,
+      0.30593
+    ],
+    "decision": "unknown",
+    "candidates": [],
+    "probs": [
+      0.1871,
+      0.0747,
+      0.1097,
+      0.3093,
+      0.2374,
+      0.0819
+    ],
+    "ood_score": 0.2202
+  },
+  {
+    "file": "unseen_disease_1.jpg",
+    "group": "maize_chlorotic_mottle_virus",
+    "source": "SeasonalCorn/Seasonal Corn Leaf Disease Dataset A Multi-Year Collection for Robust Analysis/Corn leaf disease dataset/Final corn dataset/Maize Chlorotic Mottle Virus/DSC_1763.JPG",
+    "logits": [
+      0.62261,
+      -1.32483,
+      -0.35016,
+      -0.07332,
+      -0.32702,
+      0.3879,
+      -0.71444
+    ],
+    "decision": "unknown",
+    "candidates": [],
+    "probs": [
+      0.3768,
+      0.0233,
+      0.0939,
+      0.1394,
+      0.0971,
+      0.2695
+    ],
+    "ood_score": 0.0759
+  },
+  {
+    "file": "unseen_disease_2.jpg",
+    "group": "maize_chlorotic_mottle_virus",
+    "source": "SeasonalCorn/Seasonal Corn Leaf Disease Dataset A Multi-Year Collection for Robust Analysis/Corn leaf disease dataset/Final corn dataset/Maize Chlorotic Mottle Virus/DSC_1793.JPG",
+    "logits": [
+      1.37995,
+      1.09769,
+      -1.48041,
+      -1.61781,
+      -1.1669,
+      1.15771,
+      -0.11298
+    ],
+    "decision": "unknown",
+    "candidates": [],
+    "probs": [
+      0.4076,
+      0.2724,
+      0.0069,
+      0.0056,
+      0.0107,
+      0.2968
+    ],
+    "ood_score": 0.0758
+  },
+  {
+    "file": "unseen_disease_3.jpg",
+    "group": "maize_chlorotic_mottle_virus",
+    "source": "SeasonalCorn/Seasonal Corn Leaf Disease Dataset A Multi-Year Collection for Robust Analysis/Corn leaf disease dataset/Final corn dataset/Maize Chlorotic Mottle Virus/DSC_1755.JPG",
+    "logits": [
+      -0.20114,
+      -1.41679,
+      0.10735,
+      -1.1569,
+      -2.44527,
+      -0.89231,
+      3.40965
+    ],
+    "decision": "unknown",
+    "candidates": [],
+    "probs": [
+      0.2943,
+      0.0518,
+      0.4572,
+      0.0751,
+      0.0119,
+      0.1096
+    ],
+    "ood_score": 0.9102
+  }
+]
