@@ -44,6 +44,13 @@ export const aboutMedicine = (text: string): boolean => MEDICINE_WORD.test(text)
 const APP_WORD = /রং|রঙ|ঝুঁকি|অ্যাপ/
 export const neverOffTopic = (text: string): boolean => aboutMedicine(text) || APP_WORD.test(text)
 
+// Which company or product to buy: the officer's to say for every crop, so no crop need be asked first.
+const PRODUCT_WORD = /কোম্পানি|ব্র্যান্ড|ব্রান্ড|\bbrand|\bcompany/i
+export const asksForProduct = (text: string): boolean => hasBrand(text) || (MEDICINE_WORD.test(text) && PRODUCT_WORD.test(text))
+
+// How to get the alerts is the same for every crop.
+export const aboutSms = (text: string): boolean => /\bsms\b|এসএমএস|মেসেজ/i.test(text)
+
 // What a colour means, or what to do on it, is never the rule question, though the prompt says so
 // with this very example: a model still set wantsRule on "হোমে লাল রং মানে কী?" once, and the farmer
 // got the rule's sentence (humidity, hours) instead of what red means. Only the quoted rule obeys this.
@@ -127,6 +134,22 @@ export const KEEP_CHECKING_LINE = 'আবহাওয়া শুকনো থ�
 
 export const BRAND_REFERRAL ='কোন ওষুধ দেবেন, উপসহকারী কৃষি কর্মকর্তার কাছে জেনে নিন। মাত্রা: বোতলের লেবেল অনুযায়ী।'
 
+// A question typed in words can't confirm a disease, and a pulled plant can't be put back. The result
+// screen shows these steps only once the farmer has confirmed the sign (`confirmedSteps` in
+// content.ts), so an answer giving one says to confirm first. Clearing up after harvest, picking
+// insects by hand and cutting out a borer's shoot with the insect in it are not that.
+export const CONFIRM_FIRST_LINE = 'কিছু তুলে বা কেটে নষ্ট করার আগে অ্যাপে ছবি তুলে বা কৃষি কর্মকর্তাকে দেখিয়ে নিশ্চিত হয়ে নিন।'
+const DESTROYS = new RegExp('(?:গাছ|পাতা|ডাল).*(?:পুঁতে|পুড়িয়ে|উপড়|ছেঁটে|কেটে|তুলে (?:ফেল|নষ্ট|দূরে))'.normalize('NFC'))
+const NOT_THE_CROP = new RegExp('তোলার পর|পুরোনো|অবশিষ্ট|স্তূপ|ডিম|পোকা হাতে'.normalize('NFC'))
+const SAYS_CONFIRM = new RegExp('নিশ্চিত (?:হলে|হয়ে|হওয়ার পর)'.normalize('NFC'))
+export const destroysPlants = (sentence: string): boolean => {
+  const plain = sentence.replace(ZERO_WIDTH, '').normalize('NFC')
+  return DESTROYS.test(plain) && !NOT_THE_CROP.test(plain) && !SAYS_CONFIRM.test(plain)
+}
+
+// Some models end a Bengali sentence with the Chinese full stop.
+export const tidyStops = (text: string): string => text.replace(/\s*。\s*/g, '। ').trim()
+
 // Sentences end at the dari, a full stop, ! or ? followed by a space, or at a line break; so "২.৫"
 // stays one number.
 const sentencesOf = (text: string): string[] =>
@@ -138,15 +161,19 @@ const sentencesOf = (text: string): string[] =>
 // An answer that names a brand becomes the officer referral: the sentences around a name are about
 // that product too. Otherwise drops any sentence that gives a dose and says to follow the label
 // instead, drops any that says spraying isn't needed and says to keep checking the leaves instead,
-// then caps the length at a sentence boundary.
+// puts CONFIRM_FIRST_LINE before the first that destroys plants, then caps the length at a sentence
+// boundary (so the cap can drop the step but never keep it without the line).
 export function sanitizeAnswer(answer: string): { text: string; redacted: boolean; named: boolean } {
   if (hasBrand(answer)) return { text: BRAND_REFERRAL, redacted: false, named: true }
-  const sentences = sentencesOf(answer)
+  const sentences = sentencesOf(tidyStops(answer))
   const noDose = sentences.filter((s) => !hasDose(s))
   const kept = noDose.filter((s) => !saysNoNeed(s))
   const redacted = kept.length < sentences.length
   if (noDose.length < sentences.length && !kept.some((s) => s.includes('লেবেল অনুযায়ী'))) kept.push(DOSE_LINE)
   if (kept.length < noDose.length && !kept.includes(KEEP_CHECKING_LINE)) kept.push(KEEP_CHECKING_LINE)
+
+  const destroys = kept.findIndex(destroysPlants)
+  if (destroys >= 0 && !kept.slice(0, destroys).includes(CONFIRM_FIRST_LINE)) kept.splice(destroys, 0, CONFIRM_FIRST_LINE)
 
   let text = ''
   for (const s of kept) {
@@ -158,7 +185,7 @@ export function sanitizeAnswer(answer: string): { text: string; redacted: boolea
 
 // Models slip other scripts into Bengali ("也就") and echo prompt words ("সOURCES"). Latin is fine
 // only for words the farmer's sources use, or the two every farmer sees on screen.
-const FOREIGN_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Devanagari}]/u
+const FOREIGN_SCRIPT = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Devanagari}\u3000-\u303F]/u
 const ALWAYS_LATIN = ['sms', 'whatsapp']
 
 const numbersIn = (text: string): string[] => fromBnDigits(text).match(/\d+(?:\.\d+)?/g) ?? []

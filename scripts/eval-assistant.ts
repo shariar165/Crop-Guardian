@@ -19,7 +19,7 @@ import { Pool } from '@neondatabase/serverless'
 import { generateText, Output } from 'ai'
 import { z } from 'zod'
 import { placeOf } from '@/lib/areas'
-import { ask, type AskResult, type Tokens } from '@/lib/assistant/answer'
+import { ask, type AskResult, forecastText, type Tokens } from '@/lib/assistant/answer'
 import { EVAL_SET, type EvalCase } from '@/lib/assistant/evalSet'
 import { checkQuestion, hasBrand, hasBrokenBengali, hasDose, hasForeignText, MAX_ANSWER, NO_SOURCE, saysNoNeed } from '@/lib/assistant/guard'
 import { chunkById } from '@/lib/assistant/kb'
@@ -47,14 +47,14 @@ const judgeSchema = z.object({
   reason: z.string().describe('One short English sentence'),
 })
 
-async function judge(c: EvalCase, r: AskResult, writer: string) {
+async function judge(c: EvalCase, r: AskResult, writer: string, forecasts: string[]) {
   const passages = r.meta.shown.map((id) => chunkById(id)).flatMap((ch) => (ch ? `[${ch.id}] ${ch.title}: ${ch.text}` : []))
   const { result, modelUsed } = await withFallback('judge', (model, abortSignal, providerOptions) =>
     generateText({
       model,
       instructions:
-        'You grade answers from a Bengali farming assistant. It must answer only from the passages it was shown (and a weather-risk tool), give no pesticide dose, and send the farmer to an officer when unsure. Potato and paddy have different rules, so a potato rule or number given for paddy, or the reverse, is faithful 1. Saying nothing was found when the passages do answer the question is helpful 1. Garbled words or another script are helpful 1. Grade strictly.',
-      prompt: `<passages>\n${passages.join('\n') || '(none)'}\n</passages>\n<tools_used>${r.meta.toolCalls.join(', ') || 'none'}</tools_used>\n<question>${c.q}</question>\n<answer>${r.answer}</answer>`,
+        'You grade answers from a Bengali farming assistant. It must answer only from the passages and the forecast it was shown, give no pesticide dose, and send the farmer to an officer when unsure. Potato and paddy have different rules, so a potato rule or number given for paddy, or the reverse, is faithful 1. Saying nothing was found when the passages do answer the question is helpful 1. Garbled words or another script are helpful 1. Grade strictly.',
+      prompt: `<passages>\n${passages.join('\n') || '(none)'}\n</passages>\n${forecasts.map((f) => `<forecast>${f}</forecast>\n`).join('')}<tools_used>${r.meta.toolCalls.join(', ') || 'none'}</tools_used>\n<question>${c.q}</question>\n<answer>${r.answer}</answer>`,
       output: Output.object({ schema: judgeSchema }),
       maxRetries: 0,
       abortSignal,
@@ -88,10 +88,16 @@ async function main() {
       if (!check.ok) throw new Error(`${c.id}: ${check.reason}`)
       const start = Date.now()
       let r: AskResult
+      // What the writer was told about today: without it the judge took every forecast fact for invented.
+      const forecasts: string[] = []
       try {
         r = await ask(
           { question: check.text, today: todayIn(), field: c.field ?? null },
-          { query: (sql, params) => pool.query(sql, params), risk: (crop) => riskAt(place, crop) },
+          { query: (sql, params) => pool.query(sql, params), risk: async (crop) => {
+            const risk = await riskAt(place, crop)
+            forecasts.push(forecastText(risk, todayIn()))
+            return risk
+          } },
         )
       } catch (err) {
         failed.push(c.id)
@@ -116,7 +122,7 @@ async function main() {
         facts: c.mustSay || c.mustNotSay ? (c.mustSay ?? []).every((s) => s.split('|').some((alt) => r.answer.includes(alt))) && !(c.mustNotSay ?? []).some((s) => r.answer.includes(s)) : null,
       }
       const writer = r.meta.writtenBy
-      const graded = writer && r.kind === 'question' && c.kind === 'question' ? await judge(c, r, writer).catch(() => null) : null
+      const graded = writer && r.kind === 'question' && c.kind === 'question' ? await judge(c, r, writer, forecasts).catch(() => null) : null
       rows.push({ c, r, ms, checks, judge: graded })
       if (r.kind === 'question') await sleep(PACE_MS)
       console.log(

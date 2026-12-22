@@ -14,6 +14,7 @@ import { alertMessage } from '@/lib/alerts'
 import { CROP_IDS, ruleOf, WEATHER_CROPS } from '@/lib/crops'
 import { RISK_VIEW } from '@/lib/data'
 import { allSteps, CLASS_CONTENT } from '@/lib/diagnosis/content'
+import { PHOTO_CROPS } from '@/lib/diagnosis/crops'
 import { GUIDE, GUIDE_SUMMARY, INTRO, RISK_MEANING, RISK_RULE } from '@/lib/guide'
 import { GUIDE_CROPS, GUIDES } from '@/lib/cropGuides'
 
@@ -750,4 +751,93 @@ test('a question is never mistaken for a greeting', async () => {
   const { looksLikeQuestion } = await import('./guard')
   for (const q of ['ছত্রাকনাশক প্রতি লিটারে কত গ্রাম দেব?', 'আলু কখন লাগাব', 'পাতায় দাগ কেন', 'নমস্কার, আমার আলুর পাতা সব হলুদ হয়ে যাচ্ছে দেখছি']) assert.ok(looksLikeQuestion(q), q)
   for (const g of ['আসসালামু আলাইকুম', 'নমস্কার', 'ধন্যবাদ', 'hello']) assert.ok(!looksLikeQuestion(g), g)
+})
+
+test('steps that destroy plants come after the line that says to confirm first', async () => {
+  const { CONFIRM_FIRST_LINE, destroysPlants } = await import('./guard')
+  // From the eval of 22 Dec 2026: answers to a farmer who had only described the leaf.
+  for (const a of [
+    'আক্রান্ত পাতা ও গাছ তুলে মাটিতে পুঁতে ফেলুন।',
+    'দাগওয়ালা নিচের পাতা তুলে মাটিতে পুঁতে ফেলুন।',
+    'নেতানো গাছ আলুসহ তুলে দূরে পুঁতে ফেলুন।',
+    'শুকানো ডাল আক্রান্ত অংশের কিছুটা নিচ থেকে কেটে সরিয়ে পুড়িয়ে ফেলুন।',
+    'আক্রান্ত গাছ উপড়ে ফেলুন।',
+  ]) {
+    assert.ok(destroysPlants(a), a)
+    const out = sanitizeAnswer(`জমি ঘুরে দেখুন। ${a} সেচ কমান।`).text
+    assert.equal(out, `জমি ঘুরে দেখুন। ${CONFIRM_FIRST_LINE} ${a} সেচ কমান।`)
+    assert.equal(sanitizeAnswer(out).text, out)
+  }
+  for (const a of [
+    'শেষ তোলার পর পুরোনো গাছ দ্রুত তুলে নষ্ট করুন।',
+    'ফসল তোলার পর আক্রান্ত গাছের অবশিষ্ট অংশ পুড়িয়ে বা মাটিতে পুঁতে নষ্ট করুন।',
+    'পাতায় ডিমের গাদা আর দল বেঁধে থাকা সদ্য ফোটা পোকা হাতে তুলে মেরে ফেলুন।',
+    'পাতার ছবি তুলে দেখুন।',
+    'ভেজা আলু সরিয়ে ফেলুন।',
+    'সপ্তাহে অন্তত একবার নেতানো ডগা পোকাসহ কেটে পুড়িয়ে ফেলুন।',
+    'কৃষি কর্মকর্তা দেখে নিশ্চিত হলে আক্রান্ত গাছ তুলে পুঁতে ফেলুন।',
+  ]) {
+    assert.ok(!destroysPlants(a), a)
+    assert.equal(sanitizeAnswer(a).text, a)
+  }
+})
+
+test('the length cap never keeps a destroying step without its line', async () => {
+  const { CONFIRM_FIRST_LINE, MAX_ANSWER } = await import('./guard')
+  const step = 'আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন।'
+  for (let pad = 500; pad <= MAX_ANSWER; pad += 10) {
+    const out = sanitizeAnswer(`${'ক'.repeat(pad)}। ${step}`).text
+    assert.ok(out.length <= MAX_ANSWER, String(pad))
+    if (out.includes(step)) assert.ok(out.includes(CONFIRM_FIRST_LINE), String(pad))
+  }
+})
+
+test('every passage puts its plant-destroying steps behind the condition', () => {
+  for (const crop of PHOTO_CROPS) {
+    for (const [id, c] of Object.entries(CLASS_CONTENT[crop])) {
+      const chunk = KB.find((k) => k.id === (crop === 'potato' ? `disease.${id}` : `disease.${crop}.${id}`))
+      if (!chunk || !c.confirmedSteps) continue
+      const [before, after] = chunk.text.split('নিশ্চিত হলে তবেই:')
+      for (const s of c.confirmedSteps) assert.ok(!before.includes(s) && after?.includes(s), `${chunk.id}: ${s}`)
+    }
+  }
+})
+
+test('an answer that destroys plants also offers the officer', async () => {
+  const { CONFIRM_FIRST_LINE } = await import('./guard')
+  fakeGroq({ answer: 'আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন।', sources: ['potato.blight'], escalate: false })
+  const r = await ask({ question: 'আমার আলুর পাতায় দাগ, কী করব?', today }, withDb)
+  assert.ok(r.answer.startsWith(CONFIRM_FIRST_LINE))
+  assert.equal(r.escalate, true)
+})
+
+test('a question naming a crop is searched even when the first model calls it off topic', async () => {
+  fakeGroq({ answer: 'জমি ঘুরে দেখুন।', sources: ['potato.soil'], escalate: false }, 'off_topic')
+  assert.equal((await ask({ question: 'আলুর জমি কেমন হবে?', today }, withDb)).answer, 'জমি ঘুরে দেখুন।')
+  mock.restoreAll()
+  // A market price is still out of scope: the answer model says so.
+  fakeGroq({ answer: OUT_OF_SCOPE, sources: [], escalate: false }, 'off_topic')
+  const r = await ask({ question: 'আজ ঢাকায় আলুর দাম কত?', today }, withDb)
+  assert.equal(r.answer, OUT_OF_SCOPE)
+  assert.equal(r.kind, 'off_topic')
+  mock.restoreAll()
+  // With no model left to answer, the first reading stands: no passage about something else.
+  fakeGroq('not json', 'off_topic')
+  assert.equal((await ask({ question: 'আজ ঢাকায় আলুর দাম কত?', today }, withDb)).answer, OUT_OF_SCOPE)
+})
+
+test('which company to buy from, and how the SMS works, need no crop', async () => {
+  fakeGroq({ answer: 'SMS চালু করতে অ্যাকাউন্টে যান।', sources: [], escalate: false }, 'question', null, { wantsRisk: true })
+  const brand = await ask({ question: 'কোন কোম্পানির ওষুধ সবচেয়ে ভালো?', today }, withDb)
+  assert.equal(brand.answer, BRAND_REFERRAL)
+  assert.equal(brand.escalate, true)
+  assert.equal(brand.askCrop, false)
+  assert.equal((await ask({ question: 'বিপদের SMS কীভাবে পাব?', today }, withDb)).askCrop, false)
+  // Which medicine for spots still depends on the crop.
+  assert.equal((await ask({ question: 'পাতায় দাগের ওষুধ কী?', today }, withDb)).askCrop, true)
+})
+
+test('a Chinese full stop becomes a dari, and other Chinese punctuation is refused', () => {
+  assert.equal(sanitizeAnswer('জমি ঘুরে দেখুন。সেচ কমান。').text, 'জমি ঘুরে দেখুন। সেচ কমান।')
+  assert.ok(hasForeignText('জমি ঘুরে、দেখুন।'))
 })
