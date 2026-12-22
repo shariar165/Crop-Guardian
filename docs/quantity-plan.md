@@ -347,7 +347,8 @@ The unseen test becomes a disease none of the sources trains: Paddy Doctor's `ba
 - Maize leaves were not too narrow: all 12 parity photos pass potato's camera limits, so maize keeps them and has no quality exceptions. Three showcase samples: a field photo of a healthy leaf, grey leaf spot (whose spots don't look like the question's boxes, so the e2e test answers "no") and the unseen virus.
 - The fall armyworm fact sheet was not found. Armyworm and leaf blight follow the Bengali BWMRI–CIMMYT brochure (2024, hdl.handle.net/10568/155539) without its doses and brands (its brands are now in the guard); rust is only named there, grey leaf spot and bacterial leaf streak not at all, so their advice is `toCheck`. The season (sowing +10 to +150 days, 1 Nov – 31 Jul without a date) is a draft from the brochure and the BAMIS maize calendars.
 - No Bangladeshi record of bacterial leaf streak was found: its result sends the farmer to the officer, and it stays out of the area reports and their SMS (`unreported` in `PHOTO_SPECS`) until BWMRI confirms it.
-- Grey leaf spot's SMS name is «ভুট্টায় ধূসর»: «ভুট্টায় ধূসর দাগ» is 2 characters over one SMS.
+- Grey leaf spot's SMS name is «ভুট্টায় ছাইদাগ»: «ভুট্টায় ধূসর দাগ» is 2 characters over one SMS.
+- The brochure's chemical groups for leaf blight are left out: the result and the guide say to ask the officer which fungicide.
 
 ---
 
