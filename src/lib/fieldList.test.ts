@@ -36,12 +36,14 @@ describe('validFieldsIn', () => {
 })
 
 describe('validFields on the real registry', () => {
-  it('reads what phones already store, and needs a date for every season it has now', () => {
+  it('reads what phones already store, and needs a date for every season but the tree', () => {
     assert.deepEqual(validFields([{ season: 'boro', planted: '2026-01-10' }, { season: 'potato', planted: '2025-11-01' }]), [
       { season: 'potato', planted: '2025-11-01' },
       { season: 'boro', planted: '2026-01-10' },
     ])
-    assert.deepEqual(validFields([{ season: 'aman', planted: null }, { season: 'mango', planted: null }]), [])
+    assert.deepEqual(validFields([{ season: 'aman', planted: null }, { season: 'potol', planted: null }]), [])
+    // Mango is a tree: its field has no date.
+    assert.deepEqual(validFields([{ season: 'mango', planted: '2026-01-10' }, { season: 'mango', planted: null }]), [{ season: 'mango', planted: null }])
   })
 })
 

@@ -353,7 +353,94 @@ const MAIZE: Record<string, ClassContent> = {
   },
 }
 
-export const CLASS_CONTENT: Record<CropId, Record<string, ClassContent>> = { potato: POTATO, paddy: PADDY, brinjal: BRINJAL, maize: MAIZE }
+// BARI (RARS Burirhat) and BAU plant pathology: Sarker, Islam and Hossain (2016), J. Agricultural
+// Science 8(1), a survey of mango nurseries in Chapai Nawabganj, Rajshahi, Dinajpur and Mymensingh
+// and a spray trial at BAU. Only the signs are taken from it: the trial was on seedlings, not grown
+// trees (its source line says so), so its chemical groups are left out and the officer chooses.
+const MANGO_STUDY: Source = {
+  label: 'সূত্র: বারি ও বাকৃবি, আমের চারার রোগ ও দমন গবেষণা (২০১৬)',
+  href: 'https://doi.org/10.5539/jas.v8n1p205',
+}
+const RECHECK_MANGO = '৭–১০ দিন পর নতুন পাতা দেখুন, দাগ বাড়লে আবার ছবি তুলুন'
+// Sooty mould, unseen in training, came out as powdery mildew or canker 73 of 492 times; it is a
+// black coating that rubs off, left by sap-sucking insects.
+const SOOTY = 'পাতায় কালো ঝুলের মতো আস্তরণ, যা ঘষলে উঠে যায়? তাহলে পাতার নিচে বা কচি ডগায় রস চোষা পোকা আছে কি না দেখে কৃষি কর্মকর্তাকে দেখান'
+
+// Drafts to read with BARI's fruit researchers or an agronomist. The signs of anthracnose, powdery mildew
+// and die-back follow the BARI/BAU study; canker and gall midge have no Bangladeshi source (toCheck).
+const MANGO: Record<string, ClassContent> = {
+  anthracnose: {
+    smsName: 'আমে এনথ্রাকনোজ',
+    en: 'Anthracnose',
+    sign: 'পাতার আগা বা কিনারায় এলোমেলো বাদামি-কালো দাগ; বড় হয়ে পাতা ফুটো বা ছেঁড়া-ছেঁড়া হয়, কচি পাতা ঝুলে শুকিয়ে যায়',
+    banner: { text: 'কচি পাতা আর মুকুলে ছড়ায় — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
+    steps: [
+      // The study's sprays were tested on seedlings, so no group is named here (nor below).
+      SPRAY,
+      'কচি পাতায় রোগ বেশি ধরে: নতুন পাতা এলে বেশি নজর রাখুন',
+      RECHECK_MANGO,
+    ],
+    notConfirmed: ['দাগ ছোট, কালো আর কোনাচে, চারপাশে হলুদ বলয়? তাহলে পাতাটা কৃষি কর্মকর্তাকে দেখান'],
+    source: MANGO_STUDY,
+  },
+  powdery_mildew: {
+    smsName: 'আমে পাউডারি',
+    en: 'Powdery mildew',
+    sign: 'কচি পাতায় সাদা বা ধূসর পাউডারের মতো গুঁড়া; কচি পাতা কুঁকড়ে যায়',
+    banner: { text: 'কচি পাতা আর মুকুল নষ্ট করে — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
+    steps: [
+      SPRAY,
+      RECHECK_MANGO,
+    ],
+    notConfirmed: [SOOTY],
+    source: MANGO_STUDY,
+  },
+  die_back: {
+    smsName: 'আমে আগা মরা',
+    en: 'Die-back',
+    sign: 'ডালের আগা থেকে পাতা বাদামি হয়ে শুকায়, পাতার কিনারা ওপরে গুটিয়ে যায়; ডালের ছাল কালচে হয়',
+    banner: { text: 'ডাল থেকে ডালে নামে — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
+    confirmedSteps: ['শুকানো ডাল আক্রান্ত অংশের কিছুটা নিচ থেকে কেটে সরিয়ে পুড়িয়ে ফেলুন'],
+    steps: [
+      SPRAY,
+      'বড় গাছে ডাল শুকাতে থাকলে কৃষি কর্মকর্তাকে দেখান',
+      RECHECK_MANGO,
+    ],
+    // The pruning has no Bangladeshi source yet; the spray and the signs do.
+    toCheck: true,
+  },
+  bacterial_canker: {
+    smsName: 'আমে ক্যাংকার',
+    en: 'Bacterial canker',
+    sign: 'পাতায় ছোট ছোট কালো, কোনাচে দাগ, শিরার মাঝে আটকে থাকে, চারপাশে হলুদ বলয়; দাগ উঁচু আর খসখসে',
+    banner: { text: 'বৃষ্টি আর বাতাসে ছড়ায় — কৃষি কর্মকর্তাকে দেখান', tone: 'watch' },
+    confirmedSteps: ['বেশি আক্রান্ত পাতা আর ডাল ছেঁটে পুড়িয়ে ফেলুন'],
+    steps: ['কোন ওষুধ দেবেন, উপসহকারী কৃষি কর্মকর্তার কাছে জেনে নিন। ' + LABEL, 'ঝড়-বৃষ্টির পর নতুন পাতা আর কচি ফল দেখুন', RECHECK_MANGO],
+    notConfirmed: [SOOTY],
+    toCheck: true,
+  },
+  gall_midge: {
+    smsName: 'আমে গল মাছি',
+    en: 'Gall midge',
+    sign: 'পাতার দুই পিঠে ছোট ছোট উঁচু গোটা, আঁচিলের মতো; পরে গোটার জায়গা বাদামি হয়ে ফুটো হতে পারে',
+    banner: { text: 'কচি পাতায় ডিম পাড়ে — কৃষি কর্মকর্তাকে দেখান', tone: 'watch' },
+    confirmedSteps: ['বেশি গোটাওয়ালা কচি পাতা ছেঁটে মাটিতে পুঁতে ফেলুন'],
+    steps: [
+      `কীটনাশক দিতে হলে কোনটা, কখন দেবেন, উপসহকারী কৃষি কর্মকর্তার কাছে জেনে নিন। ${LABEL}`,
+      'নতুন পাতা আসার সময় গাছ বেশি দেখুন',
+      RECHECK_MANGO,
+    ],
+    toCheck: true,
+  },
+  healthy: {
+    en: 'Healthy',
+    sign: 'দাগ, গুঁড়া বা গোটা নেই, পাতা সবুজ ও সতেজ',
+    banner: { text: 'এই পাতায় রোগ বা পোকার লক্ষণ নেই', tone: 'ok' },
+    steps: [SOOTY, 'অন্য ডালের পাতা, বিশেষ করে কচি পাতা আর মুকুলও দেখুন', 'নতুন দাগ দেখলে আবার ছবি তুলুন'],
+  },
+}
+
+export const CLASS_CONTENT: Record<CropId, Record<string, ClassContent>> = { potato: POTATO, paddy: PADDY, brinjal: BRINJAL, maize: MAIZE, mango: MANGO }
 
 const CROP_SOURCE: Record<CropId, Source> = {
   potato: { label: 'সূত্র: কৃষি সম্প্রসারণ অধিদপ্তরের নির্দেশিকা', href: 'https://dae.gov.bd' },
@@ -362,6 +449,8 @@ const CROP_SOURCE: Record<CropId, Source> = {
   brinjal: { label: 'সূত্র: কৃষি সম্প্রসারণ অধিদপ্তর', href: 'https://dae.gov.bd' },
   // Only a healthy maize result uses it, for its whorl check.
   maize: MAIZE_IPM,
+  // Only a healthy mango result uses it.
+  mango: MANGO_STUDY,
 }
 
 export const contentOf = (crop: CropId, id: string): ClassContent | undefined => CLASS_CONTENT[crop][id]

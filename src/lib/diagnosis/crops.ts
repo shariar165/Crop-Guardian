@@ -142,11 +142,38 @@ export const PHOTO_SPECS: Record<CropId, PhotoCropSpec> = {
     // No Bangladeshi record of bacterial leaf streak was found; BWMRI has to confirm it first.
     unreported: ['bacterial_leaf_streak'],
   },
+  mango: {
+    configUrl: '/model/mango/crop_guardian_mango_config.json',
+    labelsBn: {
+      anthracnose: 'অ্যানথ্রাকনোজ',
+      bacterial_canker: 'ব্যাকটেরিয়াল ক্যাংকার',
+      die_back: 'আগা মরা',
+      gall_midge: 'গল মাছি',
+      healthy: 'সুস্থ',
+      powdery_mildew: 'পাউডারি মিলডিউ',
+    },
+    // Every training photo is a leaf picked off and laid on white or pale paper, so the camera asks
+    // for that: a leaf on the tree, against other leaves, is a photo the model never saw.
+    photos: {
+      top: { title: 'দাগওয়ালা পাতাটা ছিঁড়ে কাছ থেকে তুলুন', sub: 'পারলে হালকা রঙের কাগজের ওপর রেখে তুলুন', counter: 'প্রথম পাতা', name: 'প্রথম পাতা', inPhoto: 'প্রথম ছবিতে' },
+      under: { title: 'এবার আরেকটা আক্রান্ত পাতা তুলুন', sub: 'অন্য ডাল থেকে নিলে ভালো', counter: 'প্রথম পাতা তোলা হয়েছে', name: 'দ্বিতীয় পাতা', inPhoto: 'দ্বিতীয়টায়' },
+    },
+    subjectOfBn: 'পাতার',
+    // Leave-one-dataset-out accuracy is 61–72% (docs/model-card-mango.md).
+    validation: 'পরীক্ষামূলক: নতুন এলাকার ছবিতে এখনো নির্ভরযোগ্য নয়',
+    riskLabel: null,
+    // A mango leaf is long and narrow: the healthy parity photos fill 0.23–0.28 of the frame, so
+    // potato's 0.25 would ask half of them to come closer.
+    leaf: { absent: LEAF_LIMITS.absent, near: 0.2 },
+    // Up to 12% of answers on a never-seen dataset were confident and wrong, and the unseen sooty
+    // mould was no better than chance for p_other (AUROC 0.50): 59 of 492 came out powdery mildew.
+    confirmDiseases: true,
+  },
 }
 
 // Crops whose model and config are in public/model. Add a crop once the training notebook's export
 // is in place; the tests check the files, the classes, the advice and the questions.
-export const PHOTO_CROPS: CropId[] = ['potato', 'paddy', 'brinjal', 'maize']
+export const PHOTO_CROPS: CropId[] = ['potato', 'paddy', 'brinjal', 'maize', 'mango']
 
 export const canDiagnose = (crop: CropId) => PHOTO_CROPS.includes(crop)
 

@@ -370,6 +370,15 @@ The unseen test becomes a disease none of the sources trains: Paddy Doctor's `ba
 - `CROP_WORD` has exact words only: আম, আমের, আমে, আমগাছ, আমবাগান, mango. Tests: «আমার আলুতে দাগ» is potato, «আমি ধান লাগিয়েছি» is paddy, «আমের পাতায় দাগ» is mango.
 - Advice sources from BARI's fruit research in Rajshahi and Chapainawabganj.
 
+**Landed (22 Dec 2026, v1 from `crop_training.ipynb` on 12 Dec).** Six classes: healthy, anthracnose, gall midge, powdery mildew, bacterial canker, die-back; cutting weevil trained as "other", sooty mould unseen. What the data turned out to be:
+
+- LODO accuracy 61–72% (MLD-BD 61.4%, MangoLeafBd2 71.7%), with 4.5–12.4% confident wrong answers, so `confirmDiseases: true` and one confirming question per class. MangoLeafBD (CC BY-NC 3.0) is train only and has no LODO row. The FP16 export changed 3 of 1,070 decisions; the model card gives the count only, not the list.
+- Sooty mould is at chance for p_other (AUROC 0.50): 85% «চিনি না», but 59 of 492 confidently powdery mildew. So powdery mildew is asked first and asks for white or grey powder that comes off on a finger, its "no" points to a black coating and sap-sucking insects, and a healthy mango result asks about the black coating. Both powdery mildew parity photos look to us more like sooty mould.
+- Every photo is a picked leaf on white or paper, so the camera asks for a picked leaf, on light paper if possible. "Come closer" is at a green share of 0.2 (the healthy parity photos fill 0.23–0.28); one canker leaf on grey paper (luma 58.7) is a quality exception. Five camera chips now fit one row at 360 px.
+- The perennial season from PR 1 is used for the first time: «আমবাগান», no date, one button. «আম» in the assistant takes only the listed endings, so আমার, আমি, আমরা and আমন aren't mango (tested).
+- BARI's fruit-research pages and the DAE PDFs could not be reached. Advice follows one BARI (RARS Burirhat) and BAU study of mango nursery seedlings in four districts (Sarker, Islam and Hossain, *J. Agric. Sci.* 2016, doi:10.5539/jas.v8n1p205), without its brands, doses or chemical groups: it tested seedlings, and the guide says so. The results say to ask the officer which fungicide; only the guide mentions the Trichoderma biofungicide. Canker, gall midge and the die-back pruning have no Bangladeshi source: `toCheck`.
+- SMS names fit one SMS: «আমে এনথ্রাকনোজ» (the label's «অ্যানথ্রাকনোজ» is 2 characters too long), «আমে পাউডারি», «আমে ক্যাংকার», «আমে আগা মরা», «আমে গল মাছি».
+
 ---
 
 ## PR 9 — «এলাকার খবর» (area reports)

@@ -102,4 +102,6 @@ export const QUALITY_EXCEPTIONS: Record<string, string> = {
   'brinjal/unseen_disease_0.jpg': 'bright: a background-removed cut-out on white',
   'brinjal/unseen_disease_1.jpg': 'bright: a background-removed cut-out on white',
   'brinjal/unseen_disease_3.jpg': 'bright: a background-removed cut-out on white',
+  // An MLD-BD canker leaf on grey paper in dim light: 58.7, just under the darkness limit of 60.
+  'mango/disease_2.jpg': 'dark: a leaf on grey paper in dim light',
 }

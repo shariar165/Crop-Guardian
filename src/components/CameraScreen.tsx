@@ -62,12 +62,12 @@ function useLinkParam(name: string): string | null {
   )
 }
 
-// Shown only once more than one crop has a model. Switching starts a fresh pair of photos. More than
-// four crops wrap onto a second row rather than squeeze.
+// Shown only once more than one crop has a model. Switching starts a fresh pair of photos. Five crops
+// fit one row at 360 px; more crops, or larger text, wrap onto a second row rather than squeeze.
 function CropSwitch({ crop, onPick, disabled }: { crop: CropId; onPick: (c: CropId) => void; disabled: boolean }) {
   if (PHOTO_CROPS.length < 2) return null
   return (
-    <div role="radiogroup" aria-label="কোন ফসলের পাতা" className="flex flex-wrap justify-center gap-2">
+    <div role="radiogroup" aria-label="কোন ফসলের পাতা" className="flex flex-wrap justify-center gap-1.5">
       {PHOTO_CROPS.map((c) => (
         <button
           key={c}
@@ -76,7 +76,7 @@ function CropSwitch({ crop, onPick, disabled }: { crop: CropId; onPick: (c: Crop
           aria-checked={c === crop}
           disabled={disabled}
           onClick={() => c !== crop && onPick(c)}
-          className={`min-h-10 min-w-[4.5rem] rounded-full px-4 text-base font-bold ${
+          className={`min-h-10 min-w-12 rounded-full px-3 text-base font-bold ${
             c === crop ? 'border-0 bg-sun text-ink' : 'border-2 border-cream/50 bg-transparent text-cream'
           }`}
         >

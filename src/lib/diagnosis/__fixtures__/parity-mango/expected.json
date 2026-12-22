@@ -1,0 +1,318 @@
+[
+  {
+    "file": "healthy_0.jpg",
+    "group": "healthy",
+    "source": "MLD-BD/MLD-BD A Comprehensive Image Dataset for Mango Leaf Disease Detection in Bangladesh/Mango_V2/Mango_V2/Main image File/healthy/(446).jpg",
+    "logits": [
+      5.38985,
+      -1.43135,
+      -0.84942,
+      -0.4344,
+      -1.48654,
+      -1.35867,
+      -0.49499
+    ],
+    "decision": "confident",
+    "candidates": [
+      "healthy"
+    ],
+    "probs": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ood_score": 0.0028
+  },
+  {
+    "file": "healthy_1.jpg",
+    "group": "healthy",
+    "source": "MLD-BD/MLD-BD A Comprehensive Image Dataset for Mango Leaf Disease Detection in Bangladesh/Mango_V2/Mango_V2/Main image File/healthy/(439).jpg",
+    "logits": [
+      4.93476,
+      -0.99937,
+      -0.84038,
+      -0.90181,
+      -1.0647,
+      -0.77567,
+      -0.79655
+    ],
+    "decision": "confident",
+    "candidates": [
+      "healthy"
+    ],
+    "probs": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ood_score": 0.0032
+  },
+  {
+    "file": "healthy_2.jpg",
+    "group": "healthy",
+    "source": "MLD-BD/MLD-BD A Comprehensive Image Dataset for Mango Leaf Disease Detection in Bangladesh/Mango_V2/Mango_V2/Main image File/healthy/(473).jpg",
+    "logits": [
+      4.9016,
+      -0.76535,
+      -0.76555,
+      -0.91315,
+      -1.12773,
+      -0.68456,
+      -0.87039
+    ],
+    "decision": "confident",
+    "candidates": [
+      "healthy"
+    ],
+    "probs": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ood_score": 0.0031
+  },
+  {
+    "file": "healthy_3.jpg",
+    "group": "healthy",
+    "source": "MLD-BD/MLD-BD A Comprehensive Image Dataset for Mango Leaf Disease Detection in Bangladesh/Mango_V2/Mango_V2/Main image File/healthy/(500).jpg",
+    "logits": [
+      4.84092,
+      -0.80342,
+      -0.7198,
+      -0.97409,
+      -1.30709,
+      -0.56022,
+      -1.08324
+    ],
+    "decision": "confident",
+    "candidates": [
+      "healthy"
+    ],
+    "probs": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ood_score": 0.0026
+  },
+  {
+    "file": "disease_0.jpg",
+    "group": "powdery_mildew",
+    "source": "MangoLeafBd2/Mango_Leaf_Bd_dataset/Mango Leaf Origianl/Mango Leaf Origianl/Powdery Mildew/Powdery Mildew_10.jpg",
+    "logits": [
+      -1.50124,
+      -0.56472,
+      -0.58551,
+      4.40512,
+      -1.47828,
+      -1.1473,
+      -0.80331
+    ],
+    "decision": "confident",
+    "candidates": [
+      "powdery_mildew"
+    ],
+    "probs": [
+      0.0,
+      0.0,
+      0.0,
+      0.9999,
+      0.0,
+      0.0
+    ],
+    "ood_score": 0.0053
+  },
+  {
+    "file": "disease_1.jpg",
+    "group": "powdery_mildew",
+    "source": "MangoLeafBd2/Mango_Leaf_Bd_dataset/Mango Leaf Origianl/Mango Leaf Origianl/Powdery Mildew/Powdery Mildew_117.jpg",
+    "logits": [
+      -1.04458,
+      -0.62475,
+      -0.2819,
+      4.51522,
+      -1.13879,
+      -1.21565,
+      -1.26926
+    ],
+    "decision": "confident",
+    "candidates": [
+      "powdery_mildew"
+    ],
+    "probs": [
+      0.0,
+      0.0,
+      0.0,
+      0.9999,
+      0.0,
+      0.0
+    ],
+    "ood_score": 0.003
+  },
+  {
+    "file": "disease_2.jpg",
+    "group": "bacterial_canker",
+    "source": "MLD-BD/MLD-BD A Comprehensive Image Dataset for Mango Leaf Disease Detection in Bangladesh/Mango_V2/Mango_V2/Main image File/Bacterial_Canker/(10).jpg",
+    "logits": [
+      -0.95935,
+      -0.32088,
+      -1.7107,
+      -1.45214,
+      4.80153,
+      -0.88148,
+      -0.57255
+    ],
+    "decision": "confident",
+    "candidates": [
+      "bacterial_canker"
+    ],
+    "probs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0
+    ],
+    "ood_score": 0.0045
+  },
+  {
+    "file": "disease_3.jpg",
+    "group": "anthracnose",
+    "source": "MLD-BD/MLD-BD A Comprehensive Image Dataset for Mango Leaf Disease Detection in Bangladesh/Mango_V2/Mango_V2/Main image File/Anthracnose/(129).jpg",
+    "logits": [
+      -1.15986,
+      4.21801,
+      -0.69643,
+      -0.88389,
+      -1.18146,
+      -1.27025,
+      -0.84703
+    ],
+    "decision": "confident",
+    "candidates": [
+      "anthracnose"
+    ],
+    "probs": [
+      0.0,
+      0.9999,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ood_score": 0.0061
+  },
+  {
+    "file": "unseen_disease_0.jpg",
+    "group": "sooty_mould",
+    "source": "MangoLeafBD/MangoLeafBD Dataset/Sooty Mould/IMG_20211212_143240 (Custom).jpg",
+    "logits": [
+      1.26664,
+      0.07423,
+      0.6898,
+      1.0987,
+      -1.96319,
+      -1.73574,
+      -1.75085
+    ],
+    "decision": "unknown",
+    "candidates": [],
+    "probs": [
+      0.4811,
+      0.0385,
+      0.1419,
+      0.3371,
+      0.0005,
+      0.0008
+    ],
+    "ood_score": 0.0172
+  },
+  {
+    "file": "unseen_disease_1.jpg",
+    "group": "sooty_mould",
+    "source": "MangoLeafBD/MangoLeafBD Dataset/Sooty Mould/IMG_20211212_143259 (Custom).jpg",
+    "logits": [
+      1.79288,
+      -2.24609,
+      1.41713,
+      1.93335,
+      -1.76544,
+      -0.67079,
+      -2.40516
+    ],
+    "decision": "unknown",
+    "candidates": [],
+    "probs": [
+      0.3567,
+      0.0001,
+      0.161,
+      0.4802,
+      0.0002,
+      0.0019
+    ],
+    "ood_score": 0.005
+  },
+  {
+    "file": "unseen_disease_2.jpg",
+    "group": "sooty_mould",
+    "source": "MangoLeafBD/MangoLeafBD Dataset/Sooty Mould/IMG_20211108_120956 (Custom).jpg",
+    "logits": [
+      -1.24636,
+      -1.53732,
+      -0.55283,
+      2.51337,
+      2.34979,
+      -2.01349,
+      -0.56369
+    ],
+    "decision": "unknown",
+    "candidates": [],
+    "probs": [
+      0.0002,
+      0.0001,
+      0.0009,
+      0.585,
+      0.4138,
+      0.0
+    ],
+    "ood_score": 0.0231
+  },
+  {
+    "file": "unseen_disease_3.jpg",
+    "group": "sooty_mould",
+    "source": "MangoLeafBD/MangoLeafBD Dataset/Sooty Mould/IMG_20211108_122310 (Custom).jpg",
+    "logits": [
+      -0.86707,
+      -3.06016,
+      -0.3723,
+      3.10123,
+      3.09033,
+      -1.88462,
+      -1.64587
+    ],
+    "decision": "unknown",
+    "candidates": [],
+    "probs": [
+      0.0001,
+      0.0,
+      0.0003,
+      0.5055,
+      0.494,
+      0.0
+    ],
+    "ood_score": 0.0042
+  }
+]

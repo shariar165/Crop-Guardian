@@ -224,8 +224,55 @@ const MAIZE_SOURCES: GuideSource[] = [
   { label: 'কৃষি সম্প্রসারণ অধিদপ্তর ও বামিস, ভুট্টার (রবি) ফসল-আবহাওয়া পঞ্জিকা, ঢাকা অঞ্চল', href: 'https://www.bamis.gov.bd/res/public/calendars/2019/06/16/1871.pdf' },
 ]
 
-export const GUIDES: Partial<Record<CropId, CropGuideSection[]>> = { potato: POTATO_GUIDE, brinjal: BRINJAL_GUIDE, maize: MAIZE_GUIDE }
-export const GUIDE_SOURCES: Partial<Record<CropId, GuideSource[]>> = { potato: POTATO_SOURCES, brinjal: BRINJAL_SOURCES, maize: MAIZE_SOURCES }
+// One Bangladeshi study (BARI and BAU, on nursery seedlings): only its findings and chemical groups,
+// never its brands or doses.
+const MANGO_STUDY_SHORT = 'বারি ও বাকৃবি, আমের চারার রোগ গবেষণা, ২০১৬'
+const MANGO_GUIDE: CropGuideSection[] = [
+  {
+    id: 'nursery',
+    title: 'চারা থেকেই সাবধান',
+    icon: 'sprout',
+    lines: [
+      'চাঁপাইনবাবগঞ্জ, রাজশাহী, দিনাজপুর আর ময়মনসিংহের নার্সারিতে আমের চারায় নয়টা রোগ পাওয়া গেছে। অ্যানথ্রাকনোজ, লাল মরিচা, বিকৃতি, পাতার দাগ আর পাউডারি মিলডিউ ছিল সব জায়গায়।',
+      'রোগা চারা বাগানে রোগ নিয়ে যায়। সুস্থ চারা দিয়ে বাগান শুরু করুন।',
+      'কচি পাতায় রোগ বেশি ধরে: নতুন পাতা এলে গাছ বেশি দেখুন।',
+    ],
+    source: MANGO_STUDY_SHORT,
+  },
+  {
+    id: 'signs',
+    title: 'পাতার রোগ চেনা',
+    icon: 'fog',
+    lines: [
+      'অ্যানথ্রাকনোজ: পাতার আগা বা কিনারায় এলোমেলো বাদামি দাগ, বড় হয়ে পাতা ফুটো বা ছেঁড়া-ছেঁড়া হয়। কচি পাতা ঝুলে শুকায়।',
+      'পাউডারি মিলডিউ: কচি পাতায় সাদা বা ধূসর পাউডারের মতো গুঁড়া, পাতা কুঁকড়ে যায়।',
+      'আগা মরা: ডালের ছাল আগা থেকে কিছুটা নিচে কালচে হয়, কচি ডাল শুকায়, পাতা বাদামি হয়ে কিনারা ওপরে গুটিয়ে যায়।',
+      'শুটি মোল্ড: পাতায় কালো ঝুলের মতো আস্তরণ, ঘষলে সহজে উঠে যায়।',
+      'পাতার দাগ (ব্যাকটেরিয়া): পাতার আগার দিকে ছোট ছোট পানিভেজা দাগ, পরে কালো, শিরার মাঝে কোনাচে, চারপাশে হলুদ বলয়।',
+    ],
+    link: { href: '/camera?crop=mango', label: 'আমের পাতার ছবি তুলুন' },
+    source: MANGO_STUDY_SHORT,
+  },
+  {
+    id: 'control',
+    title: 'দমন',
+    icon: 'warn',
+    lines: [
+      'গবেষণায় ট্রাইকোডার্মার জৈব ছত্রাকনাশক চারার বেশির ভাগ রোগ কমিয়েছে। পাওয়া যায় কি না, কৃষি কর্মকর্তার কাছে জেনে নিন।',
+      'রাসায়নিক ছত্রাকনাশক লাগলে কোনটা দেবেন, কৃষি কর্মকর্তার কাছে জেনে নিন। মাত্রা: বোতলের লেবেল অনুযায়ী।',
+      'গবেষণাটা চারায়, বড় গাছে নয়। বড় গাছের জন্য উপজেলা কৃষি অফিসের পরামর্শ নিন।',
+    ],
+    link: { href: '/camera?crop=mango', label: 'আমের পাতার ছবি তুলুন' },
+    source: MANGO_STUDY_SHORT,
+  },
+]
+
+const MANGO_SOURCES: GuideSource[] = [
+  { label: 'সরকার, ইসলাম ও হোসেন (বারি, রংপুর; বাংলাদেশ কৃষি বিশ্ববিদ্যালয়), বাংলাদেশে আমের চারার প্রধান রোগ ও তার পরিবেশবান্ধব দমন। জার্নাল অব এগ্রিকালচারাল সায়েন্স ৮(১), ২০১৬', href: 'https://doi.org/10.5539/jas.v8n1p205' },
+]
+
+export const GUIDES: Partial<Record<CropId, CropGuideSection[]>> = { potato: POTATO_GUIDE, brinjal: BRINJAL_GUIDE, maize: MAIZE_GUIDE, mango: MANGO_GUIDE }
+export const GUIDE_SOURCES: Partial<Record<CropId, GuideSource[]>> = { potato: POTATO_SOURCES, brinjal: BRINJAL_SOURCES, maize: MAIZE_SOURCES, mango: MANGO_SOURCES }
 
 // The crops with a guide page, in registry order of GUIDES.
 export const GUIDE_CROPS = Object.keys(GUIDES) as CropId[]
