@@ -7,7 +7,21 @@ import { KB } from '@/lib/assistant/kb'
 import { MODELS } from '@/lib/assistant/models'
 import { PROMPT_VERSION } from '@/lib/assistant/prompts'
 import { DIVISIONS } from '@/lib/areas'
-import { parseBacktest, parseEvalSummary, parseFieldPhotoAbout, parseFieldPhotoHeadline, parseFindings, parseLeaveOneOut } from '@/lib/docsData'
+import type { CropId } from '@/lib/crops'
+import { contentOf } from '@/lib/diagnosis/content'
+import { PHOTO_CROPS, PHOTO_SPECS } from '@/lib/diagnosis/crops'
+import {
+  parseBacktest,
+  parseDatasetCredits,
+  parseEvalSummary,
+  parseFieldPhotoAbout,
+  parseFieldPhotoHeadline,
+  parseFindings,
+  parseLeaveOneOut,
+  parseMetrics,
+  parseUnseenClass,
+  pct,
+} from '@/lib/docsData'
 
 export const metadata = { title: 'Sobujbidhi (সবুজবিধি) — how it works' }
 
@@ -20,11 +34,29 @@ const read = (file: string) => {
   return existsSync(path) ? readFileSync(path, 'utf8') : ''
 }
 
+// English names for this page only; the app's names are in src/lib/crops.ts.
+const CROP_EN: Record<CropId, string> = { potato: 'Potato', paddy: 'Paddy (rice)', brinjal: 'Brinjal (eggplant)', maize: 'Maize', mango: 'Mango' }
+const cardOf = (crop: CropId) => (crop === 'potato' ? 'model-card.md' : `model-card-${crop}.md`)
+
+// One crop's photo model, from its model card and metrics file. Potato's came from an external
+// notebook that wrote no metrics file, so its numbers show as not measured.
+function coverageOf(crop: CropId) {
+  const card = read(cardOf(crop))
+  const spec = PHOTO_SPECS[crop]
+  const classes = Object.keys(spec.labelsBn)
+    .filter((id) => id !== 'healthy')
+    .map((id) => {
+      const c = contentOf(crop, id)
+      return c?.pest ? `${c.en} (pest)` : (c?.en ?? id)
+    })
+  return { crop, classes, confirms: spec.confirmDiseases, credits: parseDatasetCredits(card), metrics: parseMetrics(read(`${crop}-metrics.json`)), unseen: parseUnseenClass(card)?.replace(/_/g, ' ') ?? null }
+}
+
 const districts = DIVISIONS.flatMap((v) => v.districts)
 const unions = districts.flatMap((d) => d.upazilas.flatMap((u) => u.unions))
 
 const AI_STACK: { part: string; how: string; where: string }[] = [
-  { part: 'Leaf diagnosis', how: 'EfficientNet-B0 fine-tuned on field photos, exported to ONNX; temperature scaling, a conformal prediction set (α = 0.1) and an out-of-distribution score', where: 'On the phone (onnxruntime-web in a Web Worker), offline. Photos never leave the phone.' },
+  { part: 'Leaf diagnosis', how: 'One EfficientNet-B0 per crop, fine-tuned on public photo datasets (Bangladeshi for every crop but potato), exported to ONNX with FP16 weights; temperature scaling, a conformal prediction set (α = 0.1) and an out-of-distribution score', where: 'On the phone (onnxruntime-web in a Web Worker), offline. Photos never leave the phone.' },
   { part: 'Weather risk', how: 'Hutton criteria for potato late blight, a draft rule for rice blast; no ML, so every alert can be explained', where: 'Server, Open-Meteo forecast per union' },
   { part: 'কৃষি সহায়ক (assistant)', how: `RAG over the app's own advice: ${MODELS.rewrite} reads the question, hybrid search (pgvector + Bengali full-text, fused by reciprocal rank), ${MODELS.rerank} reranks, ${MODELS.answer} answers with tools and a structured output`, where: `Server, free-tier provider APIs (Groq, Google, OpenRouter); falls back to ${MODELS.fallbacks.join(', ')}` },
   { part: 'MCP server', how: 'find_union, get_risk, get_season_risk, search_guide, diagnosis_classes and the advice as a resource, over Streamable HTTP', where: '/api/mcp, for an officer’s or partner’s AI tools' },
@@ -41,11 +73,12 @@ const SAFETY = [
 // The first limit quotes the Bangladeshi field-photo test once docs/field-photo-test.md exists.
 const photoLimit = (misleading: string | undefined) =>
   misleading
-    ? `The diagnosis thresholds were fitted on Indonesian field photos. On a small set of Bangladeshi field photos from another dataset, misleading answers were ${misleading} (see “What we tested and what failed” for which photos); recalibrating on Bangladeshi photos is next, then 7-day follow-ups from farmers, which are weaker labels than an expert gives.`
-    : 'The diagnosis thresholds were fitted on Indonesian field photos, not Bangladeshi ones; held-out public field datasets are the next step, then 7-day follow-ups from farmers, which are weaker labels than an expert gives.'
+    ? `The potato model’s thresholds were fitted on Indonesian field photos. On a small set of Bangladeshi field photos from another dataset, misleading answers were ${misleading} (see “What we tested and what failed” for which photos); recalibrating on Bangladeshi photos is next, then 7-day follow-ups from farmers, which are weaker labels than an expert gives.`
+    : 'The potato model’s thresholds were fitted on Indonesian field photos, not Bangladeshi ones; held-out public field datasets are the next step, then 7-day follow-ups from farmers, which are weaker labels than an expert gives.'
 
 const LIMITS = [
   'Neither weather rule is validated against dated outbreaks in Bangladesh (see “What we tested and what failed”), so potato and paddy risk are both labelled experimental in the app, and the ledger counts no money saved.',
+  'No photo model has been tested on Bangladeshi farmers’ own phone photos yet; potato’s 67 BARI station photos are the only field test.',
   'The assistant knows only what the app’s advice says; it is a way to find that advice, not an agronomist.',
 ]
 
@@ -72,7 +105,18 @@ export default function DocsPage() {
   const heldOut = parseLeaveOneOut(read('model-card-paddy.md'))
   const fieldPhotos = parseFieldPhotoHeadline(read('field-photo-test.md'))
   const fieldPhotoAbout = parseFieldPhotoAbout(read('field-photo-test.md'))
-  const limits = [photoLimit(fieldPhotos.find((r) => r.measure.startsWith('Misleading'))?.result), ...LIMITS]
+  const coverage = PHOTO_CROPS.map(coverageOf)
+  const fieldMisleading = fieldPhotos.find((r) => r.measure.startsWith('Misleading'))?.result
+  const newCrops = coverage.filter((c) => c.metrics?.heldOut)
+  const lowest = Math.min(...newCrops.map((c) => c.metrics!.heldOut!.min))
+  const highest = Math.max(...newCrops.map((c) => c.metrics!.heldOut!.max))
+  const short = (c: { crop: CropId }) => CROP_EN[c.crop].split(' ')[0].toLowerCase()
+  const unconfirmed = newCrops.filter((c) => !c.confirms)
+  const limits = [
+    photoLimit(fieldMisleading),
+    `The ${newCrops.map(short).join(', ')} models are ${pct(lowest)}–${pct(highest)} accurate on a dataset they never saw (see “Crops and photo models”). Every result says so, and every crop${unconfirmed.length > 0 ? ` but ${unconfirmed.map(short).join(', ')}` : ''} names a disease only after the farmer confirms its hallmark.`,
+    ...LIMITS,
+  ]
 
   return (
     <div className="flex flex-1 flex-col">
@@ -81,8 +125,8 @@ export default function DocsPage() {
       <div className="flex flex-col gap-3 px-4 pb-6 text-[0.9375rem] leading-[1.5]">
         <Section title="সবুজবিধি (Sobujbidhi)">
           <p className="m-0">
-            A Bengali, phone-first app that tells potato farmers in northern Bangladesh when late blight weather is coming, recognises the disease from a leaf photo on the
-            phone, and admits when it is unsure. Late blight can cut the country’s potato yield by up to 30%, and many farmers spray every week by the calendar whatever the
+            A Bengali, phone-first app that tells potato farmers in Bangladesh when late blight weather is coming (and paddy farmers when blast weather is, as a draft), recognises
+            diseases and pests from photos of {PHOTO_CROPS.length} crops on the phone ({coverage.map(short).join(', ')}), and admits when it is unsure. Late blight can cut the country’s potato yield by up to 30%, and many farmers spray every week by the calendar whatever the
             weather.
           </p>
           <ul className="m-0 grid grid-cols-3 gap-2 p-0 text-center">
@@ -168,6 +212,45 @@ export default function DocsPage() {
           </p>
         </Section>
 
+        <Section title="Crops and photo models">
+          <p className="m-0">
+            Each crop’s model is judged by how it does on a whole dataset it never saw, because a farmer’s phone in a new district is that case. The test split comes from the same
+            datasets as training, so it is always higher.
+          </p>
+          {coverage.map((c) => (
+            <div key={c.crop} className="flex flex-col gap-1 border-l-4 border-sun pl-3">
+              <h3 className="m-0 text-[1rem] font-bold">{CROP_EN[c.crop]}</h3>
+              <table className="w-full border-collapse text-[0.8125rem]">
+                <tbody>
+                  {[
+                    ['Names', `${c.classes.join(', ')}${c.confirms ? '; named only after the farmer confirms its hallmark' : ''}`],
+                    ['Data', c.credits.length > 0 ? c.credits.map((d) => `${d.name} – ${d.place}`).join('; ') : 'see its model card'],
+                    ['Test split', c.metrics ? pct(c.metrics.testAccuracy) : 'not measured'],
+                    [
+                      'A dataset it never saw',
+                      c.metrics?.heldOut
+                        ? `${pct(c.metrics.heldOut.min)}–${pct(c.metrics.heldOut.max)}, up to ${pct(c.metrics.heldOut.misleadingMax)} misleading`
+                        : c.metrics
+                          ? 'not measured (one dataset)'
+                          : 'not measured',
+                    ],
+                    ['Unseen disease called unknown', c.metrics && c.unseen ? `${pct(c.metrics.unseenUnknown)} of ${c.metrics.unseenPhotos} (${c.unseen})` : 'not measured'],
+                    ['Field photos', c.crop === 'potato' && fieldMisleading ? `BARI station photos: ${fieldMisleading} misleading` : 'none yet'],
+                  ].map(([k, v]) => (
+                    <tr key={k} className="border-b border-line align-top">
+                      <td className="w-28 py-1 pr-2 text-muted">{k}</td>
+                      <td className="py-1">{v}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+          <p className="m-0 text-[0.875rem] text-muted">
+            From docs/model-card*.md and docs/*-metrics.json. Misleading is a confident wrong answer, or a shortlist without the true class. Unknown is «চিনি না».
+          </p>
+        </Section>
+
         <Section title="How AI is used">
           <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
             {AI_STACK.map((a) => (
@@ -182,7 +265,7 @@ export default function DocsPage() {
 
         <Section title="Evidence">
           <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5">
-            <li>App = notebook: the app’s preprocessing and decision give the training notebook’s result on all 12 reference images (parity.test.ts).</li>
+            <li>App = notebook: for each crop, the app’s preprocessing and decision give the training notebook’s result on its 12 reference images (parity.test.ts).</li>
             <li>Risk rule replayed over three winters with two weather reanalyses (docs/risk-backtest.md); rice blast over three Boro and Aman seasons.</li>
             <li>Over 200 automated tests, including no-dose, SMS length and two-line text limits.</li>
           </ul>
@@ -192,8 +275,9 @@ export default function DocsPage() {
               <tbody>
                 {evalSummary.map((r) => (
                   <tr key={r.check} className="border-b border-line">
-                    <td className="py-1 pr-2">{r.check}</td>
-                    <td className="py-1 text-right font-semibold whitespace-nowrap">{r.result}</td>
+                    <td className="w-1/2 py-1 pr-2">{r.check}</td>
+                    {/* Some results are long lists (tokens by model): they wrap rather than widen the page. */}
+                    <td className="py-1 text-right font-semibold [overflow-wrap:anywhere]">{r.result}</td>
                   </tr>
                 ))}
               </tbody>
@@ -201,6 +285,25 @@ export default function DocsPage() {
           ) : (
             <p className="m-0 text-muted">Not run yet: npx tsx scripts/eval-assistant.ts --write.</p>
           )}
+        </Section>
+
+        <Section title="Data credits">
+          <p className="m-0">The photo models were trained on these public datasets. Thank you to their authors.</p>
+          {coverage.map((c) => (
+            <div key={c.crop} className="flex flex-col gap-1">
+              <h3 className="m-0 text-[1rem] font-bold">{CROP_EN[c.crop]}</h3>
+              <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-[0.875rem]">
+                {c.credits.map((d) => (
+                  <li key={d.url}>
+                    <a href={d.url} className="font-semibold text-teal">
+                      {d.name}
+                    </a>
+                    {`. ${d.authors.replace(/\.$/, '')}. ${d.place}. ${d.licence}${d.note ? `; ${d.note}` : ''}.`}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </Section>
 
         <Section title="Safety and privacy">

@@ -2,7 +2,20 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { parseBacktest, parseEvalSummary, parseFieldPhotoAbout, parseFieldPhotoHeadline, parseFindings, parseLeaveOneOut, tableRows } from '@/lib/docsData'
+import { PHOTO_CROPS } from '@/lib/diagnosis/crops'
+import {
+  parseBacktest,
+  parseDatasetCredits,
+  parseEvalSummary,
+  parseFieldPhotoAbout,
+  parseFieldPhotoHeadline,
+  parseFindings,
+  parseLeaveOneOut,
+  parseMetrics,
+  parseUnseenClass,
+  pct,
+  tableRows,
+} from '@/lib/docsData'
 
 test('table rows skip the header and divider of each table', () => {
   const md = '| A | B |\n|---|--:|\n| 1 | 2 |\n\ntext\n\n| C |\n|---|\n| 3 |'
@@ -57,4 +70,44 @@ test('the committed field-photo report keeps the camera check out of its headlin
   assert.match(parseFieldPhotoAbout(md), /224×224/)
   // Under 10 photos a percentage looks surer than it is.
   for (const m of md.matchAll(/(\d+) of (\d+)( \(\d+%\))?/g)) if (Number(m[2]) < 10) assert.equal(m[3], undefined, m[0])
+})
+
+const card = (crop: string) => readFileSync(crop === 'potato' ? 'docs/model-card.md' : `docs/model-card-${crop}.md`, 'utf8')
+
+// CC BY 4.0 requires the credit: /docs lists these, so every crop with a model must have them.
+test('every crop with a photo model credits its datasets, with a link and a licence', () => {
+  for (const crop of PHOTO_CROPS) {
+    const credits = parseDatasetCredits(card(crop))
+    assert.ok(credits.length > 0, crop)
+    for (const d of credits) {
+      assert.match(d.url, /^https:\/\//, `${crop}: ${d.name}`)
+      assert.match(d.licence, /^CC(0| BY)/, `${crop}: ${d.name}`)
+      assert.ok(d.authors && d.place, `${crop}: ${d.name}`)
+    }
+  }
+  const mango = parseDatasetCredits(card('mango'))
+  assert.deepEqual(
+    mango.map((d) => [d.name, d.licence]),
+    [
+      ['MangoLeafBD Dataset', 'CC BY-NC 3.0'],
+      ['MLD-BD: A Comprehensive Image Dataset for Mango Leaf Disease Detection in Bangladesh', 'CC BY 4.0'],
+      ['Mango_Leaf_Bd_dataset', 'CC BY 4.0'],
+    ],
+  )
+  assert.match(mango[0].note ?? '', /train only/)
+})
+
+test('the unseen class comes from the card, and the numbers from the metrics file', () => {
+  assert.equal(parseUnseenClass(card('mango')), 'sooty_mould')
+  assert.equal(parseUnseenClass(card('paddy')), 'narrow_brown_spot')
+  assert.equal(parseUnseenClass(card('potato')), null)
+  const m = parseMetrics(readFileSync('docs/mango-metrics.json', 'utf8'))!
+  assert.equal(pct(m.testAccuracy), '99%')
+  assert.deepEqual([pct(m.heldOut!.min), pct(m.heldOut!.max), pct(m.heldOut!.misleadingMax)], ['61%', '72%', '12%'])
+  assert.equal(m.unseenPhotos, 492)
+  assert.equal(m.fp16Changed, 3)
+  // Paddy v1's notebook recorded no FP16 export.
+  assert.equal(parseMetrics(readFileSync('docs/paddy-metrics.json', 'utf8'))!.fp16Changed, null)
+  assert.equal(parseMetrics(''), null)
+  assert.equal(parseMetrics('{"accuracy": 0.9}'), null)
 })

@@ -429,6 +429,8 @@ The unseen test becomes a disease none of the sources trains: Paddy Doctor's `ba
 - CLAUDE.md: crops versus weather rules, the notebook, and the crop checklist.
 - The guide's «এক নজরে» and `FirstRunIntro` name the crops.
 
+**Landed (22 Dec 2026).** `/docs` has «Crops and photo models» (per crop: names, pests marked, datasets and places, test split, the range on a dataset it never saw with the worst misleading share, the unseen class called unknown, field photos) and «Data credits», both read from each model card's "### Datasets" table and `docs/<crop>-metrics.json`. Potato's and paddy v1's cards had no credits table: added by hand (potato's dataset is Shabrina et al., Java, CC BY 4.0, checked on Mendeley's API; paddy's from `paddy.json`). A test fails if a `PHOTO_CROPS` crop has no credit with a link and a licence. The guide's «এক নজরে» and the intro name the crops from `PHOTO_CROPS`. README's "Why these crops" holds the rule and a coverage table; CLAUDE.md has the checklist for adding a photo crop.
+
 ---
 
 ## PR 11 — Follow-up outcome and photo donation (Should)

@@ -1,11 +1,11 @@
 // The farmer's guide (/guide) and the first-run intro on Home, in short, plain Bengali.
 // Every line here describes what the app really does; keep it in step with the screens.
 import { BLAST_WET_HOURS, WET_MAX_C, WET_MIN_C } from '@/lib/blast'
-import { type CropId, SEASONS } from '@/lib/crops'
+import { CROPS, type CropId, SEASONS } from '@/lib/crops'
 import { HUMID_RH, HUTTON_HUMID_HOURS, MIN_TEMP_C } from '@/lib/risk'
 import { EMERGENCE_DAYS, HARVEST_DAYS } from '@/lib/season'
 import { toBnDigits } from '@/lib/bn'
-import { canDiagnose } from '@/lib/diagnosis/crops'
+import { canDiagnose, PHOTO_CROPS } from '@/lib/diagnosis/crops'
 
 export type GuideIcon =
   | 'pin'
@@ -47,9 +47,13 @@ const PADDY_RULE = `ধানের জমিতে দেখাই ব্লা
 export const RISK_RULE: Partial<Record<CropId, string>> = { potato: POTATO_RULE, paddy: PADDY_RULE }
 
 // "এক নজরে" at the top of /guide: the whole app in four lines, for a farmer who reads nothing else.
+// «আলু, ধান, বেগুন, ভুট্টা আর আম»: the crops the camera knows, from the registry, so a new crop is named here too.
+const listBn = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} আর ${names.at(-1)}`)
+export const PHOTO_CROP_NAMES = listBn(PHOTO_CROPS.map((c) => CROPS[c].nameBn))
+
 export const GUIDE_SUMMARY = [
   'রোজ সকালে হোমে ঝুঁকির রং দেখুন: সবুজ নিরাপদ, হলুদ সতর্ক, লাল বিপদ।',
-  'লাল দিনে পাতা দেখুন। দাগ দেখলে নিচের «ছবি» বোতাম চেপে পাতার ছবি তুলুন।',
+  `লাল দিনে পাতা দেখুন। দাগ বা পোকা দেখলে নিচের «ছবি» বোতাম চেপে ছবি তুলুন: ${PHOTO_CROP_NAMES} চেনে।`,
   'যেদিন স্প্রে করবেন, «আজ স্প্রে করেছি» চাপুন। মৌসুমের হিসাব থাকবে।',
   'সন্দেহ হলে উপসহকারী কৃষি কর্মকর্তাকে দেখান। ওষুধ দিন বোতলের লেবেল অনুযায়ী।',
 ]
@@ -224,7 +228,7 @@ export const INTRO: { title: string; text: string; icon: GuideIcon }[] = [
   {
     icon: 'camera',
     title: 'সন্দেহ হলে পাতার ছবি তুলুন',
-    text: 'পাতার উপরের দিক, তারপর নিচের দিক। নিশ্চিত না হলে সৎভাবে বলব, আর কৃষি কর্মকর্তাকে পাঠাতে সাহায্য করব।',
+    text: `${PHOTO_CROP_NAMES}: এই ফসলগুলোর রোগ বা পোকা চেনে। নিশ্চিত না হলে সৎভাবে বলব, আর কৃষি কর্মকর্তাকে পাঠাতে সাহায্য করব।`,
   },
   {
     icon: 'ledger',
@@ -234,7 +238,7 @@ export const INTRO: { title: string; text: string; icon: GuideIcon }[] = [
   {
     icon: 'pin',
     title: 'শুরু করতে জমির খবর দিন',
-    text: 'আপনার এলাকা, আর আলু বা ধান কবে লাগিয়েছেন সেই তারিখ দিন। পরে যেকোনো সময় হোমের ওপরে «?» চেপে নির্দেশিকা দেখবেন।',
+    text: 'আপনার এলাকা, আর কোন ফসল কবে লাগিয়েছেন সেই তারিখ দিন। পরে যেকোনো সময় হোমের ওপরে «?» চেপে নির্দেশিকা দেখবেন।',
   },
 ]
 
