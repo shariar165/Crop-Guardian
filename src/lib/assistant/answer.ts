@@ -17,13 +17,13 @@ import { bnDate } from '@/lib/bn'
 import { DAY_STATE, type Risk } from '@/lib/data'
 import { RISK_RULE } from '@/lib/guide'
 import { answerKey, type AnswerCache, type CachedAnswer } from './cache'
-import { aboutMedicine, answerProblem, ASK_CROP, asksColourMeaning, BRAND_REFERRAL, EXPERIMENTAL_NOTE, HISTORY_TURNS, looksLikeQuestion, MAX_HISTORY_ANSWER, MAX_QUESTION, neverOffTopic, NO_SOURCE, OUT_OF_SCOPE, PASSAGE_INTRO, redactPhones, sanitizeAnswer, validSources } from './guard'
+import { aboutMedicine, answerProblem, ASK_CROP, aboutSms, asksColourMeaning, asksForProduct, BRAND_REFERRAL, CONFIRM_FIRST_LINE, EXPERIMENTAL_NOTE, HISTORY_TURNS, looksLikeQuestion, MAX_HISTORY_ANSWER, MAX_QUESTION, neverOffTopic, NO_SOURCE, OUT_OF_SCOPE, PASSAGE_INTRO, redactPhones, sanitizeAnswer, tidyStops, validSources } from './guard'
 import { chunkById, type KbChunk, type KbPassage, namedCrops, questionScope, RULE_CHUNK } from './kb'
 import { withFallback } from './models'
 import { ANSWER_INSTRUCTIONS, answerPrompt, PROMPT_VERSION, REWRITE_INSTRUCTIONS } from './prompts'
 import { type Query, searchKb } from './retrieve'
 
-export const GREETING = 'নমস্কার, আসসালামু আলাইকুম! আলুর নাবি ধসা, আলু চাষ, ধানের ব্লাস্ট বা এই অ্যাপ নিয়ে যা জানতে চান, লিখুন।'
+export const GREETING = 'নমস্কার, আসসালামু আলাইকুম! আলু, ধান, বেগুন, ভুট্টা আর আমের রোগ, চাষ বা এই অ্যাপ নিয়ে যা জানতে চান, লিখুন।'
 
 // Models tried again after a bad answer. Fewer than the chain, and few, so a question the sources
 // really can't answer doesn't wait on every model before the farmer hears so.
@@ -136,6 +136,13 @@ const fixed = (kind: AskResult['kind'], answer: string, meta: Partial<AskResult[
 
 const sourceOf = ({ id, title, source, href }: AskSource): AskSource => ({ id, title, source, href })
 
+// Today's risk as the answer model reads it, and the eval's judge with it. Dates are in the app's own
+// Bengali form, so the model copies those and not ISO digits.
+export function forecastText(r: TodayRisk, today: string): string {
+  const word = (risk: Risk) => DAY_STATE[risk].word
+  return JSON.stringify({ place: r.place, date: bnDate(today), today: word(r.today), reason: r.reason, days: r.days.map((d) => `${bnDate(d.date)}: ${word(d.risk)}`) })
+}
+
 const cropOf = (c: KbPassage | undefined) => (c ? (chunkById(c.id)?.crop ?? null) : null)
 
 // The cache must never cost a farmer an answer: without its table the app works as if it were empty.
@@ -189,7 +196,9 @@ export async function ask(
 
   if (plan.kind === 'greeting' && !looksLikeQuestion(question)) return fixed('greeting', GREETING, spent)
   const mustAnswer = neverOffTopic(question)
-  if (plan.kind === 'off_topic' && !mustAnswer) return fixed('off_topic', OUT_OF_SCOPE, spent)
+  // A question naming a crop goes on to the search: "ধানের খোল পোড়া" was once turned away here. The
+  // answer model can still call it out of scope (a market price), which `mustAnswer` would not allow.
+  if (plan.kind === 'off_topic' && !mustAnswer && namedCrops(question).length === 0) return fixed('off_topic', OUT_OF_SCOPE, spent)
 
   // Only a follow-up leaves the crop to the model, which alone has read the earlier turns. On a first
   // question its guess is how a question about the app's colours got paddy's answer.
@@ -207,7 +216,8 @@ export async function ask(
   // Neither the words nor a field say which crop, and the closest advice is one crop's: answering
   // would guess. Advice for every crop (SMS, offline use) needs no such question.
   const cropOpen = !scope.crop && namedCrops(question).length === 0
-  if (cropOpen && (plan.wantsRisk || plan.wantsRule || cropOf(found[0]))) {
+  if (cropOpen && asksForProduct(question)) return { ...fixed('question', BRAND_REFERRAL, { ...spent, shown: found.map((c) => c.id) }), escalate: true }
+  if (cropOpen && !aboutSms(question) && (plan.wantsRisk || plan.wantsRule || cropOf(found[0]))) {
     return { ...fixed('question', ASK_CROP, { ...spent, shown: found.map((c) => c.id) }), askCrop: true }
   }
   const chunks = cropOpen ? found.filter((c) => !cropOf(c)) : found
@@ -220,11 +230,7 @@ export async function ask(
       riskCrops.map((crop) =>
         deps
           .risk(crop)
-          .then((r) => {
-            const word = (risk: Risk) => DAY_STATE[risk].word
-            // Dates in the app's own Bengali form, so the model copies those and not ISO digits.
-            return JSON.stringify({ place: r.place, date: bnDate(today), today: word(r.today), reason: r.reason, days: r.days.map((d) => `${bnDate(d.date)}: ${word(d.risk)}`) })
-          })
+          .then((r) => forecastText(r, today))
           .catch((err: unknown) => {
             console.error('Assistant could not get the forecast:', err)
             return null
@@ -243,6 +249,7 @@ export async function ask(
   const giveUp = (problems: string[]): AskResult => {
     const meta = { ...spent, rejected: problems, shown: [...shown.keys()], toolCalls }
     const top = chunks[0]
+    if (plan.kind === 'off_topic' && !mustAnswer) return fixed('off_topic', OUT_OF_SCOPE, meta)
     const nothingThere = problems.length > 0 && problems.every((p) => p === 'no_source')
     if (top && !medicine && !nothingThere) {
       const { text } = sanitizeAnswer(`${PASSAGE_INTRO} «${top.title}»: ${top.text}`)
@@ -257,7 +264,7 @@ export async function ask(
     if (out.answer.trim() === OUT_OF_SCOPE) return mustAnswer ? 'no_source' : null
     const cited = validSources(out.sources, [...shown.keys()]).map((id) => shown.get(id)!)
     if (cited.length === 0 && forecast.length === 0) return 'no_source'
-    return answerProblem(out.answer, [...cited.map((c) => `${c.title} ${c.text}`), ...forecast].join(' '))
+    return answerProblem(tidyStops(out.answer), [...cited.map((c) => `${c.title} ${c.text}`), ...forecast].join(' '))
   }
 
   // A failed model isn't retried on itself: the next one in the chain is tried instead. A bad answer
@@ -302,7 +309,7 @@ export async function ask(
   const answer: AskResult = {
     ...fixed('question', text, { ...meta, redacted, named }),
     sources: sourceIds.map((id) => sourceOf(shown.get(id)!)),
-    escalate: out.escalate,
+    escalate: out.escalate || text.includes(CONFIRM_FIRST_LINE),
     note: EXPERIMENTAL_NOTE,
   }
   // Tomorrow's forecast is different, so an answer quoting today's is never kept.

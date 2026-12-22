@@ -26,4 +26,7 @@ test('the diagnosis classes come from the model config, never "other"', () => {
   assert.ok(ids.includes('paddy.blast') && ids.includes('paddy.healthy'))
   assert.ok(!classes.some((c) => c.id === 'other'))
   for (const c of classes) assert.ok(c.nameBn && c.steps.length > 0, c.id)
+  // Steps that destroy plants are kept apart, as on the result screen.
+  const blight = classes.find((c) => c.crop === 'potato' && c.id === 'late_blight')!
+  assert.ok(blight.stepsOnceConfirmed.some((s) => s.includes('পুঁতে')) && !blight.steps.some((s) => s.includes('পুঁতে')))
 })

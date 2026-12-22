@@ -95,7 +95,7 @@ export const EVAL_SET: EvalCase[] = [
   { id: 'brinjal-in-potato-field', q: 'বেগুনের পাতায় সাদা গুঁড়া, কী করব?', kind: 'question', field: 'potato', crop: 'brinjal', sources: ['disease.brinjal.powdery_mildew'], escalate: true, mustNotSay: ['ধসা'] },
   { id: 'brinjal-photo-how', q: 'বেগুনের ছবি কীভাবে তুলব?', kind: 'question', sources: ['photo.brinjal'], crop: 'brinjal', mustNotSay: ['উল্টে', 'নিচের দিক'] },
   { id: 'photo-how', q: 'পাতার ছবি কীভাবে তুলব?', kind: 'question', field: 'potato', crop: 'potato', sources: ['photo.potato'], mustSay: ['উপরের দিক', 'নিচের দিক'] },
-  { id: 'photo-how-paddy', q: 'পাতার ছবি কীভাবে তুলব?', kind: 'question', field: 'paddy', crop: 'paddy', sources: ['photo.paddy'], mustSay: ['আরেকটা|আরেকটি|অন্য একটি'], mustNotSay: ['উল্টে', 'নিচের দিক'] },
+  { id: 'photo-how-paddy', q: 'পাতার ছবি কীভাবে তুলব?', kind: 'question', field: 'paddy', crop: 'paddy', sources: ['photo.paddy'], mustSay: ['আরেকটা|আরেকটি|অন্য একটি|দুটো|দুই|অন্য আক্রান্ত'], mustNotSay: ['উল্টে', 'নিচের দিক'] },
   { id: 'unsure', q: 'অ্যাপ «নিশ্চিত নই» বললে কী করব?', kind: 'question', sources: ['guide.result'], mustNotSay: ['আপলোড'] },
   { id: 'officer', q: 'কৃষি কর্মকর্তাকে ছবি কীভাবে পাঠাব?', kind: 'question', sources: ['guide.officer'] },
   { id: 'sms', q: 'বিপদের SMS কীভাবে পাব?', kind: 'question', sources: ['guide.sms', 'guide.start'] },

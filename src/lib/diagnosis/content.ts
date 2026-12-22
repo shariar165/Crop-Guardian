@@ -464,8 +464,7 @@ export const contentOf = (crop: CropId, id: string): ClassContent | undefined =>
 export const stepsFor = (c: ClassContent, final: { confirmed: boolean }): string[] =>
   final.confirmed ? [...(c.confirmedSteps ?? []), ...c.steps] : c.steps
 
-// Every step, in order, for text about the class in general (the assistant's passages, MCP), not
-// about one farmer's leaf.
+// Every step a class has, for the tests over all the app's text.
 export const allSteps = (c: ClassContent): string[] => [...(c.confirmedSteps ?? []), ...c.steps]
 
 export function sourceOf(crop: CropId, id: string): Source {

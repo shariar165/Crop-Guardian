@@ -2,7 +2,7 @@
 // name and describing what the photo diagnosis can name. Kept here so they can be tested.
 import { DIVISIONS, fullName } from '@/lib/areas'
 import { CROPS } from '@/lib/crops'
-import { allSteps, contentOf } from '@/lib/diagnosis/content'
+import { contentOf } from '@/lib/diagnosis/content'
 import { classesOf, PHOTO_CROPS, PHOTO_SPECS } from '@/lib/diagnosis/crops'
 
 export const MAX_MATCHES = 10
@@ -28,12 +28,12 @@ export function findUnions(query: string): { id: string; name: string; nameEn: s
 // The labels in PHOTO_SPECS are tested against each crop's model config.
 export function diagnosisClasses() {
   return {
-    note: 'The models run only on the phone; this server never sees photos. Every result is experimental and doses always follow the label.',
+    note: 'The models run only on the phone; this server never sees photos. Every result is experimental and doses always follow the label. stepsOnceConfirmed destroy plants or leaves: give them only after the disease or pest is confirmed by the app or an agriculture officer.',
     classes: PHOTO_CROPS.flatMap((crop) =>
       classesOf(crop).flatMap((id) => {
         const c = contentOf(crop, id)
         if (!c) return []
-        return [{ crop, experimental: CROPS[crop].experimental, id, nameBn: PHOTO_SPECS[crop].labelsBn[id], nameEn: c.en, sign: c.sign, steps: allSteps(c) }]
+        return [{ crop, experimental: CROPS[crop].experimental, id, nameBn: PHOTO_SPECS[crop].labelsBn[id], nameEn: c.en, sign: c.sign, steps: c.steps, stepsOnceConfirmed: c.confirmedSteps ?? [] }]
       }),
     ),
     unknown: 'When a photo looks like nothing the model knows, the app says «চিনতে পারিনি» and suggests sending it to the agriculture officer.',
