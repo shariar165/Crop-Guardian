@@ -76,7 +76,7 @@ function CropSwitch({ crop, onPick, disabled }: { crop: CropId; onPick: (c: Crop
           aria-checked={c === crop}
           disabled={disabled}
           onClick={() => c !== crop && onPick(c)}
-          className={`h-10 min-w-20 rounded-full px-4 text-base font-bold ${
+          className={`min-h-10 min-w-[4.5rem] rounded-full px-4 text-base font-bold ${
             c === crop ? 'border-0 bg-sun text-ink' : 'border-2 border-cream/50 bg-transparent text-cream'
           }`}
         >

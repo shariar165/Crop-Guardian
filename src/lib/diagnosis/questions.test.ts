@@ -6,7 +6,7 @@ import { belongsOn, finalOf, notConfirmedHints, screenFor, toConfirm } from '@/l
 import { answerLine, nextQuestion, QUESTIONS, questionCount, remainingAfter } from '@/lib/diagnosis/questions'
 import { CROP_IDS } from '@/lib/crops'
 import type { CombinedResult } from '@/lib/diagnosis/combine'
-import { CLASS_CONTENT } from '@/lib/diagnosis/content'
+import { CLASS_CONTENT, contentOf } from '@/lib/diagnosis/content'
 import { classesOf, PHOTO_SPECS } from '@/lib/diagnosis/crops'
 import { fixtureDiagnosis, realConfig } from '@/lib/diagnosis/__fixtures__'
 
@@ -47,7 +47,7 @@ describe('the question bank', () => {
     assert.match(spores.subject, /দাগের কিনারায়/)
   })
 
-  for (const crop of ['paddy', 'brinjal'] as const) {
+  for (const crop of ['paddy', 'brinjal', 'maize'] as const) {
     it(`can narrow any two ${crop} classes down to one`, () => {
       const classes = classesOf(crop)
       for (const a of classes) {
@@ -89,6 +89,24 @@ describe('brinjal questions', () => {
     const q = QUESTIONS.brinjal.find((q) => q.confirms === 'shoot_fruit_borer')!
     assert.match(q.text, /ডগা/)
     assert.match(q.text, /ফুটো/)
+  })
+})
+
+describe('maize questions', () => {
+  it('asks about fall armyworm first when it is a candidate', () => {
+    assert.equal(nextQuestion(['fall_armyworm', 'leaf_blight'], [], 'maize')?.id, 'maize_armyworm')
+  })
+
+  it('holds back a sure leaf blight until the farmer has seen the cigar-shaped spots, then points to the whorl', () => {
+    assert.equal(nextQuestion(['leaf_blight'], [], 'maize')?.id, 'maize_cigar')
+    assert.equal(nextQuestion(['leaf_blight'], [ans('maize_cigar', 'no')], 'maize'), null)
+    assert.match(contentOf('maize', 'leaf_blight')!.notConfirmed!.join(' '), /পাকানো কচি পাতা/)
+  })
+
+  it('confirms every disease and the pest by one question of its own', () => {
+    for (const id of classesOf('maize').filter((id) => id !== 'healthy')) {
+      assert.equal(QUESTIONS.maize.filter((q) => q.confirms === id).length, 1, id)
+    }
   })
 })
 

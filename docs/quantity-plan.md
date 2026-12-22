@@ -51,7 +51,7 @@ A crop or a model version is done when:
 | 2 | `quantity/2-smaller-models` | FP16 weights: 16 → 8 MB per model, old models removed from the phone's cache | — | Must | 1 |
 | 3 | `quantity/3-all-districts` | 64 districts | 3 downloads | Must | 1 |
 | 4 | `quantity/4-crop-notebook` | One training notebook for every crop | — | Must | 1 |
-| 5 | `quantity/5-paddy-pests` | Paddy v2: hispa, stem borer, narrow brown spot; `/paddy` guide | 1, 4, Colab | Must | 2 |
+| 5 | `quantity/5-paddy-pests` | Paddy v2: hispa, stem borer, narrow brown spot; `/paddy` guide. **Postponed until after the final submission** | 1, 4, Colab | Must | — |
 | 6 | `quantity/6-brinjal` | বেগুন | 1, 4, Colab | Must | 2 |
 | 7 | `quantity/7-maize` | ভুট্টা, fall armyworm | 1, 4, Colab | Must | 3 |
 | 8 | `quantity/8-mango` | আম (perennial) | 1, 4, Colab | Must | 3 |
@@ -241,6 +241,8 @@ Later (`quantity/4-download-data`): Drive and this computer have no room for the
 
 ## PR 5 — Paddy v2 with pests
 
+**Postponed (21 Dec 2026) until after the final submission.** Paddy stays on v1 (`confirmDiseases: false`) until then; maize (PR 7), mango (PR 8) and the coverage page (PR 10) go first.
+
 **Data** (download into `MyDrive/crop-guardian/paddy-data/`; only the originals). The notebook names each dataset after its zip, so the spec's `folder` is the zip's name without `.zip`. In Drive now: `RiceLeafBD.zip`, `RiceLeafDisease-BD5.zip`, `Dhan-Shomadhan.zip`, `BacterialFungal.zip` (Bacterial and Fungal, v2), `StemBorer.zip`, `Weeds.zip`; `PaddyDoctor.zip` is still to come.
 
 | Dataset | Place | Adds | Note |
@@ -336,6 +338,17 @@ The unseen test becomes a disease none of the sources trains: Paddy Doctor's `ba
 - Crop `maize` (ভুট্টা), with no weather rule. Season `maize`: a draft of sowing +10 to +150 days, and 15 Nov – 31 May without a date (rabi). Check both against BWMRI.
 - Maize leaves are narrow like rice, so measure `leafNearFraction` on its parity images.
 - Sources: the nationally endorsed fall armyworm IPM fact sheet (from CIMMYT's *Fighting Back Against Fall Armyworm* project, with DAE and BWMRI), and the Bengali brochure *Destructive insect pests and diseases of maize and their integrated management*, from the same CIMMYT series as the rice one.
+
+**Landed (21 Dec 2026, v1 from `crop_training.ipynb` on 12 Dec).** Six classes: healthy, fall armyworm, grey leaf spot, leaf blight, common rust, bacterial leaf streak; eyespot and maize streak trained as "other", chlorotic mottle virus unseen. What the data turned out to be:
+
+- LODO accuracy 23–45%, with 10–24% confident wrong answers, so `confirmDiseases: true` and one confirming question per class; fall armyworm's (windowpanes, holes, droppings in the whorl) is asked first. The FP16 export changed no decisions.
+- The unseen virus came out confidently healthy 14 of 89 times, and a healthy result is never held back, so a healthy maize result asks the farmer to look in the whorl and to show yellow-striped leaves to the officer.
+- KaraAgro (Ghana) is 8,196 of 14,103 photos, and its parity photo is a rotated copy with black corners: its augmented copies may not have been dropped. Both leaf blight parity photos look more like armyworm feeding. Both are in the model card; neither changes v1.
+- Maize leaves were not too narrow: all 12 parity photos pass potato's camera limits, so maize keeps them and has no quality exceptions. Three showcase samples: a field photo of a healthy leaf, grey leaf spot (whose spots don't look like the question's boxes, so the e2e test answers "no") and the unseen virus.
+- The fall armyworm fact sheet was not found. Armyworm and leaf blight follow the Bengali BWMRI–CIMMYT brochure (2024, hdl.handle.net/10568/155539) without its doses and brands (its brands are now in the guard); rust is only named there, grey leaf spot and bacterial leaf streak not at all, so their advice is `toCheck`. The season (sowing +10 to +150 days, 1 Nov – 31 Jul without a date) is a draft from the brochure and the BAMIS maize calendars.
+- No Bangladeshi record of bacterial leaf streak was found: its result sends the farmer to the officer, and it stays out of the area reports and their SMS (`unreported` in `PHOTO_SPECS`) until BWMRI confirms it.
+- Grey leaf spot's SMS name is «ভুট্টায় ছাইদাগ»: «ভুট্টায় ধূসর দাগ» is 2 characters over one SMS.
+- The brochure's chemical groups for leaf blight are left out: the result and the guide say to ask the officer which fungicide.
 
 ---
 

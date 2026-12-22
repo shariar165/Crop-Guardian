@@ -159,6 +159,13 @@ export function CandidateThumb({ crop, id, className = 'size-14' }: { crop: Crop
       </svg>
     )
   }
+  if (crop === 'maize') {
+    return (
+      <svg aria-hidden="true" viewBox="0 -15 150 150" className={`${className} shrink-0 rounded-[14px] bg-[#EEF3E6]`}>
+        <MaizeArt kind={MAIZE_THUMB[id] ?? 'maizeClean'} />
+      </svg>
+    )
+  }
   return (
     <svg aria-hidden="true" viewBox="0 0 56 56" className={`${className} shrink-0 rounded-[14px] bg-[#EEF3E6]`}>
       {id === 'late_blight' && (
@@ -446,6 +453,132 @@ function BrinjalArt({ kind }: { kind: BrinjalKind }) {
   }
 }
 
+type MaizeKind = Extract<AnswerArtKind, `maize${string}`>
+
+const MAIZE_THUMB: Record<string, MaizeKind> = {
+  fall_armyworm: 'maizeEaten',
+  leaf_blight: 'maizeCigar',
+  gray_leaf_spot: 'maizeBoxes',
+  common_rust: 'maizePustules',
+  bacterial_leaf_streak: 'maizeStreak',
+  healthy: 'maizeClean',
+}
+
+// A broad maize blade lying across a 150 × 120 box, base at the left, tip at the right, with the
+// midrib and parallel veins: grey leaf spot and the streaks sit between them.
+const MAIZE_BLADE = 'M4 46 C 40 30 100 32 146 58 C 100 82 40 92 4 76 Z'
+const MAIZE_VEINS = ['M4 61 C 50 61 100 59 146 58', 'M6 53 C 50 46 100 47 140 56', 'M6 69 C 50 76 100 72 140 60']
+const BG = '#EEF3E6'
+
+function MaizeLeaf() {
+  return (
+    <>
+      <path d={MAIZE_BLADE} fill="#4E8A3E" />
+      {MAIZE_VEINS.map((d, i) => (
+        <path key={d} d={d} stroke="#3B6E2F" strokeWidth={i === 0 ? 2.2 : 1.2} fill="none" />
+      ))}
+    </>
+  )
+}
+
+function MaizeArt({ kind }: { kind: MaizeKind }) {
+  switch (kind) {
+    case 'maizeClean':
+      return <MaizeLeaf />
+    case 'maizeSpots':
+      return (
+        <>
+          <MaizeLeaf />
+          <ellipse cx="48" cy="52" rx="16" ry="4.5" fill="#A88A5A" />
+          {[[86, 68], [100, 50], [112, 64]].map(([cx, cy]) => (
+            <circle key={cx} cx={cx} cy={cy} r="3" fill="#8A4A22" />
+          ))}
+          <path d="M66 66 C 70 62 76 64 76 69 C 74 73 68 72 66 66 Z" fill={BG} />
+        </>
+      )
+    case 'maizeEaten':
+      // Windowpanes (the papery skin left by young larvae), ragged holes, and droppings.
+      return (
+        <>
+          <MaizeLeaf />
+          <g fill="#DCE6B8">
+            <ellipse cx="36" cy="56" rx="9" ry="4" />
+            <ellipse cx="62" cy="68" rx="7" ry="3.5" />
+            <ellipse cx="100" cy="52" rx="8" ry="3.5" />
+          </g>
+          <g fill={BG}>
+            <path d="M74 46 C 80 40 90 44 88 50 C 92 54 82 58 78 54 C 72 54 70 50 74 46 Z" />
+            <path d="M40 70 C 44 66 52 68 50 73 C 48 78 40 76 40 70 Z" />
+            <path d="M108 66 C 112 62 120 64 118 68 C 116 72 108 71 108 66 Z" />
+          </g>
+          <g fill="#B08850">
+            {[[82, 60], [86, 63], [79, 64], [56, 50], [60, 47]].map(([cx, cy]) => (
+              <circle key={`${cx}${cy}`} cx={cx} cy={cy} r="1.8" />
+            ))}
+          </g>
+        </>
+      )
+    case 'maizePlain':
+      return (
+        <>
+          <MaizeLeaf />
+          {[[48, 56], [82, 66], [104, 54]].map(([cx, cy]) => (
+            <circle key={cx} cx={cx} cy={cy} r="5" fill="#8A5A32" />
+          ))}
+        </>
+      )
+    case 'maizeCigar':
+      return (
+        <>
+          <MaizeLeaf />
+          {[[54, 52, 24, 5.5], [98, 66, 20, 5]].map(([cx, cy, rx, ry]) => (
+            <g key={cx}>
+              <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="#B89A6A" />
+              <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="none" stroke="#6E4E2A" strokeWidth="1.4" />
+            </g>
+          ))}
+        </>
+      )
+    case 'maizeBoxes':
+      return (
+        <>
+          <MaizeLeaf />
+          <g fill="#8C7A5E">
+            {[[34, 55, 14], [58, 63, 16], [80, 54, 12], [96, 63, 14], [46, 64, 12], [110, 55, 10]].map(([x, y, w]) => (
+              <rect key={`${x}${y}`} x={x} y={y} width={w} height="4" />
+            ))}
+          </g>
+        </>
+      )
+    case 'maizePustules':
+      return (
+        <>
+          <MaizeLeaf />
+          {[
+            [30, 52], [40, 64], [48, 56], [58, 70], [64, 50], [72, 60], [80, 68], [86, 52], [94, 62], [104, 56],
+            [112, 64], [52, 46], [36, 70],
+          ].map(([cx, cy]) => (
+            <g key={`${cx}${cy}`}>
+              <ellipse cx={cx} cy={cy} rx="2.8" ry="2" fill="#9A4A1E" />
+              <circle cx={cx - 0.8} cy={cy - 0.6} r="0.8" fill="#D08A4E" />
+            </g>
+          ))}
+        </>
+      )
+    case 'maizeStreak':
+      return (
+        <>
+          <MaizeLeaf />
+          <g stroke="#D2B048" strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.95">
+            <path d="M18 57 Q 30 55 42 57 T 66 56 T 90 56" />
+            <path d="M30 65 Q 42 67 54 65 T 78 66 T 102 64" />
+            <path d="M60 50 Q 72 49 84 51 T 108 52" />
+          </g>
+        </>
+      )
+  }
+}
+
 const ANSWER_LEAF = 'M10 104 C 20 34 100 12 142 14 C 142 72 100 114 10 104 Z'
 const ANSWER_LESION = 'M52 60 C 56 40 90 36 102 52 C 112 66 96 82 78 80 C 62 82 48 74 52 60 Z'
 const SPORE_DOTS: [number, number, number][] = [
@@ -459,6 +592,7 @@ export function AnswerArt({ kind }: { kind: AnswerArtKind }) {
     <svg aria-hidden="true" viewBox="0 0 150 120" className="h-[124px] w-full rounded-[14px] bg-[#EEF3E6]">
       {kind.startsWith('rice') && <RiceArt kind={kind as RiceKind} />}
       {kind.startsWith('brinjal') && <BrinjalArt kind={kind as BrinjalKind} />}
+      {kind.startsWith('maize') && <MaizeArt kind={kind as MaizeKind} />}
       {kind === 'rings' && (
         <>
           <path d={ANSWER_LEAF} fill="#4E8A3E" />

@@ -78,6 +78,13 @@ describe('parseReport', () => {
 })
 
 describe('reportableClasses', () => {
+  it('keeps maize bacterial leaf streak out until BWMRI confirms it in Bangladesh', () => {
+    assert.ok(!reportableClasses('maize').includes('bacterial_leaf_streak'))
+    assert.ok(reportableClasses('maize').includes('fall_armyworm'))
+    assert.deepEqual(parseReport({ ...valid, crop: 'maize', classId: 'bacterial_leaf_streak' }, TODAY), { error: 'bad classId' })
+    assert.equal((parseReport({ ...valid, crop: 'maize', classId: 'fall_armyworm' }, TODAY) as { classId: string }).classId, 'fall_armyworm')
+  })
+
   it('is every class of a crop with a model except healthy, and nothing for a crop without one', () => {
     assert.deepEqual(reportableClasses('potato').sort(), ['early_blight', 'late_blight'])
     for (const crop of CROP_IDS) {

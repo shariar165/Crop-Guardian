@@ -8,12 +8,12 @@ import type { Risk } from '@/lib/data'
 import { assessRisk, classifyDays, DECISION, type RiskAssessment, type StripDay, summarizeDays } from '@/lib/risk'
 import type { HourlyForecast } from '@/lib/weather'
 
-export type CropId = 'potato' | 'paddy' | 'brinjal'
-export const CROP_IDS: CropId[] = ['potato', 'paddy', 'brinjal']
+export type CropId = 'potato' | 'paddy' | 'brinjal' | 'maize'
+export const CROP_IDS: CropId[] = ['potato', 'paddy', 'brinjal', 'maize']
 export const isCropId = (v: unknown): v is CropId => CROP_IDS.includes(v as CropId)
 
-export type SeasonId = 'potato' | 'boro' | 'aman' | 'brinjal'
-export const SEASON_IDS: SeasonId[] = ['potato', 'boro', 'aman', 'brinjal']
+export type SeasonId = 'potato' | 'boro' | 'aman' | 'brinjal' | 'maize'
+export const SEASON_IDS: SeasonId[] = ['potato', 'boro', 'aman', 'brinjal', 'maize']
 export const isSeasonId = (v: unknown): v is SeasonId => SEASON_IDS.includes(v as SeasonId)
 
 export type MonthDay = { month: number; day: number }
@@ -40,6 +40,12 @@ export const SEASONS: Record<SeasonId, SeasonSpec> = {
   // rabi crop (Oct–Apr) and a kharif crop (Mar–Sep) of 180–210 days from seedbed to last harvest,
   // about a month of it in the seedbed: hence harvest up to ~180 days after transplanting.
   brinjal: { crop: 'brinjal', nameBn: 'বেগুন', startDays: 15, endDays: 180, fallback: { start: { month: 1, day: 1 }, end: { month: 12, day: 31 } } },
+  // Draft, from sowing. Most maize is a winter (rabi) crop sown Oct–Dec, with a growing kharif-1
+  // crop sown Feb–Mar (BWMRI–CIMMYT brochure, 2024; DAE/BAMIS maize calendars: rabi about Oct–Feb
+  // in Dhaka, Dec–Mar in Chattogram, kharif-1 Apr–Aug in Mymensingh). Fall armyworm attacks from
+  // the first leaves, hence +10 days. The Dhaka rabi calendar gives 112 days; 150 leaves room for a
+  // crop sown late or slowed by the cold.
+  maize: { crop: 'maize', nameBn: 'ভুট্টা', startDays: 10, endDays: 150, fallback: { start: { month: 11, day: 1 }, end: { month: 7, day: 31 } } },
 }
 
 // What only a weather rule needs: the disease it forecasts, the words around its risk, and the rule.
@@ -132,6 +138,18 @@ export const CROPS: Record<CropId, CropSpec> = {
     experimental: true,
     photoNote: null,
     // No weather rule: none is validated for brinjal's diseases in Bangladesh.
+    weather: null,
+  },
+  maize: {
+    nameBn: 'ভুট্টা',
+    ofBn: 'ভুট্টার',
+    plantedQuestion: 'ভুট্টা কবে বুনেছেন?',
+    startPhrase: 'চারা গজালে',
+    afterHarvest: 'ফসল তোলার সময় পেরিয়ে গেছে। নতুন ভুট্টা বুনলে তারিখ দিন।',
+    // The photo model's leave-one-dataset-out numbers are low (docs/model-card-maize.md).
+    experimental: true,
+    photoNote: null,
+    // No weather rule: none is validated for maize's diseases or fall armyworm in Bangladesh.
     weather: null,
   },
 }

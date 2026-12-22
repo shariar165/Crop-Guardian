@@ -37,6 +37,9 @@ export type PhotoCropSpec = {
   // "can't identify" with the officer. Decided per crop from its own leave-one-dataset-out and field
   // numbers. A healthy result is never held back.
   confirmDiseases: boolean
+  // Classes kept out of the area reports and their SMS (reportableClasses): one with no Bangladeshi
+  // record yet, whose result sends the farmer to the officer instead.
+  unreported?: string[]
 }
 
 export const PHOTO_SPECS: Record<CropId, PhotoCropSpec> = {
@@ -111,11 +114,39 @@ export const PHOTO_SPECS: Record<CropId, PhotoCropSpec> = {
     // verticillium wilt came out confidently as phomopsis blight 128 of 160 times.
     confirmDiseases: true,
   },
+  maize: {
+    configUrl: '/model/maize/crop_guardian_maize_config.json',
+    labelsBn: {
+      bacterial_leaf_streak: 'ব্যাকটেরিয়াজনিত পাতার রেখা',
+      common_rust: 'মরিচা রোগ',
+      fall_armyworm: 'ফল আর্মিওয়ার্ম',
+      gray_leaf_spot: 'পাতার ধূসর দাগ',
+      healthy: 'সুস্থ',
+      leaf_blight: 'পাতা ঝলসানো',
+    },
+    // The training photos are single leaves from the top, and armyworm damage shows on the leaves
+    // and in the whorl, so the second photo is another affected leaf.
+    photos: {
+      top: { title: 'দাগ বা খাওয়া পাতাটা কাছ থেকে তুলুন', sub: 'দাগ বা ফুটো যেখানে, সেটাই ফ্রেমে রাখুন', counter: 'প্রথম পাতা', name: 'প্রথম পাতা', inPhoto: 'প্রথম ছবিতে' },
+      under: { title: 'এবার আরেকটা আক্রান্ত পাতা তুলুন', sub: 'অন্য গাছ থেকে নিলে ভালো', counter: 'প্রথম পাতা তোলা হয়েছে', name: 'দ্বিতীয় পাতা', inPhoto: 'দ্বিতীয়টায়' },
+    },
+    subjectOfBn: 'পাতার',
+    // Leave-one-dataset-out accuracy is 23–45% (docs/model-card-maize.md).
+    validation: 'পরীক্ষামূলক: নতুন এলাকার ছবিতে এখনো নির্ভরযোগ্য নয়',
+    riskLabel: null,
+    // All 12 parity photos pass potato's limits (a maize leaf is broad and green close up).
+    leaf: LEAF_LIMITS,
+    // On a never-seen dataset up to 24% of answers were confident and wrong, and 14 of 89 photos of
+    // the unseen chlorotic mottle virus came out confidently healthy.
+    confirmDiseases: true,
+    // No Bangladeshi record of bacterial leaf streak was found; BWMRI has to confirm it first.
+    unreported: ['bacterial_leaf_streak'],
+  },
 }
 
 // Crops whose model and config are in public/model. Add a crop once the training notebook's export
 // is in place; the tests check the files, the classes, the advice and the questions.
-export const PHOTO_CROPS: CropId[] = ['potato', 'paddy', 'brinjal']
+export const PHOTO_CROPS: CropId[] = ['potato', 'paddy', 'brinjal', 'maize']
 
 export const canDiagnose = (crop: CropId) => PHOTO_CROPS.includes(crop)
 
@@ -131,6 +162,9 @@ export const mustConfirm = (crop: CropId, id: string) => PHOTO_SPECS[crop].confi
 export const classesOf = (crop: CropId) => Object.keys(PHOTO_SPECS[crop].labelsBn)
 
 // The classes a farmer can add to the area reports (src/lib/reports.ts): every class of a crop the
-// camera can diagnose, except a healthy leaf. A new crop's classes join when its model lands.
+// camera can diagnose, except a healthy leaf and the crop's `unreported`. A new crop's classes join
+// when its model lands.
 export const reportableClasses = (crop: CropId): string[] =>
-  canDiagnose(crop) ? classesOf(crop).filter((id) => id !== 'healthy') : []
+  canDiagnose(crop)
+    ? classesOf(crop).filter((id) => id !== 'healthy' && !(PHOTO_SPECS[crop].unreported ?? []).includes(id))
+    : []

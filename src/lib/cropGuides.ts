@@ -172,8 +172,60 @@ const BRINJAL_SOURCES: GuideSource[] = [
   { label: 'কৃষি সম্প্রসারণ অধিদপ্তর ও বামিস, বেগুনের ফল পচা রোগ পঞ্জিকা (ঢাকা অঞ্চল), ২০২৩', href: 'https://bamis.gov.bd/res/calendars/2023/04/17/27285.pdf' },
 ]
 
-export const GUIDES: Partial<Record<CropId, CropGuideSection[]>> = { potato: POTATO_GUIDE, brinjal: BRINJAL_GUIDE }
-export const GUIDE_SOURCES: Partial<Record<CropId, GuideSource[]>> = { potato: POTATO_SOURCES, brinjal: BRINJAL_SOURCES }
+// The BWMRI–CIMMYT brochure gives doses per bigha and brand names: only the methods and the chemical
+// groups are taken from it.
+const MAIZE_BROCHURE = 'গম ও ভুট্টা গবেষণা ইনস্টিটিউট ও সিমিট, ২০২৪'
+const MAIZE_GUIDE: CropGuideSection[] = [
+  {
+    id: 'season',
+    title: 'কখন বুনবেন',
+    icon: 'sprout',
+    lines: [
+      'দেশের ভুট্টার প্রায় ৮৫% হয় শীতকালে (রবি মৌসুমে)। গ্রীষ্মকালেও চাষ বাড়ছে।',
+      'ঢাকা অঞ্চলে রবি ভুট্টা মোটামুটি অক্টোবর-নভেম্বর থেকে ফেব্রুয়ারি পর্যন্ত, চট্টগ্রামে ডিসেম্বর থেকে মার্চ।',
+      'ফেব্রুয়ারি-মার্চে বোনা ভুট্টায় ফল আর্মিওয়ার্মে ফলন প্রায় ২৫–৪০% কমতে পারে। নভেম্বর-ডিসেম্বরে বোনা ভুট্টায় ক্ষতি অনেক কম।',
+    ],
+    source: `${MAIZE_BROCHURE}; কৃষি সম্প্রসারণ অধিদপ্তর ও বামিস, ভুট্টার ফসল-আবহাওয়া পঞ্জিকা`,
+  },
+  {
+    id: 'armyworm',
+    title: 'ফল আর্মিওয়ার্ম',
+    icon: 'warn',
+    lines: [
+      'ছোট পোকা পাতা চেঁছে খায়, তাতে জানালার মতো পাতলা স্বচ্ছ দাগ হয়। বড় পোকা গাছের মাথার পাকানো কচি পাতার ভেতরে ঢোকে, সেখানে কাঠের গুঁড়ার মতো বিষ্ঠা থাকে। পরে মোচাও ফুটো করে।',
+      'পোকা চেনার উপায়: মাথায় উল্টো Y-এর মতো দাগ, আর লেজের দিকে চারটা কালো বিন্দু চারকোনা করে বসানো।',
+      'চারা গজানোর পর থেকে সপ্তাহে অন্তত একবার জমি দেখুন। প্রতি ৫টা গাছের ১টার বেশি আক্রান্ত হলে দেরি না করে ব্যবস্থা নিন।',
+      'চারা গজানোর পর থেকেই সেক্স ফেরোমন ফাঁদ দিন, ফাঁদ থেকে ফাঁদ প্রায় ৫০ মিটার দূরে।',
+      'পাতায় ডিমের গাদা আর দল বেঁধে থাকা সদ্য ফোটা পোকা হাতে তুলে মেরে ফেলুন, বা অন্তত এক ফুট গভীরে মাটিতে পুঁতে দিন।',
+      'ধনিয়া, মুলা বা ডাল জাতীয় সাথী ফসল দিন। আক্রান্ত জমিতে সেচ দিতে হলে প্লাবন সেচ দিন। পরের মৌসুমে এই জমিতে অন্য ফসল করুন।',
+      'উপকারী পোকা বাঁচিয়ে রাখুন। জৈব বালাইনাশক (এসএফএনপিভি) কাজে আসে। রাসায়নিক কীটনাশক শেষ উপায়, বেশি দিন ভালো কাজ করে না। কোনটা দেবেন, কৃষি কর্মকর্তার কাছে জেনে নিন। মাত্রা: বোতলের লেবেল অনুযায়ী।',
+    ],
+    link: { href: '/camera?crop=maize', label: 'ভুট্টার পাতার ছবি তুলুন' },
+    source: MAIZE_BROCHURE,
+  },
+  {
+    id: 'blight',
+    title: 'পাতা ঝলসানো রোগ',
+    icon: 'fog',
+    lines: [
+      'পাতায় প্রথমে পানিভেজা দাগ, পরে লম্বা, চুরুটের মতো ধূসর-বাদামি দাগ শিরা বরাবর বাড়ে। বেশি হলে পাতা পুড়ে যাওয়ার মতো শুকিয়ে যায়।',
+      'ভেজা আবহাওয়ায় আর ১৮–২৭°সে তাপমাত্রায় রোগ বাড়ে।',
+      'রোগ সহনশীল জাত আর রোগমুক্ত, শোধন করা বীজ বুনুন। সুষম সার আর পরিমিত সেচ দিন, জমি আগাছামুক্ত রাখুন, একই জমিতে বারবার ভুট্টা দেবেন না।',
+      'ছত্রাকনাশক লাগলে কোনটা দেবেন, কৃষি কর্মকর্তার কাছে জেনে নিন। মাত্রা: বোতলের লেবেল অনুযায়ী।',
+      'ফসল তোলার পর আক্রান্ত গাছের অবশিষ্ট অংশ জমি থেকে সরিয়ে পুড়িয়ে ফেলুন।',
+    ],
+    link: { href: '/camera?crop=maize', label: 'ভুট্টার পাতার ছবি তুলুন' },
+    source: MAIZE_BROCHURE,
+  },
+]
+
+const MAIZE_SOURCES: GuideSource[] = [
+  { label: 'শাহ ও অন্যান্য (গম ও ভুট্টা গবেষণা ইনস্টিটিউট, সিমিট, ভার্জিনিয়া টেক), ভুট্টার ক্ষতিকর পোকামাকড় ও রোগবালাই এবং তাদের সমন্বিত দমন ব্যবস্থাপনা, জুলাই ২০২৪', href: 'https://hdl.handle.net/10568/155539' },
+  { label: 'কৃষি সম্প্রসারণ অধিদপ্তর ও বামিস, ভুট্টার (রবি) ফসল-আবহাওয়া পঞ্জিকা, ঢাকা অঞ্চল', href: 'https://www.bamis.gov.bd/res/public/calendars/2019/06/16/1871.pdf' },
+]
+
+export const GUIDES: Partial<Record<CropId, CropGuideSection[]>> = { potato: POTATO_GUIDE, brinjal: BRINJAL_GUIDE, maize: MAIZE_GUIDE }
+export const GUIDE_SOURCES: Partial<Record<CropId, GuideSource[]>> = { potato: POTATO_SOURCES, brinjal: BRINJAL_SOURCES, maize: MAIZE_SOURCES }
 
 // The crops with a guide page, in registry order of GUIDES.
 export const GUIDE_CROPS = Object.keys(GUIDES) as CropId[]

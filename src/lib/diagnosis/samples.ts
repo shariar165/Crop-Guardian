@@ -25,6 +25,11 @@ export const SAMPLE_LEAVES: SampleLeaf[] = [
   // samples are cut-outs on white, most of which the model calls phomopsis (6 of 160 came out unknown).
   { id: 'brinjal-healthy', crop: 'brinjal', src: '/samples/brinjal/healthy.jpg', fixture: 'healthy_2.jpg', truthBn: 'সুস্থ পাতা', truthEn: 'Healthy' },
   { id: 'brinjal-phomopsis', crop: 'brinjal', src: '/samples/brinjal/phomopsis_fruit.jpg', fixture: 'disease_2.jpg', truthBn: 'ফোমপসিস ব্লাইট (ফল)', truthEn: 'Phomopsis blight (fruit)' },
+  // A field photo; grey leaf spot, which the model is sure of but whose spots are not clearly the
+  // narrow boxes the question asks about; and the chlorotic mottle virus, which no class covers.
+  { id: 'maize-healthy', crop: 'maize', src: '/samples/maize/healthy.jpg', fixture: 'healthy_1.jpg', truthBn: 'সুস্থ পাতা', truthEn: 'Healthy' },
+  { id: 'maize-gray-leaf-spot', crop: 'maize', src: '/samples/maize/gray_leaf_spot.jpg', fixture: 'disease_3.jpg', truthBn: 'পাতার ধূসর দাগ', truthEn: 'Grey leaf spot' },
+  { id: 'maize-unseen-virus', crop: 'maize', src: '/samples/maize/unseen_virus.jpg', fixture: 'unseen_disease_1.jpg', truthBn: 'অন্য রোগ (ভাইরাস)', truthEn: 'Virus (not one of its five)' },
 ]
 
 export const samplesFor = (crop: CropId): SampleLeaf[] => SAMPLE_LEAVES.filter((s) => s.crop === crop)

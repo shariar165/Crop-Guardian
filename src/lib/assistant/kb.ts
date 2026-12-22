@@ -32,6 +32,7 @@ const APP_SOURCE = 'সবুজবিধি নির্দেশিকা'
 const GUIDE_DISEASE: Partial<Record<CropId, Record<string, string>>> = {
   potato: { blight: 'late_blight' },
   brinjal: { borer: 'shoot_fruit_borer', fruitrot: 'phomopsis_blight' },
+  maize: { armyworm: 'fall_armyworm', blight: 'leaf_blight' },
 }
 
 const cropGuide: KbChunk[] = (Object.keys(GUIDES) as CropId[]).flatMap((crop) =>
@@ -80,7 +81,7 @@ const guide: KbChunk[] = [
 export const RULE_CHUNK: Partial<Record<CropId, string>> = { potato: 'guide.risk', paddy: 'guide.paddy' }
 
 // The guide's photo section, minus the line each crop has for itself below.
-const ONE_CROP_LINE = /^(আলুতে|ধানে|বেগুনে):/
+const ONE_CROP_LINE = /^(আলুতে|ধানে|বেগুনে|ভুট্টায়):/
 const [pressButton, ...afterPhotos] = GUIDE.find((s) => s.id === 'photo')!.lines.filter((l) => !ONE_CROP_LINE.test(l))
 
 // One whole set of instructions per crop, with the two photos first and the camera's own words:
@@ -167,6 +168,8 @@ const CROP_WORD: Record<CropId, (word: string) => boolean> = {
   paddy: cropWord(['ধান', 'বোরো', 'আমন', 'ব্লাস্ট', 'টুংরো', 'শীষ', 'paddy', 'rice']),
   // বেগুনি (purple) takes no listed ending, so a purple spot names no crop.
   brinjal: cropWord(['বেগুন', 'ফোমপসিস', 'brinjal', 'eggplant', 'aubergine']),
+  // ভূট্টা is a common spelling. Not মোচা: it is also the banana flower.
+  maize: cropWord(['ভুট্টা', 'ভূট্টা', 'আর্মিওয়ার্ম', 'maize', 'corn']),
 }
 
 export const namedCrops = (text: string): CropId[] => {

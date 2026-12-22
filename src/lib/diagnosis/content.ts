@@ -258,13 +258,110 @@ const BRINJAL: Record<string, ClassContent> = {
   },
 }
 
-export const CLASS_CONTENT: Record<CropId, Record<string, ClassContent>> = { potato: POTATO, paddy: PADDY, brinjal: BRINJAL }
+// BWMRI, CIMMYT and Virginia Tech, «ভুট্টার ক্ষতিকর পোকামাকড় ও রোগবালাই এবং তাদের সমন্বিত দমন
+// ব্যবস্থাপনা» (Shah et al., July 2024): fall armyworm (pp. 6–9) and leaf blight (pp. 17–18). It
+// gives doses and brands; only the methods and the chemical groups are taken from it.
+const MAIZE_IPM: Source = {
+  label: 'সূত্র: গম ও ভুট্টা গবেষণা ইনস্টিটিউট ও সিমিট, ভুট্টার পোকা ও রোগের সমন্বিত দমন (২০২৪)',
+  href: 'https://hdl.handle.net/10568/155539',
+}
+
+// The whorl, where fall armyworm feeds and hides: the rolled young leaves at the top of the plant.
+const WHORL = 'গাছের মাথার পাকানো কচি পাতা'
+const CHECK_WHORL = `${WHORL} ফাঁক করে দেখুন: ভেতরে পোকা বা কাঠের গুঁড়ার মতো বিষ্ঠা থাকলে আবার ছবি তুলুন`
+// Yellow stripes are maize streak or a virus (the unseen chlorotic mottle virus came out healthy 14
+// of 89 times), or downy mildew: none is a class the model knows.
+const STRIPES_TO_OFFICER = 'পাতায় লম্বা হলুদ ডোরা বা ছোপ, বা পাতার নিচে সাদা আস্তরণ থাকলে গাছটা কৃষি কর্মকর্তাকে দেখান'
+
+// Drafts to read with BWMRI or an agronomist. Fall armyworm and leaf blight follow the BWMRI–CIMMYT
+// brochure; rust is only named there, and grey leaf spot and bacterial leaf streak aren't in it
+// (toCheck). No Bangladeshi record of bacterial leaf streak was found, so it sends the farmer to the
+// officer and stays out of the area reports (`unreported` in crops.ts).
+const MAIZE: Record<string, ClassContent> = {
+  fall_armyworm: {
+    smsName: 'ভুট্টায় পোকা',
+    en: 'Fall armyworm',
+    sign: `পাতায় জানালার মতো পাতলা স্বচ্ছ দাগ বা এলোমেলো ফুটো; ${WHORL}র ভেতর কাঠের গুঁড়ার মতো বিষ্ঠা`,
+    banner: { text: 'গাছের মাথা খেয়ে ফেলে — আজ থেকেই ব্যবস্থা নিন', tone: 'danger' },
+    confirmedSteps: [
+      'পাতায় ডিমের গাদা আর দল বেঁধে থাকা সদ্য ফোটা ছোট পোকা হাতে তুলে মেরে ফেলুন, বা অন্তত এক ফুট গভীরে মাটিতে পুঁতে দিন',
+    ],
+    steps: [
+      'সপ্তাহে অন্তত একবার জমি ঘুরে দেখুন। প্রতি ৫টা গাছের ১টার বেশি আক্রান্ত হলে আর দেরি করবেন না, কৃষি কর্মকর্তাকে জানান',
+      'চারা গজানোর পর থেকেই জমিতে সেক্স ফেরোমন ফাঁদ দিন: ফাঁদ থেকে ফাঁদ প্রায় ৫০ মিটার দূরে',
+      'আক্রান্ত জমিতে সেচ দিতে হলে প্লাবন সেচ দিন',
+      'লেডিবার্ড, মাকড়সা, বোলতার মতো উপকারী পোকা বাঁচিয়ে রাখুন। জৈব বালাইনাশক (এসএফএনপিভি) পাওয়া যায় কি না, কৃষি কর্মকর্তার কাছে জেনে নিন',
+      `রাসায়নিক কীটনাশক শেষ উপায়: বেশি দিন ভালো কাজ করে না, উপকারী পোকাও মারে। দিতে হলে কোনটা দেবেন, উপসহকারী কৃষি কর্মকর্তার কাছে জেনে নিন। ${LABEL}`,
+      'পরের বার ভুট্টার সাথে ধনিয়া, মুলা বা ডাল জাতীয় সাথী ফসল দিন, আর পরের মৌসুমে এই জমিতে অন্য ফসল',
+    ],
+    notConfirmed: [`কাল সকালে ${CHECK_WHORL}`],
+    source: MAIZE_IPM,
+  },
+  leaf_blight: {
+    smsName: 'ভুট্টায় ঝলসানো',
+    en: 'Leaf blight',
+    sign: 'পাতায় লম্বা, চুরুটের মতো ধূসর-বাদামি দাগ, শিরা বরাবর বাড়ে; পাতা পুড়ে যাওয়ার মতো শুকায়',
+    banner: { text: 'ভেজা আবহাওয়ায় পাতা থেকে পাতায় ছড়ায় — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
+    confirmedSteps: ['ফসল তোলার পর আক্রান্ত গাছের অবশিষ্ট অংশ পুড়িয়ে বা মাটিতে পুঁতে নষ্ট করুন'],
+    steps: [
+      // The brochure names chemical groups; the app leaves the choice to the officer.
+      SPRAY,
+      'জমি আগাছামুক্ত রাখুন, সুষম সার আর পরিমিত সেচ দিন',
+      'পরের বার রোগ সহনশীল জাত আর রোগমুক্ত, শোধন করা বীজ নিন; একই জমিতে বারবার ভুট্টা দেবেন না',
+      RECHECK,
+    ],
+    // Both leaf blight parity photos look more like feeding holes than cigar-shaped spots.
+    notConfirmed: [CHECK_WHORL, 'দাগ বাড়তে থাকলে কৃষি কর্মকর্তাকে দেখান'],
+    source: MAIZE_IPM,
+  },
+  common_rust: {
+    smsName: 'ভুট্টায় মরিচা',
+    en: 'Common rust',
+    sign: 'পাতার দুই পিঠে ছোট উঁচু লালচে-বাদামি ফুসকুড়ি; আঙুলে ঘষলে মরিচার মতো গুঁড়া লাগে',
+    banner: { text: 'বাতাসে ছড়ায় — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
+    steps: [SPRAY, 'পরের বার রোগ সহনশীল জাতের কথা কৃষি কর্মকর্তার কাছে জেনে নিন', RECHECK],
+    notConfirmed: ['দাগ বাড়তে থাকলে কৃষি কর্মকর্তাকে দেখান'],
+    toCheck: true,
+  },
+  gray_leaf_spot: {
+    smsName: 'ভুট্টায় ছাইদাগ',
+    en: 'Grey leaf spot',
+    sign: 'পাতায় সরু, লম্বাটে, চারকোনা ধূসর-বাদামি দাগ, দুই শিরার মাঝে আটকে থাকে',
+    banner: { text: 'গরম ভেজা আবহাওয়ায় বাড়ে — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
+    confirmedSteps: ['ফসল তোলার পর আক্রান্ত গাছের অবশিষ্ট অংশ পুড়িয়ে বা মাটিতে পুঁতে নষ্ট করুন'],
+    steps: [SPRAY, 'পরের বার একই জমিতে পরপর ভুট্টা না দিয়ে অন্য ফসল দিন', RECHECK],
+    notConfirmed: ['দাগ বাড়তে থাকলে কৃষি কর্মকর্তাকে দেখান'],
+    toCheck: true,
+  },
+  bacterial_leaf_streak: {
+    en: 'Bacterial leaf streak',
+    sign: 'দুই শিরার মাঝে সরু লম্বা হলদে-বাদামি রেখা, কিনারা ঢেউখেলানো; আলোর দিকে ধরলে রেখা দিয়ে আলো আসে',
+    banner: { text: 'বাংলাদেশে এখনো নিশ্চিত নয় — কৃষি কর্মকর্তাকে দেখান', tone: 'watch' },
+    steps: [
+      'আক্রান্ত পাতাটা উপসহকারী কৃষি কর্মকর্তাকে দেখান: এই রোগের কোনো বাংলাদেশি নথি এখনো পাইনি, তাই তাঁর যাচাই দরকার',
+      'কী করবেন, কর্মকর্তা দেখে বলবেন',
+      RECHECK,
+    ],
+    notConfirmed: [STRIPES_TO_OFFICER],
+    toCheck: true,
+  },
+  healthy: {
+    en: 'Healthy',
+    sign: 'দাগ বা খাওয়ার চিহ্ন নেই, পাতা সবুজ ও সতেজ',
+    banner: { text: 'এই পাতায় রোগ বা পোকার লক্ষণ নেই', tone: 'ok' },
+    steps: [CHECK_WHORL, STRIPES_TO_OFFICER, 'অন্য গাছের পাতাও দেখুন; নতুন দাগ দেখলে বা ৫–৭ দিন পর আবার ছবি তুলুন'],
+  },
+}
+
+export const CLASS_CONTENT: Record<CropId, Record<string, ClassContent>> = { potato: POTATO, paddy: PADDY, brinjal: BRINJAL, maize: MAIZE }
 
 const CROP_SOURCE: Record<CropId, Source> = {
   potato: { label: 'সূত্র: কৃষি সম্প্রসারণ অধিদপ্তরের নির্দেশিকা', href: 'https://dae.gov.bd' },
   paddy: { label: 'সূত্র: বাংলাদেশ ধান গবেষণা ইনস্টিটিউট (ব্রি)', href: 'https://brri.gov.bd' },
   // Only a healthy brinjal result uses it: every other class has its own source or is toCheck.
   brinjal: { label: 'সূত্র: কৃষি সম্প্রসারণ অধিদপ্তর', href: 'https://dae.gov.bd' },
+  // Only a healthy maize result uses it, for its whorl check.
+  maize: MAIZE_IPM,
 }
 
 export const contentOf = (crop: CropId, id: string): ClassContent | undefined => CLASS_CONTENT[crop][id]
