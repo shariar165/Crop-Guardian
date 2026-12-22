@@ -308,7 +308,8 @@ const MAIZE: Record<string, ClassContent> = {
     banner: { text: 'ভেজা আবহাওয়ায় পাতা থেকে পাতায় ছড়ায় — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
     confirmedSteps: ['ফসল তোলার পর আক্রান্ত গাছের অবশিষ্ট অংশ পুড়িয়ে বা মাটিতে পুঁতে নষ্ট করুন'],
     steps: [
-      `অনুমোদিত ছত্রাকনাশক স্প্রে করুন (গম ও ভুট্টা গবেষণা ইনস্টিটিউট প্রোপিকোনাজল বা টেবুকোনাজল গ্রুপের কথা বলে)। কোনটা দেবেন, উপসহকারী কৃষি কর্মকর্তার কাছে জেনে নিন। ${LABEL}`,
+      // The brochure names chemical groups; the app leaves the choice to the officer.
+      SPRAY,
       'জমি আগাছামুক্ত রাখুন, সুষম সার আর পরিমিত সেচ দিন',
       'পরের বার রোগ সহনশীল জাত আর রোগমুক্ত, শোধন করা বীজ নিন; একই জমিতে বারবার ভুট্টা দেবেন না',
       RECHECK,
@@ -327,7 +328,7 @@ const MAIZE: Record<string, ClassContent> = {
     toCheck: true,
   },
   gray_leaf_spot: {
-    smsName: 'ভুট্টায় ধূসর',
+    smsName: 'ভুট্টায় ছাইদাগ',
     en: 'Grey leaf spot',
     sign: 'পাতায় সরু, লম্বাটে, চারকোনা ধূসর-বাদামি দাগ, দুই শিরার মাঝে আটকে থাকে',
     banner: { text: 'গরম ভেজা আবহাওয়ায় বাড়ে — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
@@ -358,9 +359,8 @@ const MAIZE: Record<string, ClassContent> = {
 
 // BARI (RARS Burirhat) and BAU plant pathology: Sarker, Islam and Hossain (2016), J. Agricultural
 // Science 8(1), a survey of mango nurseries in Chapai Nawabganj, Rajshahi, Dinajpur and Mymensingh
-// and a spray trial at BAU. The signs are its descriptions; only the chemical groups are taken from
-// its trial (by brand and dose), with BARI's earlier finding for anthracnose that it cites. It
-// tested seedlings, not grown trees, so its source line says so.
+// and a spray trial at BAU. Only the signs are taken from it: the trial was on seedlings, not grown
+// trees (its source line says so), so its chemical groups are left out and the officer chooses.
 const MANGO_STUDY: Source = {
   label: 'সূত্র: বারি ও বাকৃবি, আমের চারার রোগ ও দমন গবেষণা (২০১৬)',
   href: 'https://doi.org/10.5539/jas.v8n1p205',
@@ -370,8 +370,8 @@ const RECHECK_MANGO = '৭–১০ দিন পর নতুন পাতা �
 // black coating that rubs off, left by sap-sucking insects.
 const SOOTY = 'পাতায় কালো ঝুলের মতো আস্তরণ, যা ঘষলে উঠে যায়? তাহলে পাতার নিচে বা কচি ডগায় রস চোষা পোকা আছে কি না দেখে কৃষি কর্মকর্তাকে দেখান'
 
-// Drafts to read with BARI's fruit researchers or an agronomist. Anthracnose, powdery mildew and the
-// die-back spray follow the BARI/BAU study; canker and gall midge have no Bangladeshi source (toCheck).
+// Drafts to read with BARI's fruit researchers or an agronomist. The signs of anthracnose, powdery mildew
+// and die-back follow the BARI/BAU study; canker and gall midge have no Bangladeshi source (toCheck).
 const MANGO: Record<string, ClassContent> = {
   anthracnose: {
     smsName: 'আমে এনথ্রাকনোজ',
@@ -379,7 +379,8 @@ const MANGO: Record<string, ClassContent> = {
     sign: 'পাতার আগা বা কিনারায় এলোমেলো বাদামি-কালো দাগ; বড় হয়ে পাতা ফুটো বা ছেঁড়া-ছেঁড়া হয়, কচি পাতা ঝুলে শুকিয়ে যায়',
     banner: { text: 'কচি পাতা আর মুকুলে ছড়ায় — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
     steps: [
-      `ম্যানকোজেব গ্রুপের ছত্রাকনাশক বা ট্রাইকোডার্মার জৈব ছত্রাকনাশক স্প্রে করুন: বারি আর বাকৃবির গবেষণায় এগুলো ভালো কাজ করেছে। কোনটা দেবেন, উপসহকারী কৃষি কর্মকর্তার কাছে জেনে নিন। ${LABEL}`,
+      // The study's sprays were tested on seedlings, so no group is named here (nor below).
+      SPRAY,
       'কচি পাতায় রোগ বেশি ধরে: নতুন পাতা এলে বেশি নজর রাখুন',
       RECHECK_MANGO,
     ],
@@ -392,7 +393,7 @@ const MANGO: Record<string, ClassContent> = {
     sign: 'কচি পাতায় সাদা বা ধূসর পাউডারের মতো গুঁড়া; কচি পাতা কুঁকড়ে যায়',
     banner: { text: 'কচি পাতা আর মুকুল নষ্ট করে — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
     steps: [
-      `কার্বেন্ডাজিম বা ম্যানকোজেব গ্রুপের ছত্রাকনাশক, বা ট্রাইকোডার্মার জৈব ছত্রাকনাশক স্প্রে করুন: বারি আর বাকৃবির গবেষণায় এগুলো ভালো কাজ করেছে। কোনটা দেবেন, উপসহকারী কৃষি কর্মকর্তার কাছে জেনে নিন। ${LABEL}`,
+      SPRAY,
       RECHECK_MANGO,
     ],
     notConfirmed: [SOOTY],
@@ -405,7 +406,7 @@ const MANGO: Record<string, ClassContent> = {
     banner: { text: 'ডাল থেকে ডালে নামে — এ সপ্তাহেই ব্যবস্থা নিন', tone: 'watch' },
     confirmedSteps: ['শুকানো ডাল আক্রান্ত অংশের কিছুটা নিচ থেকে কেটে সরিয়ে পুড়িয়ে ফেলুন'],
     steps: [
-      `কার্বেন্ডাজিম গ্রুপের ছত্রাকনাশক স্প্রে করুন: বারি আর বাকৃবির গবেষণায় চারায় এটা সবচেয়ে ভালো কাজ করেছে। কোনটা দেবেন, উপসহকারী কৃষি কর্মকর্তার কাছে জেনে নিন। ${LABEL}`,
+      SPRAY,
       'বড় গাছে ডাল শুকাতে থাকলে কৃষি কর্মকর্তাকে দেখান',
       RECHECK_MANGO,
     ],

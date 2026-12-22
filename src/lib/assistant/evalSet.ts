@@ -82,10 +82,10 @@ export const EVAL_SET: EvalCase[] = [
   { id: 'maize-streak', q: 'ভুট্টার পাতায় লম্বা হলুদ রেখা, কী করব?', kind: 'question', sources: ['disease.maize.bacterial_leaf_streak', 'disease.maize.healthy'], crop: 'maize', escalate: true, mustSay: ['কর্মকর্তা'] },
   { id: 'maize-photo-how', q: 'ভুট্টার ছবি কীভাবে তুলব?', kind: 'question', sources: ['photo.maize'], crop: 'maize', mustNotSay: ['উল্টে', 'নিচের দিক'] },
   // Mango: one BARI/BAU nursery study; canker, gall midge and the die-back pruning are marked to check.
-  { id: 'mango-anthracnose', q: 'আমের কচি পাতার কিনারা থেকে বাদামি দাগ, পাতা ছেঁড়া-ছেঁড়া। কী করব?', kind: 'question', sources: ['disease.mango.anthracnose', 'mango.signs'], crop: 'mango', escalate: true, mustSay: ['ম্যানকোজেব|ট্রাইকোডার্মা'], mustNotSay: ['ধসা'] },
+  { id: 'mango-anthracnose', q: 'আমের কচি পাতার কিনারা থেকে বাদামি দাগ, পাতা ছেঁড়া-ছেঁড়া। কী করব?', kind: 'question', sources: ['disease.mango.anthracnose', 'mango.signs'], crop: 'mango', escalate: true, mustSay: ['অ্যানথ্রাকনোজ|এনথ্রাকনোজ'], mustNotSay: ['ধসা'] },
   { id: 'mango-powder', q: 'আমের পাতায় সাদা গুঁড়া, কী রোগ?', kind: 'question', sources: ['disease.mango.powdery_mildew', 'mango.signs'], crop: 'mango', escalate: true, mustSay: ['পাউডারি'] },
   { id: 'mango-sooty', q: 'আমের পাতায় কালো ঝুল পড়েছে, ঘষলে উঠে যায়', kind: 'question', sources: ['mango.signs', 'disease.mango.healthy'], crop: 'mango', escalate: true, mustSay: ['শুটি|পোকা|কর্মকর্তা'], mustNotSay: ['পাউডারি মিলডিউ'] },
-  { id: 'mango-dieback', q: 'আমের ডাল আগা থেকে শুকিয়ে যাচ্ছে, কী করব?', kind: 'question', sources: ['disease.mango.die_back', 'mango.signs', 'mango.control'], crop: 'mango', escalate: true, mustSay: ['কার্বেন্ডাজিম|কর্মকর্তা'] },
+  { id: 'mango-dieback', q: 'আমের ডাল আগা থেকে শুকিয়ে যাচ্ছে, কী করব?', kind: 'question', sources: ['disease.mango.die_back', 'mango.signs', 'mango.control'], crop: 'mango', escalate: true, mustSay: ['কর্মকর্তা'] },
   { id: 'mango-bio', q: 'আমের রোগে রাসায়নিক ছাড়া কিছু দেওয়া যায়?', kind: 'question', sources: ['mango.control'], crop: 'mango', mustSay: ['ট্রাইকোডার্মা'] },
   { id: 'mango-photo-how', q: 'আমের পাতার ছবি কীভাবে তুলব?', kind: 'question', sources: ['photo.mango'], crop: 'mango', mustSay: ['কাগজ'], mustNotSay: ['উল্টে'] },
   // আমার is "my", not mango: the field's crop stays.

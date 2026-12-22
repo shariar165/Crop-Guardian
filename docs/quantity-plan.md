@@ -347,7 +347,8 @@ The unseen test becomes a disease none of the sources trains: Paddy Doctor's `ba
 - Maize leaves were not too narrow: all 12 parity photos pass potato's camera limits, so maize keeps them and has no quality exceptions. Three showcase samples: a field photo of a healthy leaf, grey leaf spot (whose spots don't look like the question's boxes, so the e2e test answers "no") and the unseen virus.
 - The fall armyworm fact sheet was not found. Armyworm and leaf blight follow the Bengali BWMRI–CIMMYT brochure (2024, hdl.handle.net/10568/155539) without its doses and brands (its brands are now in the guard); rust is only named there, grey leaf spot and bacterial leaf streak not at all, so their advice is `toCheck`. The season (sowing +10 to +150 days, 1 Nov – 31 Jul without a date) is a draft from the brochure and the BAMIS maize calendars.
 - No Bangladeshi record of bacterial leaf streak was found: its result sends the farmer to the officer, and it stays out of the area reports and their SMS (`unreported` in `PHOTO_SPECS`) until BWMRI confirms it.
-- Grey leaf spot's SMS name is «ভুট্টায় ধূসর»: «ভুট্টায় ধূসর দাগ» is 2 characters over one SMS.
+- Grey leaf spot's SMS name is «ভুট্টায় ছাইদাগ»: «ভুট্টায় ধূসর দাগ» is 2 characters over one SMS.
+- The brochure's chemical groups for leaf blight are left out: the result and the guide say to ask the officer which fungicide.
 
 ---
 
@@ -375,7 +376,7 @@ The unseen test becomes a disease none of the sources trains: Paddy Doctor's `ba
 - Sooty mould is at chance for p_other (AUROC 0.50): 85% «চিনি না», but 59 of 492 confidently powdery mildew. So powdery mildew is asked first and asks for white or grey powder that comes off on a finger, its "no" points to a black coating and sap-sucking insects, and a healthy mango result asks about the black coating. Both powdery mildew parity photos look to us more like sooty mould.
 - Every photo is a picked leaf on white or paper, so the camera asks for a picked leaf, on light paper if possible. "Come closer" is at a green share of 0.2 (the healthy parity photos fill 0.23–0.28); one canker leaf on grey paper (luma 58.7) is a quality exception. Five camera chips now fit one row at 360 px.
 - The perennial season from PR 1 is used for the first time: «আমবাগান», no date, one button. «আম» in the assistant takes only the listed endings, so আমার, আমি, আমরা and আমন aren't mango (tested).
-- BARI's fruit-research pages and the DAE PDFs could not be reached. Advice follows one BARI (RARS Burirhat) and BAU study of mango nursery seedlings in four districts (Sarker, Islam and Hossain, *J. Agric. Sci.* 2016, doi:10.5539/jas.v8n1p205), without its brands and doses: the Trichoderma biofungicide, the mancozeb group (anthracnose) and the carbendazim group (die-back, powdery mildew). It tested seedlings, and the guide says so. Canker, gall midge and the die-back pruning have no Bangladeshi source: `toCheck`.
+- BARI's fruit-research pages and the DAE PDFs could not be reached. Advice follows one BARI (RARS Burirhat) and BAU study of mango nursery seedlings in four districts (Sarker, Islam and Hossain, *J. Agric. Sci.* 2016, doi:10.5539/jas.v8n1p205), without its brands, doses or chemical groups: it tested seedlings, and the guide says so. The results say to ask the officer which fungicide; only the guide mentions the Trichoderma biofungicide. Canker, gall midge and the die-back pruning have no Bangladeshi source: `toCheck`.
 - SMS names fit one SMS: «আমে এনথ্রাকনোজ» (the label's «অ্যানথ্রাকনোজ» is 2 characters too long), «আমে পাউডারি», «আমে ক্যাংকার», «আমে আগা মরা», «আমে গল মাছি».
 
 ---
