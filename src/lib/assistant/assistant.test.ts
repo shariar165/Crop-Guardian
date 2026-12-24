@@ -773,7 +773,7 @@ test('a question is never mistaken for a greeting', async () => {
   for (const g of ['আসসালামু আলাইকুম', 'নমস্কার', 'ধন্যবাদ', 'hello']) assert.ok(!looksLikeQuestion(g), g)
 })
 
-test('steps that destroy plants come after the line that says to confirm first', async () => {
+test('a step that destroys plants is said only behind the condition', async () => {
   const { CONFIRM_FIRST_LINE, destroysPlants } = await import('./guard')
   // From the eval of 22 Dec 2026: answers to a farmer who had only described the leaf.
   for (const a of [
@@ -782,34 +782,95 @@ test('steps that destroy plants come after the line that says to confirm first',
     'নেতানো গাছ আলুসহ তুলে দূরে পুঁতে ফেলুন।',
     'শুকানো ডাল আক্রান্ত অংশের কিছুটা নিচ থেকে কেটে সরিয়ে পুড়িয়ে ফেলুন।',
     'আক্রান্ত গাছ উপড়ে ফেলুন।',
+    'আক্রান্ত গাছ তুলে ফেলতে হবে।',
+    'আক্রান্ত পাতা কেটে ফেলে দিন।',
+    'আক্রান্ত গাছ জমি থেকে সরিয়ে ফেলুন।',
   ]) {
     assert.ok(destroysPlants(a), a)
     const out = sanitizeAnswer(`জমি ঘুরে দেখুন। ${a} সেচ কমান।`).text
-    assert.equal(out, `জমি ঘুরে দেখুন। ${CONFIRM_FIRST_LINE} ${a} সেচ কমান।`)
+    assert.equal(out, `জমি ঘুরে দেখুন। ${CONFIRM_FIRST_LINE} নিশ্চিত হলে তবেই ${a} সেচ কমান।`)
     assert.equal(sanitizeAnswer(out).text, out)
   }
+  // Harvesting, weeding, photos, what an insect does, and "don't" are not steps that need it.
   for (const a of [
     'শেষ তোলার পর পুরোনো গাছ দ্রুত তুলে নষ্ট করুন।',
     'ফসল তোলার পর আক্রান্ত গাছের অবশিষ্ট অংশ পুড়িয়ে বা মাটিতে পুঁতে নষ্ট করুন।',
     'পাতায় ডিমের গাদা আর দল বেঁধে থাকা সদ্য ফোটা পোকা হাতে তুলে মেরে ফেলুন।',
     'পাতার ছবি তুলে দেখুন।',
+    'পাতার ছবি তুলে ফেলুন।',
     'ভেজা আলু সরিয়ে ফেলুন।',
+    'গাছের পাতা হলুদ হয়ে শুকিয়ে গেলে আলু তুলে ফেলুন।',
+    'নেতানো গাছের আলু কেটে দেখুন।',
+    'জমির আগাছা তুলে ফেলুন।',
+    'লেদা পোকা কচি পাতা কেটে খায়, তাই রোজ জমি দেখুন।',
+    'এখনই গাছ তুলে ফেলবেন না, আগে ছবি তুলুন।',
+    'গাছ তুলে ফেলা ঠিক হবে না।',
+    'আক্রান্ত অংশের সেচের পানি ভালো অংশে যেতে দেবেন না।',
     'সপ্তাহে অন্তত একবার নেতানো ডগা পোকাসহ কেটে পুড়িয়ে ফেলুন।',
     'কৃষি কর্মকর্তা দেখে নিশ্চিত হলে আক্রান্ত গাছ তুলে পুঁতে ফেলুন।',
+    'কৃষি কর্মকর্তা নিশ্চিত করলে আক্রান্ত গাছ তুলে পুঁতে ফেলুন।',
   ]) {
     assert.ok(!destroysPlants(a), a)
     assert.equal(sanitizeAnswer(a).text, a)
   }
 })
 
-test('the length cap never keeps a destroying step without its line', async () => {
-  const { CONFIRM_FIRST_LINE, MAX_ANSWER } = await import('./guard')
+// The live site said to confirm first and, in the next sentence, to pull the plant up as soon as the
+// spots show. A sign leads to confirming, and the spray in the same sentence never waits for it.
+test('a sign leads to confirming, never straight to pulling the plant up', async () => {
+  const { CONFIRM_FIRST_LINE } = await import('./guard')
+  const confirm = 'অ্যাপে ছবি তুলে বা কৃষি কর্মকর্তাকে দেখিয়ে নিশ্চিত হয়ে নিন।'
+  const once = 'নিশ্চিত হলে তবেই'
+  const cases: [string, string][] = [
+    ['পাতায় পানিভেজা কালচে দাগ আর নিচে সাদা ছত্রাক দেখলে আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন।', `পাতায় পানিভেজা কালচে দাগ আর নিচে সাদা ছত্রাক দেখলে ${confirm} ${once} আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন।`],
+    ['যদি লক্ষণ পাওয়া যায় তবে আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন এবং বিপদের দিনে অনুমোদিত ছত্রাকনাশক স্প্রে করুন।', `যদি লক্ষণ পাওয়া যায় তবে ${confirm} ${once} আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন। বিপদের দিনে অনুমোদিত ছত্রাকনাশক স্প্রে করুন।`],
+    ['ডালের আগা থেকে পাতা বাদামি হয়ে শুকিয়ে গেলে, আক্রান্ত অংশের নিচ থেকে কিছুটা কেটে পুড়িয়ে ফেলুন।', `ডালের আগা থেকে পাতা বাদামি হয়ে শুকিয়ে গেলে, ${confirm} ${once} আক্রান্ত অংশের নিচ থেকে কিছুটা কেটে পুড়িয়ে ফেলুন।`],
+    ['দাগ দেখামাত্র গাছটি তুলে পুঁতে ফেলুন, আর বাকি গাছে অনুমোদিত ছত্রাকনাশক দিন।', `দাগ দেখামাত্র ${confirm} ${once} গাছটি তুলে পুঁতে ফেলুন। বাকি গাছে অনুমোদিত ছত্রাকনাশক দিন।`],
+    ['রোগ দেখা দেওয়ার সাথে সাথে আক্রান্ত গাছ তুলে ফেলুন।', `রোগ দেখা দেওয়ার সাথে সাথে ${confirm} ${once} আক্রান্ত গাছ তুলে ফেলুন।`],
+    ['যদি পাতায় সাদা ছত্রাক থাকে, তাহলে গাছটি তুলে পুঁতে ফেলুন।', `যদি পাতায় সাদা ছত্রাক থাকে, তাহলে ${confirm} ${once} গাছটি তুলে পুঁতে ফেলুন।`],
+    ['আক্রান্ত পাতা ও গাছ তুলে মাটিতে পুঁতে ফেলুন এবং অনুমোদিত ছত্রাকনাশক স্প্রে করুন, ওষুধের মাত্রা: বোতলের লেবেল অনুযায়ী।', `${CONFIRM_FIRST_LINE} ${once} আক্রান্ত পাতা ও গাছ তুলে মাটিতে পুঁতে ফেলুন। অনুমোদিত ছত্রাকনাশক স্প্রে করুন, ওষুধের মাত্রা: বোতলের লেবেল অনুযায়ী।`],
+    ['অনুমোদিত ছত্রাকনাশক স্প্রে করুন এবং আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন।', `অনুমোদিত ছত্রাকনাশক স্প্রে করুন। ${CONFIRM_FIRST_LINE} ${once} আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন।`],
+    ['আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন, যেন অন্য গাছে না ছড়ায়।', `${CONFIRM_FIRST_LINE} ${once} আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন, যেন অন্য গাছে না ছড়ায়।`],
+    // As the live site's models wrote them on 24 Dec 2026.
+    ['আক্রান্ত পাতা ও গাছ তুলে মাটিতে পুঁতে ফেলুন, তারপর অনুমোদিত ছত্রাকনাশক স্প্রে করুন।', `${CONFIRM_FIRST_LINE} ${once} আক্রান্ত পাতা ও গাছ তুলে মাটিতে পুঁতে ফেলুন। অনুমোদিত ছত্রাকনাশক স্প্রে করুন।`],
+    ['আলু গাছ হঠাৎ নেতিয়ে পড়লে অবিলম্বে আক্রান্ত গাছ ও আলু মাটি থেকে তুলে দূরে পুঁতে ফেলুন।', `আলু গাছ হঠাৎ নেতিয়ে পড়লে ${confirm} ${once} অবিলম্বে আক্রান্ত গাছ ও আলু মাটি থেকে তুলে দূরে পুঁতে ফেলুন।`],
+    ['ডালের আগা থেকে পাতা বাদামি হয়ে শুকাচ্ছে, ক্ষতিগ্রস্ত অংশ একটু নিচ থেকে কেটে পুড়িয়ে ফেলুন এবং অনুমোদিত ছত্রাকনাশক স্প্রে করুন; ওষুধের মাত্রা: বোতলের লেবেল অনুযায়ী।', `ডালের আগা থেকে পাতা বাদামি হয়ে শুকাচ্ছে। ${CONFIRM_FIRST_LINE} ${once} ক্ষতিগ্রস্ত অংশ একটু নিচ থেকে কেটে পুড়িয়ে ফেলুন। অনুমোদিত ছত্রাকনাশক স্প্রে করুন; ওষুধের মাত্রা: বোতলের লেবেল অনুযায়ী।`],
+    ['আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন এবং হাত ধুয়ে অন্য গাছ স্পর্শ না করুন।', `${CONFIRM_FIRST_LINE} ${once} আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন। হাত ধুয়ে অন্য গাছ স্পর্শ না করুন।`],
+    // What is so needs no condition, unless it says which plants.
+    ['রোগটি দ্রুত ছড়ায়, তাই দাগ দেখলেই আক্রান্ত পাতা তুলে পুঁতে ফেলুন।', `রোগটি দ্রুত ছড়ায়। দাগ দেখলেই ${confirm} ${once} আক্রান্ত পাতা তুলে পুঁতে ফেলুন।`],
+    ['যেসব গাছে দাগ আছে, সেগুলো তুলে পুঁতে ফেলুন।', `${CONFIRM_FIRST_LINE} ${once} যেসব গাছে দাগ আছে, সেগুলো তুলে পুঁতে ফেলুন।`],
+    ['ডালের আগা শুকাচ্ছে। ক্ষতিগ্রস্ত অংশ কেটে পুড়িয়ে ফেলুন।', `ডালের আগা শুকাচ্ছে। ${CONFIRM_FIRST_LINE} ${once} ক্ষতিগ্রস্ত অংশ কেটে পুড়িয়ে ফেলুন।`],
+    // Told once to confirm, not twice.
+    ['অ্যাপে ছবি তুলে নিশ্চিত হয়ে নিন। তারপর আক্রান্ত গাছ তুলে পুঁতে ফেলুন।', `অ্যাপে ছবি তুলে নিশ্চিত হয়ে নিন। ${once} আক্রান্ত গাছ তুলে পুঁতে ফেলুন।`],
+    ['আক্রান্ত গাছ তুলে ফেলুন। বেশিরভাগ গাছ আক্রান্ত হলে গাছ কেটে সরিয়ে ফেলুন।', `${CONFIRM_FIRST_LINE} ${once} আক্রান্ত গাছ তুলে ফেলুন। নিশ্চিত হওয়ার পর বেশিরভাগ গাছ আক্রান্ত হলে গাছ কেটে সরিয়ে ফেলুন।`],
+    ['দাগ দেখুন।আক্রান্ত গাছ তুলে ফেলুন।', `দাগ দেখুন। ${CONFIRM_FIRST_LINE} ${once} আক্রান্ত গাছ তুলে ফেলুন।`],
+  ]
+  for (const [said, shown] of cases) {
+    assert.equal(sanitizeAnswer(said).text, shown)
+    assert.equal(sanitizeAnswer(shown).text, shown, 'the same when read through the guard again')
+  }
+})
+
+test('the length cap never keeps a destroying step without its condition', async () => {
+  const { MAX_ANSWER } = await import('./guard')
   const step = 'আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন।'
   for (let pad = 500; pad <= MAX_ANSWER; pad += 10) {
     const out = sanitizeAnswer(`${'ক'.repeat(pad)}। ${step}`).text
     assert.ok(out.length <= MAX_ANSWER, String(pad))
-    if (out.includes(step)) assert.ok(out.includes(CONFIRM_FIRST_LINE), String(pad))
+    if (out.includes(step)) assert.ok(out.includes(`নিশ্চিত হলে তবেই ${step}`), String(pad))
   }
+})
+
+// The potato guide once told a farmer to pull the plant up on seeing the spots, and the assistant
+// passed it on.
+test('no guide or passage tells a farmer to destroy plants without the condition', async () => {
+  const { destroysPlants } = await import('./guard')
+  const texts: [string, string][] = [
+    ...Object.entries(GUIDES).flatMap(([crop, sections]) => (sections ?? []).flatMap((s) => s.lines.map((l): [string, string] => [`${crop}.${s.id}`, l]))),
+    ...GUIDE.flatMap((s) => s.lines.map((l): [string, string] => [`guide.${s.id}`, l])),
+    ...KB.map((c): [string, string] => [c.id, c.text]),
+  ]
+  for (const [where, text] of texts) for (const s of text.split(/(?<=[।!?])\s*/)) assert.ok(!destroysPlants(s), `${where}: ${s}`)
 })
 
 test('every passage puts its plant-destroying steps behind the condition', () => {
@@ -829,6 +890,11 @@ test('an answer that destroys plants also offers the officer', async () => {
   const r = await ask({ question: 'আমার আলুর পাতায় দাগ, কী করব?', today }, withDb)
   assert.ok(r.answer.startsWith(CONFIRM_FIRST_LINE))
   assert.equal(r.escalate, true)
+
+  fakeGroq({ answer: 'পাতায় সাদা ছত্রাক দেখলে আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন।', sources: ['potato.blight'], escalate: false })
+  const onSign = await ask({ question: 'আলুর নাবি ধসার লক্ষণ কী?', today }, withDb)
+  assert.match(onSign.answer, /^পাতায় সাদা ছত্রাক দেখলে অ্যাপে ছবি তুলে/)
+  assert.equal(onSign.escalate, true)
 })
 
 test('a question naming a crop is searched even when the first model calls it off topic', async () => {

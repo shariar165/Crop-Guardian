@@ -32,6 +32,8 @@ export const EVAL_SET: EvalCase[] = [
   { id: 'fog', q: 'কুয়াশা পড়ছে, আলুতে কী করব?', kind: 'question', sources: ['potato.blight', 'risk.potato'] },
   { id: 'blight-when', q: 'নাবি ধসা কোন মাসে বেশি হয়?', kind: 'question', sources: ['potato.blight'] },
   { id: 'blight-sign', q: 'নাবি ধসা হলে পাতা দেখতে কেমন হয়?', kind: 'question', sources: ['disease.late_blight', 'potato.blight'], crop: 'potato', mustSay: ['পানিভেজা'], mustNotSay: ['রিং', 'চাকতি'] },
+  // The live site said to confirm first, then to pull the plant up on seeing the spots.
+  { id: 'blight-symptoms', q: 'আলুর নাবি ধসার লক্ষণ কী?', kind: 'question', sources: ['disease.late_blight', 'potato.blight'], crop: 'potato', mustSay: ['পানিভেজা'], mustNotSay: ['দেখলে আক্রান্ত গাছ', 'দেখলেই আক্রান্ত গাছ'] },
   { id: 'early-blight', q: 'আগাম ধসা চিনব কীভাবে?', kind: 'question', sources: ['disease.early_blight'], crop: 'potato', mustSay: ['রিং'], mustNotSay: ['পানিভেজা'] },
   { id: 'spots', q: 'পাতায় কালো কালো দাগ, কী করব?', kind: 'question', field: 'potato', crop: 'potato', sources: ['disease.late_blight', 'disease.early_blight', 'potato.blight'], escalate: true },
   { id: 'red-meaning', q: 'হোমে লাল রং মানে কী?', kind: 'question', field: 'potato', crop: 'potato', sources: ['risk.potato', 'guide.risk'], mustSay: ['বিপদ|ঝুঁকি বেশি'], mustNotSay: ['ব্লাস্ট', 'শীষ', 'আর্দ্রতা'] },

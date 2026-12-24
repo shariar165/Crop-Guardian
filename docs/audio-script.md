@@ -4,7 +4,7 @@ Every fixed line the app can say, as it is said (numbers and signs in words). Wr
 
 A recording is `public/audio/v1/<id>.mp3` (mono, 24 kHz, 48 kbps), one line each, with no silence before it and a short one after it. «শুনুন» plays the ones that are there. The rest is said by the server's voice or the phone's own, so lines can be added a few at a time. What changes with the farmer or the day (the place, a planting date, the assistant's answers) is not here.
 
-961 lines, 0 recorded.
+962 lines, 0 recorded.
 
 ## The app itself: listening, the first cards, /planting (104)
 
@@ -857,7 +857,7 @@ A recording is `public/audio/v1/<id>.mp3` (mono, 24 kHz, 48 kbps), one line each
 | `dv26u91b` |  |  | ইনস্টল ভয়েস ডেটা চেপে বাংলা, বাংলাদেশ, নামিয়ে নিন। |
 | `wgc7tz3l` |  |  | সার্চ না পেলে: সেটিংস, তারপর সিস্টেম বা জেনারেল ম্যানেজমেন্ট, তারপর ল্যাঙ্গুয়েজ অ্যান্ড ইনপুট, তারপর টেক্সট টু স্পিচ। |
 
-## The growing guides (145)
+## The growing guides (146)
 
 | Id | Crop | Recorded | Line |
 |---|---|---|---|
@@ -880,17 +880,18 @@ A recording is `public/audio/v1/<id>.mp3` (mono, 24 kHz, 48 kbps), one line each
 | `8wyz1pow` | potato |  | পৌষ মাঘে, ডিসেম্বর জানুয়ারি, উত্তুরে হাওয়ায় কুয়াশা, গুঁড়ি গুঁড়ি বৃষ্টি আর ঠান্ডা ভেজা দিনে নাবি ধসা দ্রুত ছড়ায়। |
 | `mapuq89z` | potato |  | দেশে এতে ফলন ত্রিশ শতাংশ পর্যন্ত কমে। |
 | `k7cudj1x` | potato |  | এই সময় রোজ সকালে অ্যাপে ঝুঁকির রং দেখুন, আর জমিতে গিয়ে পাতা দেখুন। |
-| `2nz7bkg1` | potato |  | পাতায় পানিভেজা কালচে দাগ আর নিচে সাদা ছত্রাক দেখলে আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন। |
+| `i5pjktp8` | potato |  | পাতায় পানিভেজা কালচে দাগ আর নিচে সাদা ছত্রাক দেখলে অ্যাপে ছবি তুলে বা কৃষি কর্মকর্তাকে দেখিয়ে নিশ্চিত হয়ে নিন। |
+| `xnabfcju` | potato |  | নিশ্চিত হলে তবেই আক্রান্ত গাছ তুলে মাটিতে পুঁতে ফেলুন। |
 | `4itepeo2` | potato |  | বিপদের দিনে অনুমোদিত ছত্রাকনাশক স্প্রে করুন। |
 | `g2gfkhoy` | potato |  | টানা কুয়াশায় আবার কবে দেবেন, কৃষি কর্মকর্তাকে জিজ্ঞেস করুন। |
-| `tfme069y` | potato |  | বেশিরভাগ গাছ আক্রান্ত হলে তোলার আগে গাছ কেটে সরিয়ে ফেলুন, যাতে মাটির নিচের আলুতে রোগ না যায়। |
+| `5f96422r` | potato |  | নিশ্চিত হওয়ার পর বেশিরভাগ গাছ আক্রান্ত হলে আলু তোলার আগে গাছ কেটে সরিয়ে ফেলুন, যাতে মাটির নিচের আলুতে রোগ না যায়। |
 | `yjovodcq` | potato |  | ঢলে পড়া আর বাদামি পচন। |
 | `0e53ygih` | potato |  | রোদের সময় হঠাৎ গাছ নেতিয়ে পড়ে। |
 | `for1mtiq` | potato |  | আলু কাটলে ভেতরের রিং বাদামি, চাপ দিলে দুধের মতো আঠালো রস বের হয়। |
 | `mxy1avvp` | potato |  | এটা ব্যাকটেরিয়ার রোগ, স্প্রেতে সারে না। |
 | `31jjt5b6` | potato |  | বীজ আলু, মাটি আর সেচের পানিতে ছড়ায়। |
 | `xez2qexn` | potato |  | মুন্সীগঞ্জ আর নীলফামারীতে সবচেয়ে বেশি পাওয়া গেছে। |
-| `lcpki3ad` | potato |  | নেতানো গাছ আলুসহ তুলে দূরে পুঁতে ফেলুন। |
+| `osbsttxg` | potato |  | কৃষি কর্মকর্তাকে দেখিয়ে নিশ্চিত হলে তবেই নেতানো গাছ আলুসহ তুলে দূরে পুঁতে ফেলুন। |
 | `lny5rus3` | potato |  | আক্রান্ত অংশের সেচের পানি ভালো অংশে যেতে দেবেন না। |
 | `euvb804p` | potato |  | রোগমুক্ত বীজ লাগান। |
 | `lk4snyt6` | potato |  | দুই থেকে তিন বছর ধান বা গম করে তারপর আবার আলু দিন। |

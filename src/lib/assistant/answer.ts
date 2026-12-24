@@ -17,7 +17,7 @@ import { bnDate } from '@/lib/bn'
 import { DAY_STATE, type Risk } from '@/lib/data'
 import { RISK_RULE } from '@/lib/guide'
 import { answerKey, type AnswerCache, type CachedAnswer } from './cache'
-import { aboutMedicine, answerProblem, ASK_CROP, aboutSms, asksColourMeaning, asksForProduct, BRAND_REFERRAL, CONFIRM_FIRST_LINE, EXPERIMENTAL_NOTE, HISTORY_TURNS, looksLikeQuestion, MAX_HISTORY_ANSWER, MAX_QUESTION, neverOffTopic, NO_SOURCE, OUT_OF_SCOPE, PASSAGE_INTRO, redactPhones, sanitizeAnswer, tidyStops, validSources } from './guard'
+import { aboutMedicine, answerProblem, ASK_CROP, aboutSms, asksColourMeaning, asksForProduct, BRAND_REFERRAL, EXPERIMENTAL_NOTE, HISTORY_TURNS, looksLikeQuestion, MAX_HISTORY_ANSWER, MAX_QUESTION, needsConfirming, neverOffTopic, NO_SOURCE, OUT_OF_SCOPE, PASSAGE_INTRO, redactPhones, sanitizeAnswer, tidyStops, validSources } from './guard'
 import { namedCrops } from './cropWords'
 import { chunkById, type KbChunk, type KbPassage, questionScope, RULE_CHUNK } from './kb'
 import { withFallback } from './models'
@@ -170,7 +170,7 @@ export async function ask(
   if (hit) {
     // Read through the guard again: its lists can grow after an answer was stored.
     const { text } = sanitizeAnswer(hit.answer)
-    return { ...fixed('question', text, { cached: true }), sources: hit.sources, escalate: hit.escalate, note: hit.note }
+    return { ...fixed('question', text, { cached: true }), sources: hit.sources, escalate: hit.escalate || needsConfirming(text), note: hit.note }
   }
   const remember = async (r: AskResult) => {
     const value: CachedAnswer = { answer: r.answer, sources: r.sources, escalate: r.escalate, note: r.note }
@@ -323,7 +323,7 @@ export async function ask(
   const answer: AskResult = {
     ...fixed('question', text, { ...meta, redacted, named }),
     sources: sourceIds.map((id) => sourceOf(shown.get(id)!)),
-    escalate: out.escalate || text.includes(CONFIRM_FIRST_LINE),
+    escalate: out.escalate || needsConfirming(text),
     note: EXPERIMENTAL_NOTE,
   }
   // Tomorrow's forecast is different, so an answer quoting today's is never kept.
