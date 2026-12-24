@@ -51,8 +51,13 @@ test('questions are trimmed, limited and stripped of phone numbers', () => {
   assert.deepEqual(checkQuestion(' আলুতে  দাগ '), { ok: true, text: 'আলুতে দাগ' })
   assert.equal(redactPhones('আমাকে ০১৭১২৩৪৫৬৭৮ নম্বরে ফোন দিন'), `আমাকে ${PHONE_MASK} নম্বরে ফোন দিন`)
   assert.equal(redactPhones('call +8801712345678 now'), `call ${PHONE_MASK} now`)
+  // As people write them, in parts.
+  for (const n of ['01712-345678', '০১৭১২ ৩৪৫ ৬৭৮', '+880 1712-345678', '+88 01712345678', '8801712345678']) {
+    assert.equal(redactPhones(`নম্বর ${n} এ`), `নম্বর ${PHONE_MASK} এ`, n)
+  }
   // Not a phone number: a date and a percentage stay.
   assert.equal(redactPhones('২০২৬ সালে ৯০%'), '২০২৬ সালে ৯০%')
+  assert.equal(redactPhones('১৫ ২০ ২৫ ৩০ ৩৫ দিন পর, ০১-১২-২০২৬'), '১৫ ২০ ২৫ ৩০ ৩৫ দিন পর, ০১-১২-২০২৬')
 })
 
 test('a dose is recognised in Bengali or English digits, but a percentage is not', () => {
@@ -685,6 +690,20 @@ test('a judge never comes from the family that wrote the answer, and no score be
 
   delete process.env.GROQ_API_KEY
   await assert.rejects(used('google/gemini-flash-lite-latest'))
+})
+
+test('no model is started once the farmer has waited long enough', async () => {
+  process.env.GROQ_API_KEY = 'test'
+  let calls = 0
+  const call = async () => {
+    calls++
+    throw new Error('busy')
+  }
+  await assert.rejects(withFallback('answer', call, { deadline: Date.now() - 1 }), /No time left/)
+  assert.equal(calls, 0)
+  // Within the time, each model in the chain gets its try.
+  await assert.rejects(withFallback('answer', call, { deadline: Date.now() + 10_000 }), /busy/)
+  assert.ok(calls > 0)
 })
 
 test('a model calling a medicine question off topic does not turn the farmer away', async () => {

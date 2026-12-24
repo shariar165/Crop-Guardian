@@ -1,4 +1,6 @@
 import { runAlerts } from '@/lib/alertRun'
+import { dropOldCounts } from '@/lib/dailyCount'
+import { db } from '@/lib/db'
 
 // Sends the afternoon SMS risk alerts. Vercel Cron calls it daily (vercel.json) with
 // `Authorization: Bearer $CRON_SECRET`; nobody else may, since each SMS costs credit.
@@ -11,7 +13,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    return Response.json(await runAlerts())
+    const result = await runAlerts()
+    // The day's other small job: the question and sign-in code counts are only for the day they are from.
+    await dropOldCounts(db()).catch((err) => console.error('Could not clear old counts', err))
+    return Response.json(result)
   } catch (err) {
     console.error('Alert run failed:', err)
     return Response.json({ error: 'alert run failed' }, { status: 500 })

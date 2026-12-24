@@ -37,6 +37,10 @@ async function dropOldShowcaseCases(): Promise<void> {
 
 export async function insertCase(userId: string, c: CaseUpload, photos: Partial<Record<PhotoSlot, Buffer>>): Promise<number> {
   const showcase = userId === SHOWCASE_USER_ID
+  // A weak signal can lose the answer to a case that was saved, and the phone then sends it again. Twice
+  // in the table, it would count twice on the map.
+  const { rows: saved } = await db().query(`SELECT "id" FROM "case" WHERE "userId" = $1 AND "sentAt" = $2`, [userId, c.sentAt.toISOString()])
+  if (saved.length > 0) return Number(saved[0].id)
   if (showcase) await addShowcaseUser()
   const { rows } = await db().query(
     `INSERT INTO "case" ("userId", "unionId", "sentAt", "decision", "candidates", "finalId", "answers", "photoTop", "photoUnder", "crop")

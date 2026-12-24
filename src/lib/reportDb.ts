@@ -12,6 +12,7 @@ import { type AreaCounts, countsByArea, isRepeat, type Report, REPORT_WINDOW_DAY
 export async function insertReport(userId: string, r: Report): Promise<'counted' | 'repeat'> {
   const upazilaId = upazilaOf(unionById(r.unionId)!).id
   const client = await db().connect()
+  let failed = false
   try {
     await client.query('BEGIN')
     await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`report|${userId}|${r.crop}|${r.classId}`])
@@ -32,10 +33,12 @@ export async function insertReport(userId: string, r: Report): Promise<'counted'
     await client.query('COMMIT')
     return 'counted'
   } catch (err) {
-    await client.query('ROLLBACK').catch(() => {})
+    failed = true
     throw err
   } finally {
-    client.release()
+    // After a failure the connection is closed, which also rolls back. It may be the part that failed, and
+    // the next request must not be handed it.
+    client.release(failed)
   }
 }
 

@@ -28,6 +28,8 @@ const EXAMPLES = [
 ]
 const OFFLINE = 'নেট নেই। নেট এলে আবার পাঠান। নির্দেশিকা আর ফসল চাষের পরামর্শের পাতা নেট ছাড়াও খোলে।'
 const FAILED = 'উত্তর আনা গেল না। একটু পরে আবার পাঠান।'
+// A little longer than the server takes at most (src/app/api/ask/route.ts): a lost connection never answers.
+const TIMEOUT_MS = 65_000
 // Kept on this phone only, so earlier answers can be read again offline; nothing is kept on the server.
 const STORE = 'cg-ask'
 const KEPT_TURNS = 20
@@ -83,6 +85,7 @@ export default function AskChat() {
       const res = await fetch('/api/ask', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
         body: JSON.stringify({
           question: q,
           crop: crop ?? fieldCrop(fields, todayIn(), chosen),

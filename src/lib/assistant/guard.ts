@@ -18,7 +18,7 @@ export const NO_SOURCE = 'এ বিষয়ে অ্যাপের পরা
 export const PASSAGE_INTRO = 'এখন উত্তর লেখা যাচ্ছে না। অ্যাপের পরামর্শের সবচেয়ে কাছের অংশ:'
 // Asked when no crop is known; the screen answers it with a button per crop.
 export const ASK_CROP = 'কোন ফসলের কথা বলছেন?'
-export const UNAVAILABLE = 'এখন উত্তর দিতে পারছি না। একটু পরে আবার চেষ্টা করুন, বা «আলু চাষের পরামর্শ» পাতা দেখুন।'
+export const UNAVAILABLE = 'এখন উত্তর দিতে পারছি না। একটু পরে আবার চেষ্টা করুন, বা নির্দেশিকা আর ফসল চাষের পরামর্শের পাতা দেখুন।'
 
 export type QuestionCheck = { ok: true; text: string } | { ok: false; reason: 'empty' | 'long' }
 
@@ -59,7 +59,8 @@ const MEANING_WORD = /মানে|বোঝায়|কী করব|করত
 export const asksColourMeaning = (text: string): boolean => COLOUR_WORD.test(text) && MEANING_WORD.test(text)
 
 // A farmer may type their number ("আমাকে ০১৭… নম্বরে ফোন দিন"); it never goes to a model provider.
-const PHONE = /(?:\+?88)?01[3-9]\d{8}/g
+// Often it is written in parts: 01712-345678, +880 1712 345 678.
+const PHONE = /(?:(?:\+?88[\s-]?)?0|\+?880[\s-])1[3-9](?:[\s-]?\d){8}/g
 export const PHONE_MASK = '[ফোন নম্বর]'
 
 export function redactPhones(text: string): string {

@@ -29,6 +29,11 @@ export const GREETING = 'নমস্কার, আসসালামু আল�
 // really can't answer doesn't wait on every model before the farmer hears so.
 const MAX_REJECTED = 2
 
+// How long a farmer waits at most before the closest passage is shown instead, and how much of that
+// reading the question may take. Most answers come in a few seconds.
+const TIME_LIMIT_MS = 45_000
+const READING_LIMIT_MS = 15_000
+
 export type Turn = { q: string; a: string }
 
 export type TodayRisk = { place: string; today: Risk; reason: string; days: { date: string; risk: Risk }[] }
@@ -155,6 +160,7 @@ export async function ask(
   { question, history = [], today, field = null }: { question: string; history?: unknown; today: string; field?: CropId | null },
   deps: AskDeps,
 ): Promise<AskResult> {
+  const started = Date.now()
   const past = historyMessages(history)
 
   // A follow-up means something else after each conversation, so only a first question is cached.
@@ -174,18 +180,21 @@ export async function ask(
   const tokens = { rewrite: noTokens(), answer: noTokens() }
 
   // The instructions come first and never change, so the providers' prompt caches can reuse them.
-  const reading = await withFallback('rewrite', (model, abortSignal, providerOptions) =>
-    counted(tokens.rewrite, () =>
-      generateText({
-        model,
-        instructions: REWRITE_INSTRUCTIONS,
-        messages: [...past, { role: 'user', content: question }],
-        output: Output.object({ schema: rewriteSchema }),
-        maxRetries: 0,
-        abortSignal,
-        providerOptions,
-      }),
-    ),
+  const reading = await withFallback(
+    'rewrite',
+    (model, abortSignal, providerOptions) =>
+      counted(tokens.rewrite, () =>
+        generateText({
+          model,
+          instructions: REWRITE_INSTRUCTIONS,
+          messages: [...past, { role: 'user', content: question }],
+          output: Output.object({ schema: rewriteSchema }),
+          maxRetries: 0,
+          abortSignal,
+          providerOptions,
+        }),
+      ),
+    { deadline: started + READING_LIMIT_MS },
   ).catch((err: unknown) => {
     console.error('Assistant could not read the question, searching it as written:', err)
     return null
@@ -269,26 +278,30 @@ export async function ask(
 
   // A failed model isn't retried on itself: the next one in the chain is tried instead. A bad answer
   // counts as failing, up to MAX_REJECTED times.
-  const written = await withFallback('answer', async (model, abortSignal, providerOptions) => {
-    const attempt = await counted(tokens.answer, () =>
-      generateText({
-        model,
-        instructions: ANSWER_INSTRUCTIONS,
-        messages: [...past, { role: 'user', content: answerPrompt({ question, chunks, forecast }) }],
-        output: Output.object({ schema: answerSchema }),
-        maxOutputTokens: 800,
-        maxRetries: 0,
-        abortSignal,
-        providerOptions,
-      }),
-    )
-    const problem = rejected.length < MAX_REJECTED ? problemWith(attempt.output) : null
-    if (problem) {
-      rejected.push(problem)
-      throw new Error(`answer rejected: ${problem}`)
-    }
-    return attempt
-  }).catch((err: unknown) => {
+  const written = await withFallback(
+    'answer',
+    async (model, abortSignal, providerOptions) => {
+      const attempt = await counted(tokens.answer, () =>
+        generateText({
+          model,
+          instructions: ANSWER_INSTRUCTIONS,
+          messages: [...past, { role: 'user', content: answerPrompt({ question, chunks, forecast }) }],
+          output: Output.object({ schema: answerSchema }),
+          maxOutputTokens: 800,
+          maxRetries: 0,
+          abortSignal,
+          providerOptions,
+        }),
+      )
+      const problem = rejected.length < MAX_REJECTED ? problemWith(attempt.output) : null
+      if (problem) {
+        rejected.push(problem)
+        throw new Error(`answer rejected: ${problem}`)
+      }
+      return attempt
+    },
+    { deadline: started + TIME_LIMIT_MS },
+  ).catch((err: unknown) => {
     console.error('Assistant: no model gave an answer:', err)
     return null
   })

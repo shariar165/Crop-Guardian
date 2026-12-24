@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { DEFAULT_NEXT, safeNext, signInError } from '@/lib/auth/signIn'
+import { DEFAULT_NEXT, safeNext, signInError, TOO_MANY_CODES } from '@/lib/auth/signIn'
 
 describe('safeNext', () => {
   it('keeps a path on this site', () => {
@@ -23,6 +23,8 @@ describe('signInError', () => {
     assert.equal(signInError({ code: 'OTP_NOT_FOUND', status: 400 }), 'expired')
     assert.equal(signInError({ code: 'TOO_MANY_ATTEMPTS', status: 403 }), 'tooMany')
     assert.equal(signInError({ status: 429 }), 'slowDown')
+    // Also a 429, but waiting a minute won't help.
+    assert.equal(signInError({ code: TOO_MANY_CODES, status: 429 }), 'dayLimit')
     assert.equal(signInError({ status: 500 }), 'failed')
     assert.equal(signInError(null), 'offline')
   })
