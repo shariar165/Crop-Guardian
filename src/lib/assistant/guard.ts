@@ -141,33 +141,84 @@ export const BRAND_REFERRAL ='কোন ওষুধ দেবেন, উপস�
 
 // A question typed in words can't confirm a disease, and a pulled plant can't be put back. The result
 // screen shows these steps only once the farmer has confirmed the sign (`confirmedSteps` in
-// content.ts), so an answer giving one says to confirm first. Clearing up after harvest, picking
+// content.ts), so an answer gives one only behind that condition. Clearing up after harvest, picking
 // insects by hand and cutting out a borer's shoot with the insect in it are not that.
-export const CONFIRM_FIRST_LINE = 'কিছু তুলে বা কেটে নষ্ট করার আগে অ্যাপে ছবি তুলে বা কৃষি কর্মকর্তাকে দেখিয়ে নিশ্চিত হয়ে নিন।'
-const DESTROYS = new RegExp('(?:গাছ|পাতা|ডাল).*(?:পুঁতে|পুড়িয়ে|উপড়|ছেঁটে|কেটে|তুলে (?:ফেল|নষ্ট|দূরে))'.normalize('NFC'))
-const NOT_THE_CROP = new RegExp('তোলার পর|পুরোনো|অবশিষ্ট|স্তূপ|ডিম|পোকা হাতে'.normalize('NFC'))
-const SAYS_CONFIRM = new RegExp('নিশ্চিত (?:হলে|হয়ে|হওয়ার পর)'.normalize('NFC'))
+const CONFIRM = 'অ্যাপে ছবি তুলে বা কৃষি কর্মকর্তাকে দেখিয়ে নিশ্চিত হয়ে নিন।'
+export const CONFIRM_FIRST_LINE = `কিছু তুলে বা কেটে নষ্ট করার আগে ${CONFIRM}`
+const ONCE_CONFIRMED = 'নিশ্চিত হলে তবেই'
+
+const bn = (pattern: string) => new RegExp(pattern.normalize('NFC'))
+
+// Pulling up, cutting off, burning or burying. A photo, the harvest and a drain are lifted or cut too.
+const DESTROY = '(?:পুঁতে|পুড়িয়ে|উপড়|ছেঁটে|(?<!(?:ছবি|আলু|ফল|ফসল|ধান|বেগুন|ভুট্টা|মোচা|আম|মাটি|আইল|নালা)\\s)(?:কেটে|(?:তুলে|ছিঁড়ে)\\s+(?:ফেল|নষ্ট|ধ্বংস|দূরে|সরি)))'
+// Not an order: what an insect or a disease does to a leaf, cutting to look inside, or "don't".
+const NOT_AN_ORDER = '(?!\\S*\\s+(?:দেখ|খায়|দেয়|ফেলে(?!\\s+দি))|\\S*(?:\\s+[^\\s,;]+){0,2}?\\s*(?:বেন|হবে|উচিত|ঠিক|দরকার|প্রয়োজন)\\s+(?:না(?![\\u0980-\\u09ff])|নয়|নেই))'
+const DESTROYING = bn(DESTROY + NOT_AN_ORDER)
+const DESTROYS = bn(`(?:(?<!আ)গাছ|পাতা|ডাল).*${DESTROY}${NOT_AN_ORDER}`)
+const REMOVES = bn('(?:(?<!আ)গাছ|পাতা|ডাল)(?:টি|টা|গুলো|গুলি)?\\s+(?:(?:দ্রুত|দূরে|(?:জমি|ক্ষেত|খেত|মাঠ)\\s+থেকে)\\s+)*(?:সরিয়ে\\s+(?:ফেলুন|দিন|নিন)|(?:নষ্ট|ধ্বংস)\\s+করুন)')
+const NOT_THE_CROP = bn('তোলার পর|পুরোনো|অবশিষ্ট|স্তূপ|ডিম|পোকা হাতে')
+const SAYS_CONFIRM = bn('নিশ্চিত (?:হলে|হয়ে|হওয়ার পর|করলে|করে|করার পর)')
+const ASKS_TO_CONFIRM = bn('নিশ্চিত (?:হয়ে নিন|হোন|হন|করুন)')
+
+const plainOf = (text: string): string => text.replace(ZERO_WIDTH, '').normalize('NFC')
 export const destroysPlants = (sentence: string): boolean => {
-  const plain = sentence.replace(ZERO_WIDTH, '').normalize('NFC')
-  return DESTROYS.test(plain) && !NOT_THE_CROP.test(plain) && !SAYS_CONFIRM.test(plain)
+  const plain = plainOf(sentence)
+  return (DESTROYS.test(plain) || REMOVES.test(plain)) && !NOT_THE_CROP.test(plain) && !SAYS_CONFIRM.test(plain)
+}
+
+// An answer that speaks of confirming also offers the camera and the officer, who can.
+export const needsConfirming = (text: string): boolean => /নিশ্চিত (?:হ|কর)/.test(text)
+
+// "পুঁতে ফেলুন এবং ছত্রাকনাশক স্প্রে করুন": each order becomes a sentence of its own, or the condition
+// on the first would be read as a condition on the spray.
+const ORDER = '(?:(?:ফেল|কর|দেখ|তুল|রাখ)ুন|(?:ে|নাশক|ওষুধ|সেচ|পানি|সার)\\s+দিন|নিন|সরান|কমান)'
+const AND = '(?:এবং|আর|ও|তারপর|এরপর)'
+const NEXT_ORDER = bn(`(?<=${ORDER})(?:\\s*[,;]\\s*(?:${AND}\\s+)?|\\s+${AND}\\s+)(?!যেন|যাতে|কারণ)(?=.*${ORDER})`)
+
+// "দাগ দেখলেই গাছ তুলে ফেলুন": the sign is worth keeping, but it leads to confirming, not to the step.
+const SIGN_VERB = '(?<![\\u0980-\\u09ff])(?:(?:দেখ|গে|দি|থাক|পে|হ|পড়|ধর|লাগ|মিল|বাড়|ছড়া|শুকা)লে|তাহলে|তবে)|(?:দেখা|দেওয়া|পাওয়া|হওয়া|যাওয়া|ধরা)(?:\\s?মাত্র|র\\s+(?:সাথে সাথে|সঙ্গে সঙ্গে))'
+const ON_A_SIGN = bn(`^(.*(?:(?:${SIGN_VERB})ই?,?|যদি\\s[^,]+,))\\s+(.*${DESTROY}.*)$`)
+const JOINING_WORD = bn('^(?:তারপর|এরপর|এবং|আর|তাহলে|তবে|তখনই?)[,\\s]+')
+
+// One sentence that destroys plants, as the result screen would have it: confirm first, and the step
+// only then. `asked` when the answer has already told the farmer to confirm.
+function onceConfirmed(sentence: string, asked: boolean): string[] {
+  const out: string[] = []
+  for (const part of sentence.normalize('NFC').split(NEXT_ORDER)) {
+    const order = /[।.!?]$/.test(part) ? part : `${part}।`
+    if (!DESTROYING.test(plainOf(order)) && !REMOVES.test(plainOf(order))) {
+      out.push(order)
+      continue
+    }
+    const [, sign, step] = order.match(ON_A_SIGN) ?? []
+    const onSign = sign && !DESTROYING.test(plainOf(sign))
+    if (asked) {
+      out.push(`${onSign ? 'নিশ্চিত হওয়ার পর' : ONCE_CONFIRMED} ${order.replace(JOINING_WORD, '')}`)
+    } else {
+      out.push(onSign ? `${sign} ${CONFIRM}` : CONFIRM_FIRST_LINE)
+      out.push(`${ONCE_CONFIRMED} ${(onSign ? step : order).replace(JOINING_WORD, '')}`)
+      asked = true
+    }
+  }
+  return out
 }
 
 // Some models end a Bengali sentence with the Chinese full stop.
 export const tidyStops = (text: string): string => text.replace(/\s*。\s*/g, '। ').trim()
 
-// Sentences end at the dari, a full stop, ! or ? followed by a space, or at a line break; so "২.৫"
+// Sentences end at the dari, ! or ?, a full stop followed by a space, or a line break; so "২.৫"
 // stays one number.
 const sentencesOf = (text: string): string[] =>
   text
-    .split(/(?<=[।.!?])\s+|\n+/)
+    .split(/(?<=[।!?])(?![।!?»”"')])\s*|(?<=\.)\s+|\n+/)
     .map((s) => s.trim())
     .filter(Boolean)
 
 // An answer that names a brand becomes the officer referral: the sentences around a name are about
 // that product too. Otherwise drops any sentence that gives a dose and says to follow the label
 // instead, drops any that says spraying isn't needed and says to keep checking the leaves instead,
-// puts CONFIRM_FIRST_LINE before the first that destroys plants, then caps the length at a sentence
-// boundary (so the cap can drop the step but never keep it without the line).
+// puts any that destroys plants behind its condition, then caps the length at a sentence boundary (the
+// condition is in the step's own sentence, so the cap can't part them).
 export function sanitizeAnswer(answer: string): { text: string; redacted: boolean; named: boolean } {
   if (hasBrand(answer)) return { text: BRAND_REFERRAL, redacted: false, named: true }
   const sentences = sentencesOf(tidyStops(answer))
@@ -177,11 +228,14 @@ export function sanitizeAnswer(answer: string): { text: string; redacted: boolea
   if (noDose.length < sentences.length && !kept.some((s) => s.includes('লেবেল অনুযায়ী'))) kept.push(DOSE_LINE)
   if (kept.length < noDose.length && !kept.includes(KEEP_CHECKING_LINE)) kept.push(KEEP_CHECKING_LINE)
 
-  const destroys = kept.findIndex(destroysPlants)
-  if (destroys >= 0 && !kept.slice(0, destroys).includes(CONFIRM_FIRST_LINE)) kept.splice(destroys, 0, CONFIRM_FIRST_LINE)
+  const safe: string[] = []
+  for (const s of kept) {
+    const asked = safe.some((said) => ASKS_TO_CONFIRM.test(plainOf(said)))
+    safe.push(...(destroysPlants(s) ? onceConfirmed(s, asked) : [s]))
+  }
 
   let text = ''
-  for (const s of kept) {
+  for (const s of safe) {
     if (text.length + s.length + 1 > MAX_ANSWER) break
     text += (text ? ' ' : '') + s
   }
