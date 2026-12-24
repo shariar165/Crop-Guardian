@@ -111,7 +111,7 @@ function SprayCost({ cost }: { cost: number }) {
           max={MAX_SPRAY_COST}
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          className="h-12 rounded-[12px] border-2 border-line bg-paper px-3 text-lg font-semibold text-ink"
+          className="h-12 rounded-[12px] border-2 border-field bg-paper px-3 text-lg font-semibold text-ink"
         />
       </label>
       <button type="submit" disabled={!valid} className="h-12 rounded-[12px] border-0 bg-teal px-4 text-base font-bold text-white disabled:opacity-50">

@@ -48,10 +48,22 @@ function onMessage(e: MessageEvent<WorkerResponse>) {
   }
 }
 
+// The worker's script didn't load (a weak signal), or it broke outside a message. Without this the
+// camera would say «মডেল চালু হচ্ছে…» for ever. The next loadModel() starts a new worker.
+function onCrash(e: ErrorEvent) {
+  console.error('Diagnosis worker stopped:', e.message)
+  worker?.terminate()
+  worker = null
+  for (const p of pending.values()) p.reject(new Error('Diagnosis worker stopped'))
+  pending.clear()
+  setState({ phase: 'error', offline: !navigator.onLine })
+}
+
 function send(msg: WorkerRequest) {
   if (!worker) {
     worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
     worker.onmessage = onMessage
+    worker.onerror = onCrash
   }
   worker.postMessage(msg)
 }

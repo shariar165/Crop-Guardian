@@ -53,7 +53,6 @@ const cropGuide: KbChunk[] = (Object.keys(GUIDES) as CropId[]).flatMap((crop) =>
 const GUIDE_SCOPE: Record<string, Pick<KbChunk, 'crop' | 'disease'>> = {
   risk: { crop: 'potato', disease: 'late_blight' },
   paddy: { crop: 'paddy', disease: 'blast' },
-  potato: { crop: 'potato', disease: null },
 }
 
 // The SMS line sits in the risk section but holds for every crop, and an SMS question must not have

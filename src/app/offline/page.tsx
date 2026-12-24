@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { PrimaryLink } from '@/components/Buttons'
 import { CameraIcon, OfflineIcon } from '@/components/icons'
+import LastResult from '@/components/LastResult'
 
 export const metadata = { title: 'নেট নেই — সবুজবিধি' }
 
@@ -22,6 +23,7 @@ export default function OfflinePage() {
         <CameraIcon size={26} weight={2.2} />
         পাতার ছবি তুলুন
       </PrimaryLink>
+      <LastResult className="w-full" />
       <Link href="/guide" className="text-base font-bold text-teal">
         কীভাবে ব্যবহার করবেন
       </Link>

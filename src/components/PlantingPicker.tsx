@@ -15,7 +15,7 @@ import { primaryClass } from './Buttons'
 const pad = (n: number) => String(n).padStart(2, '0')
 const daysInMonth = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate()
 
-const SELECT = 'h-14 w-full rounded-[14px] border-2 border-line bg-paper px-3 text-lg font-semibold text-ink'
+const SELECT = 'h-14 w-full rounded-[14px] border-2 border-field bg-paper px-3 text-lg font-semibold text-ink'
 
 // The farmer's fields (one per season) and a form to add, change or remove one. `start` picks the
 // season the form opens on (e.g. ?season=boro from the ledger).
@@ -185,15 +185,17 @@ function DateForm({ season, field, back }: { season: SeasonId; field: Field | nu
   const router = useRouter()
   const today = todayIn()
   const crop = CROPS[SEASONS[season].crop]
-  const [date, setDate] = useState(field?.planted ?? today)
+  // Nothing is picked for the farmer: today, picked by itself, was saved with one tap on the button below,
+  // and a crop planted weeks ago then got no risk news.
+  const [date, setDate] = useState<string | null>(field?.planted ?? null)
   const [error, setError] = useState<string | null>(null)
   const chips = plantingChips(today, season)
   // The dropdowns open for "অন্য তারিখ", or for a saved date no chip matches.
   const [custom, setCustom] = useState(field !== null && !chips.some((c) => c.date === field.planted))
 
-  const [year, month, day] = date.split('-').map(Number)
+  const [year, month, day] = (date ?? today).split('-').map(Number)
   const thisYear = Number(today.slice(0, 4))
-  const future = date > today
+  const future = date !== null && date > today
 
   // Keep the day valid when the month or year changes (31 Jan → Feb).
   function change(y: number, m: number, d: number) {
@@ -245,7 +247,11 @@ function DateForm({ season, field, back }: { season: SeasonId; field: Field | nu
         <button
           type="button"
           aria-pressed={custom}
-          onClick={() => setCustom(true)}
+          onClick={() => {
+            setCustom(true)
+            // The dropdowns can't be empty: what they show is what is picked.
+            setDate(date ?? today)
+          }}
           className={`min-h-[60px] rounded-[14px] border-2 px-1 text-base leading-[1.25] font-bold ${custom ? 'border-ink bg-ink text-cream' : 'border-line bg-paper text-ink'}`}
         >
           অন্য তারিখ
@@ -300,7 +306,13 @@ function DateForm({ season, field, back }: { season: SeasonId; field: Field | nu
         </p>
       )}
 
-      <button type="button" disabled={future} onClick={() => save(date)} className={`${primaryClass} h-[64px] font-display text-[1.375rem] font-extrabold disabled:opacity-50`}>
+      {date === null && <p className="m-0 text-center text-[0.9375rem] font-semibold text-muted">কবে লাগিয়েছেন, ওপরে চাপুন</p>}
+      <button
+        type="button"
+        disabled={date === null || future}
+        onClick={() => date !== null && save(date)}
+        className={`${primaryClass} min-h-[64px] font-display text-[1.375rem] font-extrabold disabled:opacity-50`}
+      >
         তারিখ রাখুন
       </button>
       {field && <DeleteField season={season} back={back} />}

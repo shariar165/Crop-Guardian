@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { BackIcon } from './icons'
+import { BackIcon, HomeIcon } from './icons'
 
 export function RoundLink({
   href,
@@ -22,6 +22,15 @@ export function RoundLink({
     >
       {children}
     </Link>
+  )
+}
+
+// Beside a screen's own button, or alone, where the bottom nav isn't shown.
+export function HomeLink() {
+  return (
+    <RoundLink href="/" label="হোমে যান">
+      <HomeIcon size={22} weight={2.2} />
+    </RoundLink>
   )
 }
 

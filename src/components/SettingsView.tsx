@@ -55,7 +55,7 @@ function RowLink({ href, icon, title, sub }: { href: string; icon: React.ReactNo
 
 function Steps({ steps }: { steps: string[] }) {
   return (
-    <ol className="m-0 flex flex-col gap-1.5 pl-5 text-[0.9375rem] leading-[1.45]">
+    <ol className="m-0 flex list-[bengali] flex-col gap-1.5 pl-6 text-[0.9375rem] leading-[1.45]">
       {steps.map((s) => (
         <li key={s}>{s}</li>
       ))}

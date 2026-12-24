@@ -9,6 +9,9 @@ export function fromBnDigits(s: string): string {
   return s.replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)))
 }
 
+// «আলু, ধান আর আম»
+export const listBn = (names: string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} আর ${names.at(-1)}`)
+
 export const BN_WEEKDAYS = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহস্পতি', 'শুক্র', 'শনি']
 
 // Weekday name for a calendar date (YYYY-MM-DD), independent of the server's time zone.

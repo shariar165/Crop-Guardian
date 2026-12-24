@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { bnDate, bnDateRange, bnDayMonth, bnGenitive, bnWeekday } from '@/lib/bn'
+import { bnDate, bnDateRange, bnDayMonth, bnGenitive, bnWeekday, listBn } from '@/lib/bn'
 
 describe('bnDate', () => {
   it('writes a date in Bangla without a leading zero', () => {
@@ -22,6 +22,15 @@ describe('bnDate', () => {
     ]
     for (const [word, genitive] of cases) assert.equal(bnGenitive(word), genitive)
     assert.equal(bnDate('2025-12-25'), '২৫ ডিসেম্বর ২০২৫')
+  })
+})
+
+describe('listBn', () => {
+  it('joins names with commas, and আর before the last', () => {
+    assert.equal(listBn(['আলু', 'ধান', 'আম']), 'আলু, ধান আর আম')
+    assert.equal(listBn(['আলু', 'ধান']), 'আলু আর ধান')
+    assert.equal(listBn(['আলু']), 'আলু')
+    assert.equal(listBn([]), '')
   })
 })
 

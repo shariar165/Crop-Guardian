@@ -290,3 +290,107 @@ test('«সব মুছুন» in Settings clears the phone, and the intro sho
   const left = await page.evaluate(() => Object.keys(localStorage).sort())
   expect(left).toEqual(['other-site'])
 })
+
+// What Chrome does to a page when it translates it: each text becomes <font><font>…</font></font>. React
+// then can't find its own text, and a button that swapped its icon beside it took the whole page down:
+// «This page couldn't load» on every শুনুন.
+const translatePage = () => {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, (n) =>
+    n.nodeValue?.trim() && !n.parentElement?.closest('script, style') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+  )
+  const texts: Text[] = []
+  while (walker.nextNode()) texts.push(walker.currentNode as Text)
+  for (const text of texts) {
+    const font = document.createElement('font')
+    font.append(document.createElement('font'))
+    font.firstElementChild!.textContent = `EN ${text.data}`
+    text.replaceWith(font)
+  }
+}
+const BROKEN = /This page couldn.t load|পাতাটা খুলল না/
+
+test('«শুনুন» doesn\'t break a page the browser has translated', async ({ page }) => {
+  await page.addInitScript(INTRO_SEEN)
+  for (const [path, label] of [
+    ['/', 'পুরো স্ক্রিন পড়ে শোনান'],
+    ['/map', 'ম্যাপের সারাংশ শোনান'],
+    ['/guide', 'এক নজরে পড়ে শোনান'],
+    ['/camera', 'নির্দেশনা পড়ে শোনান'],
+  ]) {
+    await page.goto(path)
+    // Chrome is asked not to translate; an extension or another browser may do it anyway.
+    await expect(page.locator('html')).toHaveAttribute('translate', 'no')
+    await expect(page.locator('meta[name="google"]')).toHaveAttribute('content', 'notranslate')
+    const listen = page.locator(`button[aria-label="${label}"]`)
+    await expect(listen).toBeVisible()
+    await page.evaluate(translatePage)
+    await listen.click()
+    // Whatever this machine's voices are: reading, or the sheet that says why it can't.
+    await expect(page.locator('button[aria-label="পড়া থামান"], dialog[open]').first()).toBeVisible()
+    await expect(page.getByText(BROKEN)).toHaveCount(0)
+  }
+})
+
+test('a phone without a Bengali voice is told so on every tap, and Back closes the note', async ({ page }) => {
+  await page.addInitScript(INTRO_SEEN)
+  await page.addInitScript(() => {
+    const voices = [{ lang: 'en-US', name: 'English', localService: true, default: true, voiceURI: 'en' }]
+    speechSynthesis.getVoices = () => voices as SpeechSynthesisVoice[]
+  })
+  await page.goto('/')
+  for (let tap = 0; tap < 2; tap++) {
+    await page.getByRole('button', { name: 'পুরো স্ক্রিন পড়ে শোনান' }).click()
+    const note = page.getByRole('dialog', { name: 'ফোনে বাংলা কণ্ঠ পাওয়া যায়নি' })
+    await expect(note).toBeVisible()
+    // Esc is what Android's Back button is to a dialog.
+    await page.keyboard.press('Escape')
+    await expect(note).toHaveCount(0)
+  }
+  expect(new URL(page.url()).pathname).toBe('/')
+})
+
+test('a page that breaks says so in Bengali, and a wrong link leads Home', async ({ page }) => {
+  // Not a valid place for this app, so nothing else fails: the camera's own code is made to throw.
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'speechSynthesis', {
+      get() {
+        throw new Error('broken on purpose')
+      },
+    })
+  })
+  await page.goto('/camera')
+  await expect(page.getByRole('heading', { name: 'পাতাটা খুলল না' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'আবার চেষ্টা করুন' })).toBeVisible()
+
+  const res = await page.goto('/no-such-page')
+  expect(res?.status()).toBe(404)
+  await expect(page.getByRole('heading', { name: 'পাতাটা পাওয়া গেল না' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'হোমে যান' })).toBeVisible()
+})
+
+test('a result is still there after Back, and Home links to it', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.addInitScript(INTRO_SEEN)
+  await lateBlightSample(page)
+  await confirmLateBlight(page)
+  await page.getByRole('link', { name: 'ফিরে যান' }).click()
+  await expect(page).toHaveURL(/[/]camera$/)
+  await expect(page.getByRole('heading', { name: 'পাতার ছবি' })).toBeVisible()
+  await page.goto('/')
+  await page.getByRole('link', { name: 'নমুনার ফলাফল: আলু, নাবি ধসা' }).click()
+  await expect(page).toHaveURL(/[/]result$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'নাবি ধসা' })).toBeVisible()
+})
+
+// Today was picked by itself and saved with one tap, so a crop planted weeks ago got no risk news.
+test('the planting date is the farmer\'s to pick, never today by default', async ({ page }) => {
+  await page.goto('/planting')
+  const save = page.getByRole('button', { name: 'তারিখ রাখুন' })
+  await expect(save).toBeDisabled()
+  await page.getByRole('button', { name: /১ মাস আগে/ }).click()
+  await expect(save).toBeEnabled()
+  await save.click()
+  await page.waitForURL((url) => url.pathname === '/')
+  const planted = await page.evaluate(() => JSON.parse(localStorage.getItem('crop-guardian:fields') ?? '[]')[0].planted)
+  expect(planted < new Date().toISOString().slice(0, 10)).toBe(true)
+})

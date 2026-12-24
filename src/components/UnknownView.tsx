@@ -8,7 +8,7 @@ import { CameraIcon, CheckIcon, SearchIcon, SendIcon, WarnIcon } from '@/compone
 import { UnknownArt } from '@/components/illustrations'
 import ListenButton from '@/components/ListenButton'
 import OfficerShareButton from '@/components/OfficerShareButton'
-import TopBar from '@/components/TopBar'
+import TopBar, { HomeLink } from '@/components/TopBar'
 import { getCapture } from '@/lib/captureStore'
 import { CONFIDENCE_WORD, knownList } from '@/lib/diagnosis/explain'
 import { useDiagnosis } from '@/lib/diagnosis/useDiagnosis'
@@ -39,7 +39,16 @@ export default function UnknownView() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <TopBar back="/camera" title="ফলাফল" right={<ListenButton text={speech} label="পড়ে শোনান" />} />
+      <TopBar
+        back="/camera"
+        title="ফলাফল"
+        right={
+          <div className="flex gap-1.5">
+            <ListenButton text={speech} label="পড়ে শোনান" />
+            <HomeLink />
+          </div>
+        }
+      />
 
       <div className="flex shrink-0 justify-center pt-2">
         <UnknownArt />

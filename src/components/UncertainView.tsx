@@ -7,7 +7,7 @@ import { ChatQuestionIcon, QuestionIcon, SendIcon } from '@/components/icons'
 import { CandidateThumb } from '@/components/illustrations'
 import ListenButton from '@/components/ListenButton'
 import OfficerShareButton from '@/components/OfficerShareButton'
-import TopBar from '@/components/TopBar'
+import TopBar, { HomeLink } from '@/components/TopBar'
 import { toBnDigits } from '@/lib/bn'
 import { contentOf } from '@/lib/diagnosis/content'
 import { CONFIDENCE_WORD, labelOf } from '@/lib/diagnosis/explain'
@@ -38,7 +38,16 @@ export default function UncertainView() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <TopBar back="/camera" title="ফলাফল" right={<ListenButton text={speech} label="ফলাফল পড়ে শোনান" />} />
+      <TopBar
+        back="/camera"
+        title="ফলাফল"
+        right={
+          <div className="flex gap-1.5">
+            <ListenButton text={speech} label="ফলাফল পড়ে শোনান" />
+            <HomeLink />
+          </div>
+        }
+      />
 
       <div className="flex shrink-0 items-start gap-3.5 px-4">
         <div className="stitch relative flex h-28 w-[92px] shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-[18px] bg-[#1F2A17]!">
