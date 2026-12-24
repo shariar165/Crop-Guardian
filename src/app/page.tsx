@@ -211,13 +211,14 @@ function noRulePanels(crop: CropId, place: string): Omit<CropPanels, 'area'> {
 
 // Today's live risk at the farmer's union (or the upazila) for each field in season (see FieldsGate).
 export default async function Home() {
-  const [place, sms] = await Promise.all([getPlace(), viewerAlerts()])
-  const viewer: Viewer = { signedIn: sms.signedIn, alerts: sms.enabled, hasUnion: place.union !== null }
-  // The upazila's reports count for a farmer who chose their union.
-  const [hourly, counts] = await Promise.all([
+  const place = await getPlace()
+  const [hourly, sms, counts] = await Promise.all([
     loadForecast(place.lat, place.lon),
-    place.union ? upazilaCounts(place.upazila.id) : Promise.resolve(null),
+    viewerAlerts(),
+    // The upazila's reports count for a farmer who chose their union.
+    place.union ? upazilaCounts(place.upazila.id) : null,
   ])
+  const viewer: Viewer = { signedIn: sms.signedIn, alerts: sms.enabled, hasUnion: place.union !== null }
   // Until the farmer picks a union, the default upazila's risk is an example, not theirs.
   const placeLabel = place.union ? place.name : `উদাহরণ: ${place.name}`
   const live = hourly && assessAll(hourly)

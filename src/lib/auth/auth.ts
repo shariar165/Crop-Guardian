@@ -1,18 +1,18 @@
 // Accounts: sign-in with a Bangladeshi mobile number and an SMS code, for farmers and agriculture
 // officers. Users, sessions and codes are kept in Postgres (Neon). Run `npm run auth:migrate` after
 // changing this file. No `server-only` here: the Better Auth CLI loads this file outside Next.
-import { Pool } from '@neondatabase/serverless'
 import { betterAuth } from 'better-auth'
 import { nextCookies } from 'better-auth/next-js'
 import { phoneNumber } from 'better-auth/plugins'
 import type { Role } from '@/lib/auth/roles'
 import { normalizeBdPhone } from '@/lib/phone'
+import { newPool } from '@/lib/pool'
 import { otpMessage, sendSms } from '@/lib/sms'
 
 const DAY = 60 * 60 * 24
 
 export const auth = betterAuth({
-  database: new Pool({ connectionString: process.env.DATABASE_URL }),
+  database: newPool(),
   user: {
     additionalFields: {
       // Everyone signs up as a farmer. Officers are set with scripts/set-role.ts, never by the client.
