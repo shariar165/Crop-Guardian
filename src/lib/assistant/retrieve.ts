@@ -12,6 +12,9 @@ import { stemmedText } from './tokens'
 // Any Postgres client's query(); the app passes its Neon pool, scripts their own.
 export type Query = (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>
 
+// The search goes on without either service, so neither may hold it up.
+const EMBED_TIMEOUT_MS = 8_000
+const RERANK_TIMEOUT_MS = 5_000
 // Results kept from each search; fused candidates sent to the reranker; chunks given to the model.
 const PER_SEARCH = 8
 const RERANK_POOL = 12
@@ -35,7 +38,13 @@ export const toVector = (v: number[]): string => `[${v.join(',')}]`
 
 async function embedPhrases(phrases: string[]): Promise<number[][] | null> {
   try {
-    const { embeddings } = await embedMany({ model: embeddingModel(), values: phrases, providerOptions: embedOptions('RETRIEVAL_QUERY') })
+    const { embeddings } = await embedMany({
+      model: embeddingModel(),
+      values: phrases,
+      providerOptions: embedOptions('RETRIEVAL_QUERY'),
+      maxRetries: 1,
+      abortSignal: AbortSignal.timeout(EMBED_TIMEOUT_MS),
+    })
     return embeddings
   } catch (err) {
     console.error('Assistant embeddings failed, searching by words only:', err)
@@ -89,6 +98,8 @@ export async function searchKb(query: Query, question: string, phrases: string[]
       query: question,
       documents: candidates.map((c) => `${c.title}\n${c.text}`),
       topN: TOP_K,
+      maxRetries: 0,
+      abortSignal: AbortSignal.timeout(RERANK_TIMEOUT_MS),
     })
     return ranking.filter((r) => r.score >= MIN_RELEVANCE).map((r) => candidates[r.originalIndex])
   } catch (err) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { freshForecast, type HourlyForecast, parseHourly, parseHourlyMany, parseNasaPower, startsBefore } from '@/lib/weather'
+import { freshForecast, type HourlyForecast, parseHourly, parseHourlyMany, parseNasaPower, retryOnce, startsBefore } from '@/lib/weather'
 
 const point = (rh: number) => ({
   latitude: 25,
@@ -40,6 +40,41 @@ describe('Open-Meteo responses', () => {
   it('accepts a single point as an object, and refuses a wrong count', () => {
     assert.equal(parseHourlyMany(point(80), 1).length, 1)
     assert.throws(() => parseHourlyMany([point(80)], 13), /expected 13/)
+  })
+})
+
+describe('retryOnce', () => {
+  // Each step is what one try gives: a status, or an error to throw.
+  const tries = (...steps: (number | Error)[]) => {
+    let n = 0
+    const get = async () => {
+      const step = steps[n++]
+      if (typeof step !== 'number') throw step
+      return new Response(null, { status: step })
+    }
+    return { get, count: () => n }
+  }
+
+  it('tries again after a server error or a dropped connection', async () => {
+    for (const first of [502, new TypeError('fetch failed')]) {
+      const t = tries(first, 200)
+      assert.equal((await retryOnce(t.get)).status, 200)
+      assert.equal(t.count(), 2)
+    }
+  })
+
+  it('gives the second failure as it is', async () => {
+    assert.equal((await retryOnce(tries(502, 503).get)).status, 503)
+    await assert.rejects(retryOnce(tries(502, new TypeError('fetch failed')).get), /fetch failed/)
+  })
+
+  it('does not ask again when refused or out of time', async () => {
+    const refused = tries(429, 200)
+    assert.equal((await retryOnce(refused.get)).status, 429)
+    assert.equal(refused.count(), 1)
+    const late = tries(new DOMException('too slow', 'TimeoutError'), 200)
+    await assert.rejects(retryOnce(late.get), /too slow/)
+    assert.equal(late.count(), 1)
   })
 })
 

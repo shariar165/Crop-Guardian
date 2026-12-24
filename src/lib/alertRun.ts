@@ -19,6 +19,9 @@ const FORECAST_CHUNK = 50
 const ALERT_TTL_S = 6 * 60 * 60
 // Below sign-in codes, which use priority 100, so a farmer signing in isn't kept waiting.
 const ALERT_PRIORITY = 0
+// After this many SMS fail in a row, the gateway phone is off or out of credit. The rest aren't tried
+// today: each would wait out its timeout, until the whole run is cut off.
+const GIVE_UP_AFTER = 3
 
 export type AlertRunResult = {
   subscribers: number
@@ -28,6 +31,25 @@ export type AlertRunResult = {
   // Area-report SMS (one per farmer at most), counted apart from the weather alerts.
   // `unavailable`: the reports couldn't be read, so none was checked.
   reports: { sent: number; skipped: number; failed: number; unavailable?: true }
+}
+
+// The SMS gateway through one run. `send` says whether the SMS went out.
+function gateway() {
+  let failedInARow = 0
+  return {
+    isDown: () => failedInARow >= GIVE_UP_AFTER,
+    async send(s: Subscriber, text: string): Promise<boolean> {
+      try {
+        await sendSms(s.phone, text, process.env, { ttlS: ALERT_TTL_S, priority: ALERT_PRIORITY })
+        failedInARow = 0
+        return true
+      } catch (err) {
+        failedInARow++
+        console.error(`SMS failed for ${s.userId}`, err)
+        return false
+      }
+    },
+  }
 }
 
 // One forecast per place, keyed by placeKey. A failed request leaves its places out.
@@ -73,6 +95,7 @@ export async function runAlerts(today = todayIn()): Promise<AlertRunResult> {
   }
 
   // One at a time: the SMS gateway is a single phone.
+  const sms = gateway()
   for (const s of subscribers) {
     for (const crop of cropsToAlert(s.fields, today)) {
       const risk = assess(placeKey(s), crop)
@@ -84,27 +107,29 @@ export async function runAlerts(today = todayIn()): Promise<AlertRunResult> {
       const next = nextAlert(risk.days, previous)
       if (!next) continue
       const sending = next.send !== -1
+      // Not claimed, so tomorrow's run warns them if the danger lasts.
+      if (sending && sms.isDown()) {
+        result.failed++
+        continue
+      }
       if (!(await claimAlert(s.userId, crop, previous, next.lastDanger, sending)) || !sending) {
         result.skipped++
         continue
       }
-      try {
-        await sendSms(s.phone, alertMessage(crop, risk.days, next.send), process.env, { ttlS: ALERT_TTL_S, priority: ALERT_PRIORITY })
-        result.sent++
-      } catch (err) {
-        console.error(`Alert SMS failed for ${s.userId}`, err)
+      if (await sms.send(s, alertMessage(crop, risk.days, next.send))) result.sent++
+      else {
         await releaseAlert(s.userId, crop, previous).catch((e) => console.error('Alert release failed', e))
         result.failed++
       }
     }
   }
-  await runReportAlerts(subscribers, today, result.reports)
+  await runReportAlerts(subscribers, today, sms, result.reports)
   return result
 }
 
 // After the weather alerts, which matter more: each farmer hears about at most one disease that
 // reached the threshold in their upazila. A failure here leaves the weather alerts already sent.
-async function runReportAlerts(subscribers: Subscriber[], today: string, result: AlertRunResult['reports']) {
+async function runReportAlerts(subscribers: Subscriber[], today: string, sms: ReturnType<typeof gateway>, result: AlertRunResult['reports']) {
   const loaded = await Promise.all([recentReports(today).then((rows) => countsByArea(rows, today)), sentReportSms()]).catch((err) => {
     console.error('Area reports unavailable for SMS', err)
     return null
@@ -119,17 +144,18 @@ async function runReportAlerts(subscribers: Subscriber[], today: string, result:
     const previousSent = sent.get(s.userId) ?? {}
     const alert = reportAlertFor(s, counts.upazilas, previousSent, today)
     if (!alert) continue
+    if (sms.isDown()) {
+      result.failed++
+      continue
+    }
     const slot = { userId: s.userId, upazilaId: alert.upazilaId, crop: alert.crop, classId: alert.classId }
     const previous = previousSent[smsKey(alert.upazilaId, alert.crop, alert.classId)] ?? null
     if (!(await claimReportSms(slot, previous, today))) {
       result.skipped++
       continue
     }
-    try {
-      await sendSms(s.phone, reportSms(alert.crop, alert.classId, alert.n), process.env, { ttlS: ALERT_TTL_S, priority: ALERT_PRIORITY })
-      result.sent++
-    } catch (err) {
-      console.error(`Area-report SMS failed for ${s.userId}`, err)
+    if (await sms.send(s, reportSms(alert.crop, alert.classId, alert.n))) result.sent++
+    else {
       await releaseReportSms(slot, previous).catch((e) => console.error('Area-report release failed', e))
       result.failed++
     }

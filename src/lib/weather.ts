@@ -48,10 +48,24 @@ function hourlyParams(lat: number | number[], lon: number | number[]): URLSearch
 
 // `noStore` skips Next's data cache, for a forecast the cache answered with an old copy.
 async function fetchJson(url: string, revalidate: number, timeoutMs: number, noStore = false): Promise<unknown> {
+  // One signal for both tries, so the second only gets the time that is left.
   const signal = AbortSignal.timeout(timeoutMs)
-  const res = await fetch(url, noStore ? { cache: 'no-store', signal } : { next: { revalidate }, signal })
+  const get = () => fetch(url, noStore ? { cache: 'no-store', signal } : { next: { revalidate }, signal })
+  const res = await retryOnce(get)
   if (!res.ok) throw new Error(`Open-Meteo responded ${res.status}`)
   return res.json()
+}
+
+// A dropped connection or a server error is often gone a moment later. A refusal (4xx, such as too many
+// requests) is not, and neither is a request that ran out of time.
+export async function retryOnce(get: () => Promise<Response>): Promise<Response> {
+  try {
+    const res = await get()
+    if (res.status < 500) return res
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'TimeoutError') throw err
+  }
+  return get()
 }
 
 export function parseHourly(body: unknown): HourlyForecast {
