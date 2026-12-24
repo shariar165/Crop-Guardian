@@ -18,6 +18,10 @@ export const NO_SOURCE = 'এ বিষয়ে অ্যাপের পরা
 export const PASSAGE_INTRO = 'এখন উত্তর লেখা যাচ্ছে না। অ্যাপের পরামর্শের সবচেয়ে কাছের অংশ:'
 // Asked when no crop is known; the screen answers it with a button per crop.
 export const ASK_CROP = 'কোন ফসলের কথা বলছেন?'
+export const LIMIT_REACHED = 'আজকের প্রশ্নের সীমা শেষ। কাল আবার জিজ্ঞেস করুন, বা উপসহকারী কৃষি কর্মকর্তার সাথে কথা বলুন।'
+// On the phone, when the question didn't get to the server or back.
+export const OFFLINE = 'নেট নেই। নেট এলে আবার পাঠান। নির্দেশিকা আর ফসল চাষের পরামর্শের পাতা নেট ছাড়াও খোলে।'
+export const FAILED = 'উত্তর আনা গেল না। একটু পরে আবার পাঠান।'
 export const UNAVAILABLE = 'এখন উত্তর দিতে পারছি না। একটু পরে আবার চেষ্টা করুন, বা নির্দেশিকা আর ফসল চাষের পরামর্শের পাতা দেখুন।'
 
 export type QuestionCheck = { ok: true; text: string } | { ok: false; reason: 'empty' | 'long' }

@@ -1,12 +1,12 @@
-// How often something was asked for today: the assistant's questions per device and network, and sign-in
-// codes per number. In the "ask_rate" table (scripts/migrate-cases.ts), under a hash: who it was is
+// How often something was asked for today: the assistant's questions, new voice clips and recordings to
+// write down, per device, network or in all, and sign-in codes per number. In the "ask_rate" table (scripts/migrate-cases.ts), under a hash: who it was is
 // never stored, and dropOldCounts clears each day's counts soon after.
 // No `server-only`: src/lib/auth/auth.ts uses it, and the Better Auth CLI loads that outside Next.
 import { createHash } from 'node:crypto'
 import type { Pool } from '@neondatabase/serverless'
 import { addDays, todayIn } from '@/lib/dates'
 
-type Counted = 'question-device' | 'question-ip' | 'code'
+type Counted = 'question-device' | 'question-ip' | 'code' | 'voice-ip' | 'voice-all' | 'listen-device' | 'listen-ip' | 'listen-all'
 
 // Counts this one and returns today's total.
 export async function countToday(pool: Pick<Pool, 'query'>, what: Counted, who: string, today = todayIn()): Promise<number> {

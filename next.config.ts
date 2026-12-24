@@ -19,6 +19,11 @@ const nextConfig: NextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],
       },
+      {
+        // A recording's name is made from its words (src/lib/voice/clip.ts), so its file never changes.
+        source: '/audio/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
       ...['/account', '/officer', '/sign-in', '/planting'].map((source) => ({ source, headers: NO_FRAMES })),
       {
         // The service worker must never be cached, so updates reach phones.

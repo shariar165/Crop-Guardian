@@ -8,12 +8,12 @@ import { CandidateThumb } from '@/components/illustrations'
 import ListenButton from '@/components/ListenButton'
 import OfficerShareButton from '@/components/OfficerShareButton'
 import TopBar, { HomeLink } from '@/components/TopBar'
-import { toBnDigits } from '@/lib/bn'
 import { contentOf } from '@/lib/diagnosis/content'
-import { CONFIDENCE_WORD, labelOf } from '@/lib/diagnosis/explain'
+import { CONFIDENCE_WORD, labelOf, uncertainWords } from '@/lib/diagnosis/explain'
 import { toConfirm } from '@/lib/diagnosis/flow'
 import { questionCount } from '@/lib/diagnosis/questions'
 import { useDiagnosis } from '@/lib/diagnosis/useDiagnosis'
+import { PRESS_YELLOW, SHOW_OFFICER, uncertainSpeech } from '@/lib/voice/speeches'
 
 export default function UncertainView() {
   const view = useDiagnosis()
@@ -25,16 +25,15 @@ export default function UncertainView() {
   // One disease the farmer must confirm: not named before the question, so the name can't prompt a
   // "yes" (the answer is the only safeguard). The officer still sees the model's guess.
   const neutral = toConfirm(record)
-  const heading = neutral ? 'ছবি দেখে নিশ্চিত হওয়া যায় না' : `${toBnDigits(candidates.length)}টার যেকোনোটা হতে পারে`
   const asks = questionCount(candidates, [], crop)
-  const ask = `${toBnDigits(asks)}টা প্রশ্নের উত্তর দিন`
-  const lead = neutral ? `${ask}, তারপর করণীয় বলব।` : 'ভুল ওষুধ এড়াতে আমি আন্দাজে একটা নাম বলব না।'
-  const speech = neutral
-    ? `${CONFIDENCE_WORD.uncertain}। ${heading}। ${lead}`
-    : `${CONFIDENCE_WORD.uncertain}। ${heading}: ` +
-      candidates.map((id) => labelOf(id, config)).join(', ') +
-      `। ${lead}` +
-      (asks ? ` বাছাই করতে ${ask}।` : ' কৃষি কর্মকর্তাকে দেখান।')
+  const { ask, heading, lead } = uncertainWords({ neutral, candidates: candidates.length, asks })
+  const speech = uncertainSpeech({
+    word: CONFIDENCE_WORD.uncertain,
+    heading,
+    names: neutral ? [] : candidates.map((id) => labelOf(id, config)),
+    lead,
+    next: asks ? PRESS_YELLOW : SHOW_OFFICER,
+  })
 
   return (
     <div className="flex flex-1 flex-col">
@@ -43,7 +42,7 @@ export default function UncertainView() {
         title="ফলাফল"
         right={
           <div className="flex gap-1.5">
-            <ListenButton text={speech} label="ফলাফল পড়ে শোনান" />
+            <ListenButton main text={speech} label="ফলাফল পড়ে শোনান" />
             <HomeLink />
           </div>
         }

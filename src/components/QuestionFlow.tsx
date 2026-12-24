@@ -1,68 +1,28 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Loading, NoDiagnosis } from '@/components/DiagnosisParts'
-import { AUDIO_KEY } from '@/lib/audioKeys'
 import { toBnDigits } from '@/lib/bn'
 import { type Answer, saveDiagnosis } from '@/lib/captureStore'
-import { readStored } from '@/lib/deviceStore'
 import { PHOTO_SPECS } from '@/lib/diagnosis/crops'
-import { labelOf } from '@/lib/diagnosis/explain'
+import { DONT_GUESS, labelOf, NARROWED } from '@/lib/diagnosis/explain'
 import { finalOf, notConfirmedHints, toConfirm } from '@/lib/diagnosis/flow'
 import { nextQuestion, questionCount, remainingAfter } from '@/lib/diagnosis/questions'
 import { useDiagnosisState } from '@/lib/diagnosis/useDiagnosis'
-import { bengaliVoice, onVoicesChanged, quiet, rateOf, speak, SPEECH_CRASHED_KEY, SPEECH_RATE_KEY } from '@/lib/speech'
+import { narrowedSpeech, NOT_MATCHING, notConfirmedSpeech, STILL_UNSURE } from '@/lib/voice/speeches'
+import AskedQuestion from './AskedQuestion'
 import { primaryClass, tealClass } from './Buttons'
-import { AnswerArt } from './illustrations'
-import { BackIcon, CheckIcon, HomeIcon, QuestionIcon, RestartIcon, WarnIcon, WaveIcon } from './icons'
+import { BackIcon, CheckIcon, HomeIcon, QuestionIcon, RestartIcon, WarnIcon } from './icons'
 import ListenButton from './ListenButton'
 import OfficerShareButton from './OfficerShareButton'
 import { RoundLink } from './TopBar'
 
-/**
- * Reads the question aloud once when it appears, if the phone has a Bengali voice (the farmer
- * tapped to get here, so the browser allows speech), and says so only while it is playing.
- */
-function ReadAloud({ text }: { text: string }) {
-  const [state, setState] = useState<'idle' | 'speaking' | 'done'>('idle')
-
-  useEffect(() => {
-    const synth: SpeechSynthesis | undefined = window.speechSynthesis
-    // Not on a phone whose tab died while reading: the farmer can still tap শুনুন, which explains.
-    if (!synth || readStored(SPEECH_CRASHED_KEY) === '1') return
-    let started = false
-    const start = () => {
-      const voice = bengaliVoice(synth.getVoices())
-      if (!voice || started) return
-      started = true
-      quiet(synth)
-      speak(synth, text, { voice, rate: rateOf(readStored(SPEECH_RATE_KEY)), onStart: () => setState('speaking') }).then(() =>
-        // A question that was never read shows nothing, so the line's space doesn't open up late.
-        setState((s) => (s === 'speaking' ? 'done' : s)),
-      )
-    }
-    start()
-    // Chrome loads its voices after the page does.
-    const off = onVoicesChanged(synth, start)
-    return () => {
-      off()
-      quiet(synth)
-    }
-  }, [text])
-
-  if (state === 'idle') return null
-  // Once read, the line keeps its space, so the question doesn't jump up under the farmer's thumb.
-  return (
-    <div className={`flex items-center gap-2 text-sm font-semibold text-teal ${state === 'done' ? 'invisible' : ''}`} aria-hidden={state === 'done'}>
-      <WaveIcon size={22} />
-      প্রশ্নটা পড়ে শোনানো হচ্ছে
-    </div>
-  )
-}
-
 export default function QuestionFlow() {
   const [view, setRecord] = useDiagnosisState()
+  // The farmer answers by voice, so the app goes on by itself: it listens after reading a question, and
+  // reads the end aloud.
+  const [talking, setTalking] = useState(false)
   if (view.status === 'loading') return <Loading />
   if (view.status === 'empty') return <NoDiagnosis />
 
@@ -78,8 +38,8 @@ export default function QuestionFlow() {
   // A single disease to confirm isn't named until the farmer has said "yes".
   const neutral = toConfirm(record)
   const hints = outcome === 'unknown' ? notConfirmedHints(record) : []
-  const advice = hints.length ? hints : ['আন্দাজে ওষুধ না দিয়ে কৃষি কর্মকর্তাকে দেখানোই ভালো']
-  const narrowed = final?.confirmed ? 'আপনার উত্তরে লক্ষণ মিলেছে' : 'তালিকা ছোট হয়ে একটায় এসেছে'
+  const advice = hints.length ? hints : [DONT_GUESS]
+  const narrowed = final?.confirmed ? NARROWED.confirmed : NARROWED.other
   const stepLabel = q ? `প্রশ্ন ${toBnDigits(answers.length + 1)} / ${toBnDigits(total)}` : 'শেষ'
 
   // Answers are saved with the diagnosis.
@@ -92,14 +52,12 @@ export default function QuestionFlow() {
 
   const name = final ? labelOf(final.id, config) : ''
   const speech = q
-    ? q.text
+    ? [q.text]
     : outcome === 'one'
-      ? `${narrowed}: ${name}`
+      ? narrowedSpeech({ narrowed, name })
       : outcome === 'unknown'
-        ? `এটা আমি চিনতে পারছি না। ${advice.join('। ')}।`
-        : outcome === 'none'
-          ? 'আপনার উত্তর ছবির সাথে মিলছে না। কৃষি কর্মকর্তাকে দেখানোই ভালো।'
-          : 'এখনও নিশ্চিত নই। আন্দাজে ওষুধ না দিয়ে কৃষি কর্মকর্তাকে দেখানোই ভালো।'
+        ? notConfirmedSpeech(advice)
+        : [outcome === 'none' ? NOT_MATCHING : STILL_UNSURE]
 
   return (
     <div className="flex flex-1 flex-col">
@@ -117,7 +75,7 @@ export default function QuestionFlow() {
             ))}
           </div>
         </div>
-        <ListenButton text={speech} audio={q ? AUDIO_KEY.question(q.id) : undefined} label="প্রশ্নটি আবার শোনান" />
+        <ListenButton key={outcome} text={speech} label={q ? 'প্রশ্নটি আবার শোনান' : 'পড়ে শোনান'} auto={outcome !== null && talking} main={outcome !== null} />
       </header>
 
       {!neutral && (
@@ -148,35 +106,7 @@ export default function QuestionFlow() {
       )}
 
       {q ? (
-        <div key={q.id} className="flex flex-1 flex-col gap-3.5 px-4 py-[18px]">
-          <ReadAloud text={q.text} />
-          <h2 className="m-0 font-display text-[1.6875rem] leading-[1.2] font-extrabold">{q.text}</h2>
-          <div className="grid grid-cols-2 gap-3">
-            {(
-              [
-                ['yes', q.art.yes, 'হ্যাঁ, আছে'],
-                ['no', q.art.no, 'না, নেই'],
-              ] as const
-            ).map(([kind, art, label]) => (
-              <button
-                key={kind}
-                type="button"
-                onClick={() => answer(kind)}
-                className="flex flex-col items-center gap-2.5 rounded-[20px] border-2 border-ink bg-paper px-2.5 pt-2.5 pb-3.5 text-ink active:bg-sun-soft"
-              >
-                <AnswerArt kind={art} />
-                <span className="font-display text-[1.3125rem] font-extrabold">{label}</span>
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => answer('unsure')}
-            className="min-h-12 self-center rounded-3xl border-2 border-dashed border-stitch bg-transparent px-[22px] text-base font-bold text-muted-2"
-          >
-            জানি না
-          </button>
-        </div>
+        <AskedQuestion key={q.id} question={q} talking={talking} onTalking={setTalking} onAnswer={answer} />
       ) : (
         <div className="flex flex-1 flex-col gap-3.5 px-4 py-[18px]">
           <div className="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-3xl border-[1.5px] border-line bg-paper px-5 py-[22px] text-center outline-[1.5px] outline-offset-[-9px] outline-stitch outline-dashed">
@@ -215,7 +145,7 @@ export default function QuestionFlow() {
           </div>
           {outcome === 'one' ? (
             <Link
-              href="/result"
+              href={talking ? '/result?read=1' : '/result'}
               className={`${primaryClass} min-h-[70px] gap-2.5 font-display text-[1.375rem] font-extrabold`}
             >
               ফলাফল ও করণীয় দেখুন

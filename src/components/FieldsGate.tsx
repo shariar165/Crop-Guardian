@@ -10,6 +10,7 @@ import { canDiagnose } from '@/lib/diagnosis/crops'
 import { chooseSeason, type Field, mainField, useChosenSeason, useFields } from '@/lib/fields'
 import { rememberPlaceName } from '@/lib/placeCookies'
 import { offSeasonMessage, riskActive, seasonFor } from '@/lib/season'
+import { offSeasonSpeech } from '@/lib/voice/speeches'
 import FollowUpCard from './FollowUpCard'
 import { PrimaryLink } from './Buttons'
 import HomeHeader from './HomeHeader'
@@ -169,7 +170,7 @@ function OffSeasonHeader({ season: id, planted, today, place }: { season: Season
   const title = crop.weather?.offSeasonTitle ?? `এখন ${crop.ofBn} মৌসুম নয়`
   const message = offSeasonMessage(seasonFor(today, planted, id), id)
   return (
-    <HomeHeader view={RISK_VIEW.safe} place={place} speech={`${place}। ${title}। ${message}।`}>
+    <HomeHeader view={RISK_VIEW.safe} place={place} speech={offSeasonSpeech({ place, title, message })}>
       <h1 className="m-0 font-display text-[1.625rem] leading-[1.15] font-extrabold">{title}</h1>
       <span className="text-[0.9375rem] leading-[1.4] font-medium">{message}</span>
     </HomeHeader>

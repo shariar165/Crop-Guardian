@@ -18,6 +18,7 @@ import type { Ledger, LedgerWeek, WeekKind } from '@/lib/ledger'
 import { caseVerdict } from '@/lib/shareCase'
 import { MAX_SPRAY_COST, saveSprayCost } from '@/lib/sprayLog'
 import { type LedgerState, useLedger } from '@/lib/useLedger'
+import { ledgerSpeech, type Speech } from '@/lib/voice/speeches'
 
 const KIND: Record<WeekKind, { icon: React.ReactNode; tone: 'good' | 'bad' | 'plain' }> = {
   saved: { icon: <CheckIcon size={18} weight={2.6} />, tone: 'good' },
@@ -57,18 +58,15 @@ const dangerWeeks = (ledger: Ledger) => ledger.onTimeCount + ledger.missedCount
 // Every season here has a weather rule: the ledger lists only those fields (ledgerFields).
 const ruleOfSeason = (season: SeasonId) => ruleOf(SEASONS[season].crop)
 
-function speechFor(ledger: Ledger, season: SeasonId): string {
+function speechFor(ledger: Ledger, season: SeasonId): Speech {
   const rule = ruleOfSeason(season)
   if (!rule.calendarBaseline) {
-    const parts = [`এই মৌসুমে ${toBnDigits(dangerWeeks(ledger))} সপ্তাহে ${rule.diseaseOfBn} বিপদ ছিল।`]
-    parts.push(`${toBnDigits(ledger.onTimeCount)} সপ্তাহে সময়মতো স্প্রে করেছেন, মোট ${toBnDigits(ledger.sprayCount)}টা স্প্রে লেখা আছে।`)
-    if (ledger.missedCount) parts.push(`${toBnDigits(ledger.missedCount)} সপ্তাহে বিপদ ছিল কিন্তু স্প্রে লেখা নেই।`)
-    return parts.join(' ')
+    return ledgerSpeech({ danger: dangerWeeks(ledger), ofDisease: rule.diseaseOfBn, onTime: ledger.onTimeCount, sprays: ledger.sprayCount, missed: ledger.missedCount })
   }
   const parts = [`এই মৌসুমে বাঁচিয়েছেন ${toBnDigits(ledger.savedTotal)} টাকা।`]
   parts.push(`${toBnDigits(ledger.savedCount)}টা অপ্রয়োজনীয় স্প্রে এড়ানো, ${toBnDigits(ledger.onTimeCount)}টা সময়মতো স্প্রে করেছেন।`)
-  if (ledger.missedCount) parts.push(`${toBnDigits(ledger.missedCount)} সপ্তাহে বিপদ ছিল কিন্তু স্প্রে লেখা নেই।`)
-  return parts.join(' ')
+  if (ledger.missedCount) parts.push(`${toBnDigits(ledger.missedCount)} সপ্তাহে বিপদ ছিল, কিন্তু স্প্রে লেখা নেই।`)
+  return parts
 }
 
 function SprayCost({ cost }: { cost: number }) {
@@ -331,7 +329,7 @@ export default function LedgerView({ place, start }: { place: string; start: str
             {SEASONS[season].nameBn} · {place} · <PlantingDays field={field} />
           </span>
         </div>
-        {state.status === 'ready' && <ListenButton text={speechFor(state.ledger, season)} label="হিসাব পড়ে শোনান" />}
+        {state.status === 'ready' && <ListenButton main text={speechFor(state.ledger, season)} label="হিসাব পড়ে শোনান" />}
       </header>
 
       {fields.length > 1 && (

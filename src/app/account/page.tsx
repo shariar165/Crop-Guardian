@@ -3,6 +3,7 @@ import AlertToggle from '@/components/AlertToggle'
 import BottomNav from '@/components/BottomNav'
 import { outlineClass, tealClass } from '@/components/Buttons'
 import { PersonIcon } from '@/components/icons'
+import ListenButton from '@/components/ListenButton'
 import SignOutButton from '@/components/SignOutButton'
 import TopBar from '@/components/TopBar'
 import { isRole, type Role } from '@/lib/auth/roles'
@@ -10,6 +11,7 @@ import { requireUser } from '@/lib/auth/session'
 import { getAlert } from '@/lib/alertDb'
 import { viewerLabel } from '@/lib/showcase'
 import { getPlace } from '@/lib/place'
+import { accountSpeech } from '@/lib/voice/speeches'
 
 export const metadata = { title: 'আমার অ্যাকাউন্ট — সবুজবিধি' }
 
@@ -24,7 +26,11 @@ export default async function AccountPage() {
     : await Promise.all([getAlert(user.id).catch((err) => (console.error('Alert read failed', err), null)), getPlace()])
   return (
     <div className="flex flex-1 flex-col">
-      <TopBar back="/" title="আমার অ্যাকাউন্ট" right={<span className="size-11" />} />
+      <TopBar
+        back="/"
+        title="আমার অ্যাকাউন্ট"
+        right={place ? <ListenButton main text={accountSpeech({ alerts: alert?.enabled === true, needsUnion: place.union === null })} label="পড়ে শোনান" /> : <span className="size-11" />}
+      />
       <div className="flex shrink-0 flex-col gap-4 px-4">
         <section className="stitch-lg flex items-center gap-3.5 rounded-[20px] p-4">
           <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-mist text-teal">

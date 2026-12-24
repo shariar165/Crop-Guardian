@@ -10,9 +10,10 @@ import ListenButton from '@/components/ListenButton'
 import OfficerShareButton from '@/components/OfficerShareButton'
 import TopBar, { HomeLink } from '@/components/TopBar'
 import { getCapture } from '@/lib/captureStore'
-import { CONFIDENCE_WORD, knownList } from '@/lib/diagnosis/explain'
+import { CONFIDENCE_WORD, knownWords, PHOTO_NOTE } from '@/lib/diagnosis/explain'
 import { useDiagnosis } from '@/lib/diagnosis/useDiagnosis'
 import { isAcceptable } from '@/lib/imageQuality'
+import { unknownSpeech } from '@/lib/voice/speeches'
 
 // Whether both photos passed the light, focus and leaf checks; null until known.
 function usePhotosClear(): boolean | null {
@@ -32,10 +33,9 @@ export default function UnknownView() {
   if (view.status === 'empty') return <NoDiagnosis />
 
   const { crop, config, record } = view
-  const known = `আমি শুধু চিনি: ${knownList(config)}`
-  const photoNote =
-    clear === null ? null : clear ? 'ছবি পরিষ্কার ছিল, তাই এটা অন্য কোনো সমস্যা হতে পারে' : 'ছবি পুরো পরিষ্কার ছিল না — আলোয় স্থির হাতে আবার তুলে দেখুন'
-  const speech = `এটা আমি চিনতে পারছি না। ভুল পরামর্শ দেওয়ার চেয়ে সৎভাবে না বলা ভালো। ${known}। ${photoNote ? photoNote + '। ' : ''}কৃষি কর্মকর্তাকে পাঠান, অথবা আবার ছবি তুলুন।`
+  const known = knownWords(config)
+  const photoNote = clear === null ? null : clear ? PHOTO_NOTE.clear : PHOTO_NOTE.unclear
+  const speech = unknownSpeech({ known, photoNote })
 
   return (
     <div className="flex flex-1 flex-col">
@@ -44,7 +44,7 @@ export default function UnknownView() {
         title="ফলাফল"
         right={
           <div className="flex gap-1.5">
-            <ListenButton text={speech} label="পড়ে শোনান" />
+            <ListenButton main text={speech} label="পড়ে শোনান" />
             <HomeLink />
           </div>
         }

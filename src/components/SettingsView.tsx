@@ -3,24 +3,25 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { INTRO_SEEN_KEY } from '@/components/FirstRunIntro'
 import InstallButton from '@/components/InstallButton'
 import ListenButton from '@/components/ListenButton'
 import { SEASONS } from '@/lib/crops'
 import { store, useHydrated, useStored } from '@/lib/deviceStore'
 import { useFields } from '@/lib/fields'
-import { BENGALI_VOICE_STEPS, SPEECH_ENGINE_STEPS } from '@/lib/guide'
+import { BENGALI_VOICE_STEPS, INTRO_SEEN_KEY, SPEECH_ENGINE_STEPS } from '@/lib/guide'
 import { clearPhoneData } from '@/lib/phoneData'
 import { clientPlace } from '@/lib/placeCookies'
-import { bengaliVoice, loadedVoices, SPEECH_CRASHED_KEY, SPEECH_RATE_KEY, type SpeechRate } from '@/lib/speech'
+import { AUTO_READ_KEY, bengaliVoice, loadedVoices, SPEECH_CRASHED_KEY, SPEECH_RATE_KEY, type SpeechRate } from '@/lib/speech'
 import { TEXT_SIZE_KEY, textSizeOf, type TextSize } from '@/lib/textSize'
+import { PROMPT } from '@/lib/voice/speeches'
 import { PersonIcon, PinIcon } from './icons'
 
 const card = 'stitch-lg mx-4 flex flex-col gap-3 rounded-[20px] p-4'
 const heading = 'm-0 font-display text-[1.1875rem] leading-[1.2] font-extrabold'
 
-function Choice<T extends string>({ label, value, options, onPick }: { label: string; value: T; options: [T, string][]; onPick: (v: T) => void }) {
-  return (
+// `shown`: the label is on screen too, where the heading over it doesn't say it.
+function Choice<T extends string>({ label, shown = false, value, options, onPick }: { label: string; shown?: boolean; value: T; options: [T, string][]; onPick: (v: T) => void }) {
+  const radios = (
     <div role="radiogroup" aria-label={label} className="flex gap-2">
       {options.map(([v, text]) => (
         <button
@@ -34,6 +35,15 @@ function Choice<T extends string>({ label, value, options, onPick }: { label: st
           {text}
         </button>
       ))}
+    </div>
+  )
+  if (!shown) return radios
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span aria-hidden="true" className="text-sm font-semibold text-muted">
+        {label}
+      </span>
+      {radios}
     </div>
   )
 }
@@ -67,6 +77,7 @@ type Voice = 'checking' | 'yes' | 'no' | 'none'
 
 function ReadAloud() {
   const rate: SpeechRate = useStored(SPEECH_RATE_KEY) === 'slow' ? 'slow' : 'normal'
+  const autoRead = useStored(AUTO_READ_KEY) === '1'
   const crashed = useStored(SPEECH_CRASHED_KEY) === '1'
   const hydrated = useHydrated()
   const [found, setVoice] = useState<Voice>('checking')
@@ -89,12 +100,23 @@ function ReadAloud() {
       </h2>
       <Choice
         label="পড়ার গতি"
+        shown
         value={rate}
         options={[
           ['slow', 'ধীরে'],
           ['normal', 'স্বাভাবিক'],
         ]}
         onPick={(v) => store(SPEECH_RATE_KEY, v === 'slow' ? 'slow' : null)}
+      />
+      <Choice
+        label="কখন পড়বে"
+        shown
+        value={autoRead ? 'auto' : 'tap'}
+        options={[
+          ['tap', '«শুনুন» চাপলে'],
+          ['auto', 'নিজে থেকে'],
+        ]}
+        onPick={(v) => store(AUTO_READ_KEY, v === 'auto' ? '1' : null)}
       />
       {crashed && (
         <div className="flex flex-col gap-2 rounded-[14px] bg-danger-soft p-3">
@@ -107,12 +129,13 @@ function ReadAloud() {
       )}
       <p className="m-0 text-[0.9375rem] leading-[1.45]" aria-live="polite">
         {voice === 'checking' && 'ফোনে বাংলা কণ্ঠ আছে কি না দেখছি…'}
-        {voice === 'yes' && 'এই ফোনে বাংলা কণ্ঠ আছে।'}
-        {voice === 'no' && 'এই ফোনে বাংলা কণ্ঠ নেই। একবার নামিয়ে নিলে বাংলায় পড়বে:'}
-        {voice === 'none' && 'এই ব্রাউজারে পড়ে শোনানো যায় না। Chrome-এ খুলুন।'}
+        {voice === 'yes' && 'অ্যাপের নিজের কণ্ঠ না পেলে ফোনের বাংলা কণ্ঠে পড়বে। এই ফোনে তা আছে।'}
+        {voice === 'no' && 'অ্যাপের নিজের কণ্ঠ না পেলে ফোনের বাংলা কণ্ঠে পড়ে। এই ফোনে তা নেই। একবার নামিয়ে নিন:'}
+        {voice === 'none' && 'এই ব্রাউজারে ফোনের কণ্ঠে পড়া যায় না। Chrome-এ খুলুন।'}
       </p>
       {voice === 'no' && <Steps steps={BENGALI_VOICE_STEPS} />}
-      <ListenButton text="সবুজবিধি এই গতিতে পড়ে শোনাবে।" label="পড়ার গতি পরীক্ষা করে শুনুন" className="self-start" />
+      <p className="m-0 text-sm leading-[1.45] text-muted">অ্যাপের কণ্ঠ কম্পিউটারে তৈরি, কোনো মানুষের রেকর্ড নয়।</p>
+      <ListenButton text={PROMPT.sample} label="পড়ার গতি পরীক্ষা করে শুনুন" className="self-start" />
     </section>
   )
 }

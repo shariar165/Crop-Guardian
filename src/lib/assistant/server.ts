@@ -1,7 +1,6 @@
 // The assistant on the server: the app's database, the farmer's place from their cookie, and the
 // daily question limits.
 import 'server-only'
-import { headers } from 'next/headers'
 import { countToday } from '@/lib/dailyCount'
 import { todayIn } from '@/lib/dates'
 import { db } from '@/lib/db'
@@ -37,6 +36,3 @@ export async function underDailyLimit(ip: string, device: string | null): Promis
   const [byIp, byDevice] = await Promise.all([countToday(db(), 'question-ip', ip), device === null ? 0 : countToday(db(), 'question-device', device)])
   return byIp <= PER_IP && byDevice <= PER_DEVICE
 }
-
-// The visitor's address, as Vercel reports it.
-export const clientIp = async (): Promise<string> => (await headers()).get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'

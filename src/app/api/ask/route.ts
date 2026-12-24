@@ -1,25 +1,10 @@
-import { cookies } from 'next/headers'
-import { checkQuestion, UNAVAILABLE } from '@/lib/assistant/guard'
-import { askOnServer, clientIp, underDailyLimit } from '@/lib/assistant/server'
+import { checkQuestion, LIMIT_REACHED, UNAVAILABLE } from '@/lib/assistant/guard'
+import { askOnServer, underDailyLimit } from '@/lib/assistant/server'
 import { CROP_IDS } from '@/lib/crops'
-
-const LIMIT_REACHED = 'আজকের প্রশ্নের সীমা শেষ। কাল আবার জিজ্ঞেস করুন, বা উপসহকারী কৃষি কর্মকর্তার সাথে কথা বলুন।'
+import { clientIp, deviceId } from '@/lib/visitor'
 
 // Longer than an answer may take (TIME_LIMIT_MS in answer.ts), so a farmer gets words, not a cut connection.
 export const maxDuration = 60
-
-// Tells phones that share an address apart, for the daily limit only: a random id, new every day.
-const DEVICE_COOKIE = 'cg-device'
-const DAY_S = 24 * 60 * 60
-
-async function deviceId(): Promise<string> {
-  const jar = await cookies()
-  const known = jar.get(DEVICE_COOKIE)?.value
-  if (known && /^[0-9a-f-]{36}$/.test(known)) return known
-  const id = crypto.randomUUID()
-  jar.set(DEVICE_COOKIE, id, { path: '/api/ask', maxAge: DAY_S, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' })
-  return id
-}
 
 // A farmer's question to «কৃষি সহায়ক»: { question, history: [{ q, a }], crop }, where crop is the
 // field in season on their phone, or the crop they just tapped. No account needed. The

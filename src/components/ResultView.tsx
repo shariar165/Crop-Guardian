@@ -15,11 +15,13 @@ import { CROPS } from '@/lib/crops'
 import { dateOf } from '@/lib/dates'
 import { store } from '@/lib/deviceStore'
 import { contentOf, sourceOf, stepsFor } from '@/lib/diagnosis/content'
-import { CONFIDENCE_WORD, labelOf } from '@/lib/diagnosis/explain'
+import { BY_ANSWERS, CONFIDENCE_WORD, labelOf } from '@/lib/diagnosis/explain'
 import { finalOf } from '@/lib/diagnosis/flow'
 import { answerLine } from '@/lib/diagnosis/questions'
 import { useDiagnosis } from '@/lib/diagnosis/useDiagnosis'
 import { FOLLOW_UP_KEY } from '@/lib/followUp'
+import { useLinkParam } from '@/lib/useLinkParam'
+import { resultSpeech } from '@/lib/voice/speeches'
 
 const BANNER = {
   danger: 'bg-danger-soft text-[#7E2A1C]',
@@ -42,6 +44,8 @@ function useFollowUp(view: ReturnType<typeof useDiagnosis>) {
 
 export default function ResultView() {
   const view = useDiagnosis()
+  // From /questions, when the farmer answered them by voice.
+  const askedAloud = useLinkParam('read') === '1'
   const followUp = useFollowUp(view)
   if (view.status === 'loading') return <Loading />
   if (view.status === 'empty') return <NoDiagnosis />
@@ -56,11 +60,8 @@ export default function ResultView() {
   // Pulling up plants only once the farmer has seen the disease's hallmark themselves.
   const steps = stepsFor(content, final)
   const healthy = final.id === 'healthy'
-  // Narrowing by the farmer's answers isn't calibrated like the model, so it isn't called "sure".
-  const word = final.via === 'model' ? CONFIDENCE_WORD.confident : 'ছবি আর আপনার উত্তর মিলিয়ে'
-  const speech =
-    `${word}: ${name}। ${content.banner.text}। এখন কী করবেন: ` +
-    steps.map((s, i) => `${toBnDigits(i + 1)}. ${s}।`).join(' ')
+  const word = final.via === 'model' ? CONFIDENCE_WORD.confident : BY_ANSWERS
+  const speech = resultSpeech({ word, name, banner: content.banner.text, steps })
 
   return (
     <div className="flex flex-1 flex-col">
@@ -150,7 +151,7 @@ export default function ResultView() {
         // Nothing to treat: the next useful step is another leaf, so that leads; the officer stays a tap away.
         <div className="flex shrink-0 flex-col gap-2 px-4 pb-[18px]">
           <div className="grid grid-cols-[2fr_3fr] gap-2.5">
-            <ListenButton text={speech} label="ফলাফল পড়ে শোনান" variant="outline" />
+            <ListenButton main auto={askedAloud} text={speech} label="ফলাফল পড়ে শোনান" variant="outline" />
             <PrimaryLink href={`/camera?crop=${crop}`} className="min-h-[66px] gap-2 px-2.5 text-[1.0625rem] font-bold">
               <CameraIcon size={24} weight={2.2} />
               আরেকটা পাতা দেখুন
@@ -167,7 +168,7 @@ export default function ResultView() {
         </div>
       ) : (
         <div className="grid shrink-0 grid-cols-[2fr_3fr] gap-2.5 px-4 pb-[18px]">
-          <ListenButton text={speech} label="ফলাফল পড়ে শোনান" variant="outline" />
+          <ListenButton main auto={askedAloud} text={speech} label="ফলাফল পড়ে শোনান" variant="outline" />
           <OfficerShareButton
             record={record}
             config={config}

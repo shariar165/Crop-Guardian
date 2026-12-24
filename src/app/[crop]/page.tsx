@@ -8,7 +8,7 @@ import TopBar from '@/components/TopBar'
 import { toBnDigits } from '@/lib/bn'
 import { GUIDE_CROPS, GUIDE_SOURCES, GUIDES } from '@/lib/cropGuides'
 import { type CropId, CROPS } from '@/lib/crops'
-import { speechOf } from '@/lib/guide'
+import { sectionSpeech } from '@/lib/voice/speeches'
 
 // One page per crop with a guide (/potato; /paddy and others as their guides are written), all built
 // at build time. Static routes such as /map still win over this segment, and any other path is a 404.
@@ -61,7 +61,7 @@ export default async function CropGuidePage({ params }: PageProps<'/[crop]'>) {
             <p className="m-0 text-sm text-muted">সূত্র: {s.source}</p>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <ListenButton text={speechOf(s)} label={`${s.title} পড়ে শোনান`} />
+              <ListenButton main={i === 0} text={sectionSpeech(s)} label={`${s.title} পড়ে শোনান`} />
               {s.link && (
                 <Link href={s.link.href} className="text-base font-bold text-teal">
                   {s.link.label} →

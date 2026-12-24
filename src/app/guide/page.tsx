@@ -11,11 +11,9 @@ import { toBnDigits } from '@/lib/bn'
 import { GUIDE_CROPS } from '@/lib/cropGuides'
 import { CROPS } from '@/lib/crops'
 import { DAY_STATE } from '@/lib/data'
-import { GUIDE, GUIDE_SUMMARY, RISK_MEANING, speechOf } from '@/lib/guide'
+import { GUIDE, GUIDE_SUMMARY, guideSpeech, RISK_MEANING } from '@/lib/guide'
 
 export const metadata = { title: 'কীভাবে ব্যবহার করবেন — সবুজবিধি' }
-
-const RISK_SPEECH = RISK_MEANING.map((m) => `${DAY_STATE[m.risk].word}: ${m.text}`).join(' ')
 
 // How to use the app, step by step, each part with its own read-aloud. Cached for offline use (public/sw.js).
 export default function GuidePage() {
@@ -32,7 +30,7 @@ export default function GuidePage() {
             <li key={line}>{line}</li>
           ))}
         </ol>
-        <ListenButton text={GUIDE_SUMMARY.join(' ')} label="এক নজরে পড়ে শোনান" className="self-start" />
+        <ListenButton main text={GUIDE_SUMMARY} label="এক নজরে পড়ে শোনান" className="self-start" />
       </section>
       <InstallButton className="mx-4 mt-3" />
 
@@ -83,7 +81,7 @@ export default function GuidePage() {
                 </ul>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <ListenButton text={s.id === 'risk' ? `${speechOf(s)}। ${RISK_SPEECH}` : speechOf(s)} label={`${s.title} পড়ে শোনান`} />
+                  <ListenButton text={guideSpeech(s)} label={`${s.title} পড়ে শোনান`} />
                   {s.link && (
                     <Link href={s.link.href} className="text-base font-bold text-teal">
                       {s.link.label} →
