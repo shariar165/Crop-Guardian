@@ -6,15 +6,16 @@ import { Loading, NoDiagnosis } from '@/components/DiagnosisParts'
 import { AUDIO_KEY } from '@/lib/audioKeys'
 import { toBnDigits } from '@/lib/bn'
 import { type Answer, saveDiagnosis } from '@/lib/captureStore'
+import { readStored } from '@/lib/deviceStore'
 import { PHOTO_SPECS } from '@/lib/diagnosis/crops'
 import { labelOf } from '@/lib/diagnosis/explain'
 import { finalOf, notConfirmedHints, toConfirm } from '@/lib/diagnosis/flow'
 import { nextQuestion, questionCount, remainingAfter } from '@/lib/diagnosis/questions'
 import { useDiagnosisState } from '@/lib/diagnosis/useDiagnosis'
-import { bengaliVoice, rateOf, SPEECH_CRASHED_KEY, SPEECH_RATE_KEY, speechEnded, speechStarted } from '@/lib/speech'
+import { bengaliVoice, onVoicesChanged, quiet, rateOf, speak, SPEECH_CRASHED_KEY, SPEECH_RATE_KEY } from '@/lib/speech'
 import { primaryClass, tealClass } from './Buttons'
 import { AnswerArt } from './illustrations'
-import { BackIcon, CheckIcon, QuestionIcon, RestartIcon, WarnIcon, WaveIcon } from './icons'
+import { BackIcon, CheckIcon, HomeIcon, QuestionIcon, RestartIcon, WarnIcon, WaveIcon } from './icons'
 import ListenButton from './ListenButton'
 import OfficerShareButton from './OfficerShareButton'
 import { RoundLink } from './TopBar'
@@ -27,36 +28,26 @@ function ReadAloud({ text }: { text: string }) {
   const [state, setState] = useState<'idle' | 'speaking' | 'done'>('idle')
 
   useEffect(() => {
-    const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined
+    const synth: SpeechSynthesis | undefined = window.speechSynthesis
     // Not on a phone whose tab died while reading: the farmer can still tap শুনুন, which explains.
-    if (!synth || localStorage.getItem(SPEECH_CRASHED_KEY) === '1') return
+    if (!synth || readStored(SPEECH_CRASHED_KEY) === '1') return
     let started = false
-    const speak = () => {
+    const start = () => {
       const voice = bengaliVoice(synth.getVoices())
       if (!voice || started) return
       started = true
-      const utterance = new SpeechSynthesisUtterance(text)
-      utterance.lang = 'bn-BD'
-      utterance.voice = voice
-      utterance.rate = rateOf(localStorage.getItem(SPEECH_RATE_KEY))
-      utterance.onstart = () => setState('speaking')
-      const done = () => {
-        speechEnded()
-        setState('done')
-      }
-      utterance.onend = done
-      utterance.onerror = done
-      if (synth.speaking || synth.pending) synth.cancel()
-      speechStarted()
-      synth.speak(utterance)
+      quiet(synth)
+      speak(synth, text, { voice, rate: rateOf(readStored(SPEECH_RATE_KEY)), onStart: () => setState('speaking') }).then(() =>
+        // A question that was never read shows nothing, so the line's space doesn't open up late.
+        setState((s) => (s === 'speaking' ? 'done' : s)),
+      )
     }
-    speak()
+    start()
     // Chrome loads its voices after the page does.
-    synth.addEventListener('voiceschanged', speak)
+    const off = onVoicesChanged(synth, start)
     return () => {
-      synth.removeEventListener('voiceschanged', speak)
-      if (synth.speaking || synth.pending) synth.cancel()
-      speechEnded()
+      off()
+      quiet(synth)
     }
   }, [text])
 
@@ -195,7 +186,7 @@ export default function QuestionFlow() {
                   <CheckIcon size={40} weight={2.6} />
                 </span>
                 <span className="text-base font-semibold text-muted">{narrowed}</span>
-                <span className="font-display text-[2.5rem] leading-[1.1] font-extrabold">{name}</span>
+                <h2 className="m-0 font-display text-[2.5rem] leading-[1.1] font-extrabold">{name}</h2>
                 <span className="max-w-[280px] text-[0.9375rem] leading-[1.45]">ছবি আর আপনার উত্তর মিলিয়ে বাছাই করলাম।</span>
               </>
             ) : outcome === 'unknown' ? (
@@ -203,7 +194,7 @@ export default function QuestionFlow() {
                 <span className="flex size-[72px] items-center justify-center rounded-full bg-amber-soft text-amber">
                   <QuestionIcon size={40} weight={2.2} />
                 </span>
-                <span className="font-display text-[1.875rem] leading-[1.15] font-extrabold">এটা আমি চিনতে পারছি না</span>
+                <h2 className="m-0 font-display text-[1.875rem] leading-[1.15] font-extrabold">এটা আমি চিনতে পারছি না</h2>
                 {advice.map((line) => (
                   <span key={line} className="max-w-[290px] text-[0.9375rem] leading-[1.45]">
                     {line}।
@@ -215,9 +206,9 @@ export default function QuestionFlow() {
                 <span className="flex size-[72px] items-center justify-center rounded-full bg-amber-soft text-amber">
                   {outcome === 'none' ? <WarnIcon size={40} weight={2.2} /> : <QuestionIcon size={40} weight={2.2} />}
                 </span>
-                <span className="font-display text-[1.875rem] leading-[1.15] font-extrabold">
+                <h2 className="m-0 font-display text-[1.875rem] leading-[1.15] font-extrabold">
                   {outcome === 'none' ? 'উত্তর ছবির সাথে মিলছে না' : 'এখনও নিশ্চিত নই'}
-                </span>
+                </h2>
                 <span className="max-w-[290px] text-[0.9375rem] leading-[1.45]">আন্দাজে ওষুধ না দিয়ে কৃষি কর্মকর্তাকে দেখানোই ভালো।</span>
               </>
             )}
@@ -238,14 +229,20 @@ export default function QuestionFlow() {
               কৃষি কর্মকর্তাকে পাঠান
             </OfficerShareButton>
           )}
-          <button
-            type="button"
-            onClick={() => update([])}
-            className="flex min-h-12 items-center gap-1.5 self-center border-0 bg-transparent px-5 text-base font-bold text-teal"
-          >
-            <RestartIcon size={20} weight={2.2} />
-            আবার শুরু করুন
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-x-3">
+            <button
+              type="button"
+              onClick={() => update([])}
+              className="flex min-h-12 items-center gap-1.5 border-0 bg-transparent px-2 text-base font-bold text-teal"
+            >
+              <RestartIcon size={20} weight={2.2} />
+              আবার শুরু করুন
+            </button>
+            <Link href="/" className="flex min-h-12 items-center gap-1.5 px-2 text-base font-bold text-teal no-underline">
+              <HomeIcon size={20} weight={2.2} />
+              হোমে যান
+            </Link>
+          </div>
         </div>
       )}
     </div>

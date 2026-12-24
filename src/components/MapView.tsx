@@ -9,6 +9,7 @@ import { todayIn } from '@/lib/dates'
 import { mainField, useChosenSeason, useFields } from '@/lib/fields'
 import { chooseUnion } from '@/app/planting/actions'
 import { CheckIcon, PinIcon, SyncIcon } from './icons'
+import { Sheet } from './Modal'
 
 export type UnionRisk = { id: string; risk: Risk }
 // The upazila on the map: its name and its unions in the map's SVG coordinates.
@@ -113,7 +114,7 @@ export default function MapView({
             type="button"
             aria-pressed={c === crop}
             onClick={() => setPicked(c)}
-            className={`min-h-11 flex-1 rounded-full border-2 px-3 text-base font-bold ${
+            className={`min-h-11 rounded-full border-2 px-3 text-base font-bold whitespace-nowrap ${
               c === crop ? 'border-ink bg-ink text-cream' : 'border-line bg-paper text-ink'
             }`}
           >
@@ -129,7 +130,8 @@ export default function MapView({
       )}
 
       <div className="stitch mx-4 mt-3 shrink-0 rounded-[20px] p-2.5">
-        <svg role="img" aria-label={ariaLabel} viewBox={area.viewBox} className="block h-auto w-full rounded-xl bg-[#F3EEE2]">
+        {/* A group, not an image: the unions in it are buttons, which a screen reader skips inside an image. */}
+        <svg role="group" aria-label={ariaLabel} viewBox={area.viewBox} className="block h-auto w-full rounded-xl bg-[#F3EEE2]">
           <defs>
             <pattern id={hatch} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
               <rect width="8" height="8" fill="#F2C9BE" />
@@ -328,48 +330,45 @@ function UnionSheet({
   onClose: () => void
 }) {
   return (
-    <div className="fixed inset-0 z-30 mx-auto flex max-w-[390px] items-end bg-black/45 p-3" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="union-sheet-title"
-        onClick={(e) => e.stopPropagation()}
-        className="flex w-full flex-col gap-2.5 rounded-[20px] bg-cream p-4 text-ink"
+    <Sheet labelledBy="union-sheet-title" onClose={onClose}>
+      <h2 id="union-sheet-title" className="m-0 font-display text-2xl leading-[1.2] font-extrabold">
+        {name}
+      </h2>
+      {disease && (
+        <p className="m-0 flex items-center gap-2 text-base font-semibold">
+          {risk ? (
+            <>
+              <LegendSwatch risk={risk} />
+              আজ {disease} ঝুঁকি: <span style={{ color: DAY_STATE[risk].color }}>{DAY_STATE[risk].word}</span>
+            </>
+          ) : (
+            'আজকের ঝুঁকি জানা যায়নি'
+          )}
+        </p>
+      )}
+      {cases > 0 && <p className="m-0 text-[0.9375rem]">কর্মকর্তার নিশ্চিত কেস: {toBnDigits(cases)}টা</p>}
+      {reported && <p className="m-0 text-[0.9375rem]">কৃষকদের খবর, ১৪ দিনে: {reported} (যাচাই হয়নি)</p>}
+      {mine ? (
+        <p className="m-0 flex items-center gap-1.5 text-base font-bold text-leaf">
+          <CheckIcon size={20} weight={2.6} />
+          এটাই আপনার ইউনিয়ন
+        </p>
+      ) : (
+        <form action={chooseUnion}>
+          <button type="submit" name="union" value={id} className="min-h-12 w-full rounded-full border-0 bg-sun text-base font-bold text-ink">
+            এটা আমার ইউনিয়ন
+          </button>
+        </form>
+      )}
+      <button
+        type="button"
+        data-autofocus
+        onClick={onClose}
+        className="min-h-12 rounded-full border-2 border-ink bg-transparent text-base font-bold text-ink"
       >
-        <h2 id="union-sheet-title" className="m-0 font-display text-2xl leading-[1.2] font-extrabold">
-          {name}
-        </h2>
-        {disease && (
-          <p className="m-0 flex items-center gap-2 text-base font-semibold">
-            {risk ? (
-              <>
-                <LegendSwatch risk={risk} />
-                আজ {disease} ঝুঁকি: <span style={{ color: DAY_STATE[risk].color }}>{DAY_STATE[risk].word}</span>
-              </>
-            ) : (
-              'আজকের ঝুঁকি জানা যায়নি'
-            )}
-          </p>
-        )}
-        {cases > 0 && <p className="m-0 text-[0.9375rem]">কর্মকর্তার নিশ্চিত কেস: {toBnDigits(cases)}টা</p>}
-        {reported && <p className="m-0 text-[0.9375rem]">কৃষকদের খবর, ১৪ দিনে: {reported} (যাচাই হয়নি)</p>}
-        {mine ? (
-          <p className="m-0 flex items-center gap-1.5 text-base font-bold text-leaf">
-            <CheckIcon size={20} weight={2.6} />
-            এটাই আপনার ইউনিয়ন
-          </p>
-        ) : (
-          <form action={chooseUnion}>
-            <button type="submit" name="union" value={id} className="h-12 w-full rounded-full border-0 bg-sun text-base font-bold text-ink">
-              এটা আমার ইউনিয়ন
-            </button>
-          </form>
-        )}
-        <button type="button" autoFocus onClick={onClose} className="h-12 rounded-full border-2 border-ink bg-transparent text-base font-bold text-ink">
-          বন্ধ করুন
-        </button>
-      </div>
-    </div>
+        বন্ধ করুন
+      </button>
+    </Sheet>
   )
 }
 

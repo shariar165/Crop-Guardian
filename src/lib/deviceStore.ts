@@ -13,7 +13,8 @@ function subscribe(onChange: () => void): () => void {
   }
 }
 
-function read(key: string): string | null {
+// For code outside a component; a component uses useStored, so it renders again on a change.
+export function readStored(key: string): string | null {
   try {
     return localStorage.getItem(key)
   } catch {
@@ -26,7 +27,7 @@ function read(key: string): string | null {
 export function useStored(key: string): string | null {
   return useSyncExternalStore(
     subscribe,
-    () => read(key),
+    () => readStored(key),
     () => null,
   )
 }

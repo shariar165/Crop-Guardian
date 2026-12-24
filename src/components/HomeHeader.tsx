@@ -18,7 +18,7 @@ export default function HomeHeader({
   children: React.ReactNode
 }) {
   return (
-    <header className="relative min-h-[262px] shrink-0 overflow-hidden transition-colors duration-500" style={{ background: view.sky, color: view.ink }}>
+    <header className="relative min-h-[262px] shrink-0 overflow-hidden transition-colors duration-500" style={{ background: view.sky, color: view.ink, '--focus-ring': view.ink } as React.CSSProperties}>
       <SkyScene view={view} />
 
       <div className="relative flex items-center justify-between px-[18px] pt-4">
@@ -30,7 +30,7 @@ export default function HomeHeader({
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          <ListenButton text={speech} label="পুরো স্ক্রিন পড়ে শোনান" variant="sky" voiceTip />
+          <ListenButton text={speech} label="পুরো স্ক্রিন পড়ে শোনান" variant="sky" />
           <Link
             href="/guide"
             aria-label="কীভাবে ব্যবহার করবেন"
