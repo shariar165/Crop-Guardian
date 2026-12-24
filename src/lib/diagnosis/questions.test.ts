@@ -283,4 +283,6 @@ describe('finalOf and the screen for a diagnosis', () => {
 it('words the farmer’s answer for the "why" list', () => {
   assert.equal(answerLine(ans('spores', 'yes'), 'potato'), 'আপনার উত্তর: পাতার নিচে দাগের কিনারায় সাদা তুলার মতো আস্তরণ আছে')
   assert.equal(answerLine(ans('rings', 'unsure'), 'potato'), 'আপনার উত্তর: দাগের ভেতরে চাকতির মতো রিং আছে কি না জানা নেই')
+  // The officer reads whose answer it is.
+  assert.equal(answerLine(ans('spores', 'no'), 'potato', 'officer'), 'কৃষকের উত্তর: পাতার নিচে দাগের কিনারায় সাদা তুলার মতো আস্তরণ নেই')
 })

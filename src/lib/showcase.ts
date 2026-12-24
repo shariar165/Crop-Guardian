@@ -5,8 +5,9 @@
 import { isIsoDate, todayIn } from '@/lib/dates'
 import { formatBdPhone } from '@/lib/phone'
 
-// The account that cases sent and reviewed in showcase mode belong to. It has no phone number, so
-// no one can ever sign in as it, and its stored role is farmer.
+// The account that cases sent and reviewed in showcase mode belong to, apart from farmers' cases (see
+// src/lib/caseDb.ts, which stores it with the first case). It has no phone number, so no one can ever
+// sign in as it, and its stored role is farmer.
 export const SHOWCASE_USER_ID = 'showcase'
 
 export function showcaseUntil(env: Record<string, string | undefined> = process.env): string | null {

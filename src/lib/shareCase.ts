@@ -34,7 +34,7 @@ export function caseSummary(record: DiagnosisRecord, config: DiagnosisConfig, da
     `এলাকা: ${place}`,
     `অ্যাপের ফল: ${caseVerdict(record, config)}`,
     photoLine(record.result, config, crop),
-    ...record.answers.flatMap((a) => answerLine(a, crop) ?? []),
+    ...record.answers.flatMap((a) => answerLine(a, crop, 'officer') ?? []),
     ...(final?.via === 'questions' ? [`উত্তর মিলিয়ে বাকি: ${labelOf(final.id, config)}`] : []),
     'দয়া করে দেখে পরামর্শ দিন।',
   ].join('\n')

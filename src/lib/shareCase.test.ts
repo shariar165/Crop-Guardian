@@ -26,7 +26,7 @@ describe('caseSummary', () => {
     const record = { ...fixtureDiagnosis('uncertain', realConfig), answers }
     const text = caseSummary(record, realConfig, DATE, PLACE)
     assert.match(text, /অ্যাপের ফল: নিশ্চিত নই — আগাম ধসা বা নাবি ধসা/)
-    assert.match(text, /আপনার উত্তর: দাগের ভেতরে চাকতির মতো রিং নেই/)
+    assert.match(text, /কৃষকের উত্তর: দাগের ভেতরে চাকতির মতো রিং নেই/)
     assert.match(text, /উত্তর মিলিয়ে বাকি: নাবি ধসা/)
   })
 

@@ -53,7 +53,7 @@ function CaseCard({ c }: { c: OfficerCase }) {
       {c.answers.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm leading-[1.4]">
           {c.answers.map((a) => (
-            <li key={a.question}>{answerLine(a, c.crop)}</li>
+            <li key={a.question}>{answerLine(a, c.crop, 'officer')}</li>
           ))}
         </ul>
       )}
@@ -122,7 +122,7 @@ export default async function OfficerPage() {
   const { user, showcase } = await requireOfficer('/officer')
   let cases: OfficerCase[] | null = null
   try {
-    cases = await listCases()
+    cases = await listCases(showcase)
   } catch (err) {
     console.error('Could not list cases', err)
   }
@@ -145,7 +145,10 @@ export default async function OfficerPage() {
             <span className="flex size-14 items-center justify-center rounded-full bg-mist text-teal">
               <DocIcon size={30} />
             </span>
-            <p className="m-0 text-[0.9375rem] leading-[1.45]">এখনো কোনো কেস আসেনি। কৃষকেরা অ্যাপে ঢুকে ছবি পাঠালে এখানে দেখা যাবে।</p>
+            <p className="m-0 text-[0.9375rem] leading-[1.45]">
+              এখনো কোনো কেস আসেনি।{' '}
+              {showcase ? 'ছবি তুলে ফলাফলের নিচে «কৃষি কর্মকর্তাকে দেখান» চাপলে এখানে দেখা যাবে।' : 'কৃষকেরা অ্যাপে ঢুকে ছবি পাঠালে এখানে দেখা যাবে।'}
+            </p>
           </section>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-3 p-0">

@@ -1,9 +1,11 @@
 import { insertCase, type PhotoSlot } from '@/lib/caseDb'
 import { isJpeg, MAX_PHOTO_BYTES, parseCaseUpload } from '@/lib/cases'
 import { getSession } from '@/lib/auth/session'
+import { SHOWCASE_USER_ID, showcaseActive } from '@/lib/showcase'
 
 // A farmer's case from the phone: multipart with "case" (JSON, see src/lib/cases.ts) and up to two
-// JPEGs, "top" and "under". Signed-in users only, so the officer knows whom to call back.
+// JPEGs, "top" and "under". Signed-in users only, so the officer knows whom to call back; in showcase
+// mode (src/lib/showcase.ts) anyone, as the showcase user.
 export async function POST(request: Request) {
   // Without the database there are no sessions either; the phone keeps the case and tries again later.
   const session = await getSession().catch((err) => {
@@ -11,7 +13,8 @@ export async function POST(request: Request) {
     return undefined
   })
   if (session === undefined) return Response.json({ error: 'Cases are unavailable right now' }, { status: 503 })
-  if (!session) return Response.json({ error: 'Sign in to send cases' }, { status: 401 })
+  const userId = session?.user.id ?? (showcaseActive() ? SHOWCASE_USER_ID : null)
+  if (userId === null) return Response.json({ error: 'Sign in to send cases' }, { status: 401 })
 
   let form: FormData
   try {
@@ -42,7 +45,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const id = await insertCase(session.user.id, upload, photos)
+    const id = await insertCase(userId, upload, photos)
     return Response.json({ id }, { status: 201 })
   } catch (err) {
     console.error('Could not save the case', err)
