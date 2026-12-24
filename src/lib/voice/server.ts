@@ -26,6 +26,9 @@ const HEARD_IN_ALL = 1500
 // About 70 KB each.
 const KEPT_CLIPS = 2000
 
+// Postgres's code for it.
+const NO_TABLE = '42P01'
+
 const keyOf = (text: string) => createHash('sha256').update(`${SPEAKER_VERSION}\n${text}`).digest('hex')
 
 async function keptClip(key: string): Promise<Buffer | null> {
@@ -45,9 +48,10 @@ export async function dropOldClips(): Promise<void> {
 export async function say(text: string): Promise<Buffer | null> {
   const deadline = Date.now() + TIME_LIMIT_MS
   const key = keyOf(text)
-  // Without the table (npm run db:migrate not run yet) a line is made each time, within the limits.
-  const kept = await keptClip(key).catch((err) => {
-    console.warn('Could not look for a kept voice clip:', err instanceof Error ? err.message : err)
+  const kept = await keptClip(key).catch((err: { code?: string }) => {
+    // Without the table (npm run db:migrate not run yet) a line is made each time, within the limits. Without
+    // the database there are no limits to keep, so no clip: the phone's voice reads it, and sooner.
+    if (err.code !== NO_TABLE) throw err
     return null
   })
   if (kept) return kept

@@ -4,9 +4,9 @@ Every fixed line the app can say, as it is said (numbers and signs in words). Wr
 
 A recording is `public/audio/v1/<id>.mp3` (mono, 24 kHz, 48 kbps), one line each, with no silence before it and a short one after it. «শুনুন» plays the ones that are there. The rest is said by the server's voice or the phone's own, so lines can be added a few at a time. What changes with the farmer or the day (the place, a planting date, the assistant's answers) is not here.
 
-958 lines, 0 recorded.
+961 lines, 0 recorded.
 
-## The app itself: listening, the first cards, /planting (101)
+## The app itself: listening, the first cards, /planting (104)
 
 | Id | Crop | Recorded | Line |
 |---|---|---|---|
@@ -16,6 +16,7 @@ A recording is `public/audio/v1/<id>.mp3` (mono, 24 kHz, 48 kbps), one line each
 | `5b66pwux` |  |  | জানি না। |
 | `my3g1hud` |  |  | বুঝতে পারিনি। |
 | `r2o85lf0` |  |  | হ্যাঁ, না, বা জানি না বলুন। |
+| `d6vo7sjn` |  |  | হ্যাঁ বা না বলুন। |
 | `y2hzjd5m` |  |  | ফসলের নাম বলুন। |
 | `pqkluk3s` |  |  | কিছু শোনা যায়নি। |
 | `tqzorcxp` |  |  | মাইক চেপে আবার বলুন। |
@@ -48,6 +49,8 @@ A recording is `public/audio/v1/<id>.mp3` (mono, 24 kHz, 48 kbps), one line each
 | `r9h4g83x` |  |  | চাপার বদলে মুখেও বলা যায়: মাইক বোতাম চেপে বলুন, দুই সপ্তাহ আগে আলু লাগিয়েছি। |
 | `r6me1rsh` |  |  | কবে লাগিয়েছেন? |
 | `kmg8hkoa` |  |  | যেমন বলুন: দুই সপ্তাহ আগে, বা দশ নভেম্বর। |
+| `pzmmhxs8` |  |  | আপনার অবস্থানের সবচেয়ে কাছের ইউনিয়ন, |
+| `t8p5kgcc` |  |  | এটাই হলে হ্যাঁ বলুন, বা হলুদ বোতাম চাপুন। |
 | `a7v744gl` |  |  | আলু। |
 | `iouovab2` |  |  | ঠিক থাকলে নিচের হলুদ বোতাম চাপুন। |
 | `w8gafmwj` |  |  | বোরো ধান। |

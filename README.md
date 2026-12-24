@@ -403,7 +403,7 @@ Many farmers can't read, so every screen can be heard and every question can be 
 
 **Who says it.** For each clip the player (`player.ts`, in the order of `sequence.ts`) takes the first of:
 
-1. **A recording** in `public/audio/<voice>/<id>.mp3`. `lines.ts` lists every line known in advance, 958 of them, about 45 minutes: the questions, every result and step, the guides, and each sentence the weather rules can write (tested on made-up weeks of weather). `recorded.ts` says which are there. A crop's clips are kept on the phone with its model (`offline.ts`), so the way from the camera to the result is heard with no internet too; every other clip is kept once it has been played.
+1. **A recording** in `public/audio/<voice>/<id>.mp3`. `lines.ts` lists every line known in advance, 961 of them, about 45 minutes: the questions, every result and step, the guides, and each sentence the weather rules can write (tested on made-up weeks of weather). `recorded.ts` says which are there. A crop's clips are kept on the phone with its model (`offline.ts`), so the way from the camera to the result is heard with no internet too; every other clip is kept once it has been played.
 2. **The server's voice**, `GET /api/voice?t=<words>`, for what is different each time: the assistant's answers, a map's summary, the place's name. Google's Gemini 3.8 Flash TTS says it (Flash-Lite if that fails), it comes back as MP3 (6 KB a second), and it is kept in the `voice_clip` table and by the network, so the same words are made once. An answer is asked for in two or three pieces, a short one first. The place's name is left out rather than waited for.
 3. **The phone's own voice** (`src/lib/speech.ts`), sentence by sentence.
 
@@ -415,7 +415,7 @@ A tap is never silent: when none of them can speak (no Bengali voice on the phon
 
 - `/questions` reads each question aloud. The farmer says হ্যাঁ, না or জানি না, in any of the usual ways (`reply.ts`). The app says back what it understood and waits a moment, so a mistake can be corrected with a tap: a "yes" can confirm a disease. An unclear or mixed answer is never guessed, and is asked again. Once a farmer has answered by voice, the next question opens the microphone by itself and the result is read aloud.
 - `/ask` sends a spoken question as soon as it is said (a farmer who can't read can't check the words first; with something typed already, the words are only added to it), and reads the answer aloud. «কোন ফসলের কথা বলছেন?» can be answered by voice too.
-- `/planting` understands the crop and the date together, «দুই সপ্তাহ আগে আলু লাগিয়েছি» (`planting.ts`), asks for the one that is missing, and fills in the form. The farmer saves it with a tap.
+- `/planting` understands the crop and the date together, «দুই সপ্তাহ আগে আলু লাগিয়েছি» (`planting.ts`), asks for the one that is missing, and fills in the form. The farmer saves it with a tap. The union found by «আমার অবস্থান» is read aloud, and its «এটাই?» can be answered by voice.
 
 `hear.ts` listens with the browser's own recogniser where there is one (`bn-BD`; Chrome sends the sound to Google). Elsewhere, or if that one doesn't work, the phone records until the farmer stops speaking (`endpoint.ts`) and `POST /api/listen` writes it down with Gemini 3.5 Transcribe, then Gemini Flash-Lite, then Whisper on Groq, which is the weakest of them in Bengali. Both need the network. The app keeps no recording and logs no words. A refused microphone, silence and no network are each said aloud.
 

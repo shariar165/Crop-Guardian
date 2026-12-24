@@ -19,7 +19,7 @@ import { buildDecision, buildReason, type DayRisk, HUTTON_HUMID_HOURS, type Stri
 import { offSeasonMessage, seasonFor } from '@/lib/season'
 import { clipsOf } from './clip'
 import {
-  accountSpeech, askIntroSpeech, AUTO_READ_HINT, cameraSpeech, homeSpeech, narrowedSpeech, noRuleSpeech, NOT_MATCHING, notConfirmedSpeech, OFFLINE_PAGE, offSeasonSpeech, plantedSpeech,
+  accountSpeech, askIntroSpeech, AUTO_READ_HINT, cameraSpeech, foundUnionSpeech, homeSpeech, narrowedSpeech, noRuleSpeech, NOT_MATCHING, notConfirmedSpeech, OFFLINE_PAGE, offSeasonSpeech, plantedSpeech,
   plantingSpeech, PRESS_YELLOW, PROMPT, resultSpeech, sectionSpeech, SHOW_OFFICER, signInSpeech, type Speech, STILL_UNSURE, uncertainSpeech, unknownSpeech, WHEN_PLANTED,
 } from './speeches'
 
@@ -163,7 +163,7 @@ export function fixedLines(): Line[] {
   }
   add('app', Object.values(PROMPT))
   add('app', [...INTRO.flatMap(sectionSpeech), AUTO_READ_HINT])
-  add('app', [...plantingSpeech(CROP_IDS.map((c) => CROPS[c].nameBn)), ...WHEN_PLANTED])
+  add('app', [...plantingSpeech(CROP_IDS.map((c) => CROPS[c].nameBn)), ...WHEN_PLANTED, ...foundUnionSpeech(NO_PLACE)])
   // Every day of the month, and each month once.
   add('app', SEASON_IDS.flatMap((id) => plantedSpeech({ season: SEASONS[id].nameBn, date: null })))
   add('app', range(1, 31).flatMap((day) => plantedSpeech({ season: SEASONS.potato.nameBn, date: `2026-${String((day % 12) + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}` })))

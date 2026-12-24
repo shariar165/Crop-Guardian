@@ -15,6 +15,7 @@ export const PROMPT = {
   no: 'না, নেই।',
   unsure: 'জানি না।',
   sayAnswer: 'বুঝতে পারিনি। হ্যাঁ, না, বা জানি না বলুন।',
+  sayYesNo: 'বুঝতে পারিনি। হ্যাঁ বা না বলুন।',
   sayCrop: 'বুঝতে পারিনি। ফসলের নাম বলুন।',
   silent: 'কিছু শোনা যায়নি। মাইক চেপে আবার বলুন।',
   denied: 'মাইক চালু করা যায়নি। ফোনে মাইকের অনুমতি দিন।',
@@ -123,6 +124,9 @@ export const plantingSpeech = (crops: string[]): Speech => [
   'একাধিক ফসলের জমি রাখা যায়।',
   'চাপার বদলে মুখেও বলা যায়: মাইক বোতাম চেপে বলুন, দুই সপ্তাহ আগে আলু লাগিয়েছি।',
 ]
+
+// «আমার অবস্থান» found a union, and asks «এটাই?».
+export const foundUnionSpeech = (name: string): Speech => ['আপনার অবস্থানের সবচেয়ে কাছের ইউনিয়ন,', `${name}।`, 'এটাই হলে হ্যাঁ বলুন, বা হলুদ বোতাম চাপুন।']
 
 // /planting by voice: what is still missing, and what was understood. The day and the month are said apart:
 // 31 and 12 recordings instead of 366.

@@ -2,7 +2,7 @@
 // disease, so anything mixed or unclear is null, and the app asks again.
 export type Reply = 'yes' | 'no' | 'unsure'
 
-const YES = new Set('হ্যাঁ হ্যা হাঁ হা হ হুম হুঁ হু হয় হে জি জ্বি জ্বী জী আছে আছেতো আছেই ঠিক অবশ্যই ইয়েস yes'.normalize('NFC').split(' '))
+const YES = new Set('হ্যাঁ হ্যা হাঁ হা হ হুম হুঁ হু হয় হে জি জ্বি জ্বী জী আছে আছেতো আছেই এটাই এইটাই এইডাই ঠিক অবশ্যই ইয়েস yes'.normalize('NFC').split(' '))
 const NO = new Set('না নাহ নাহ্ নাই নেই নাইতো নেইতো নাতো নাইকা নাইক্কা নো no'.normalize('NFC').split(' '))
 // Said to be polite, before a yes or a no alike: "জি না" is a no.
 const POLITE = new Set('জি জ্বি জ্বী জী'.normalize('NFC').split(' '))

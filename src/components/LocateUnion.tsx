@@ -1,8 +1,14 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import { chooseUnion, findUnionNear } from '@/app/planting/actions'
+import { read } from '@/lib/voice/player'
+import { replyIn } from '@/lib/voice/reply'
+import { foundUnionSpeech, PROMPT } from '@/lib/voice/speeches'
+import { useHearing } from '@/lib/voice/useHearing'
 import { PinIcon } from './icons'
+import ListenButton from './ListenButton'
+import MicButton from './MicButton'
 
 type State =
   | { step: 'idle' }
@@ -43,28 +49,7 @@ export default function LocateUnion({ next }: { next: string }) {
     )
   }
 
-  if (state.step === 'found') {
-    return (
-      <form action={chooseUnion} className="flex flex-col gap-2.5 rounded-[16px] border-2 border-ink bg-sun-soft p-3.5">
-        <input type="hidden" name="next" value={next} />
-        <span className="text-[0.9375rem] font-semibold">আপনার অবস্থানের সবচেয়ে কাছের ইউনিয়ন:</span>
-        <span className="font-display text-xl leading-[1.3] font-extrabold">{state.name}</span>
-        <span className="text-base font-bold">এটাই?</span>
-        <div className="flex gap-2.5">
-          <button type="submit" name="union" value={state.id} className="h-12 flex-1 rounded-full border-0 bg-sun text-base font-bold text-ink">
-            হ্যাঁ, এটাই
-          </button>
-          <button
-            type="button"
-            onClick={() => setState({ step: 'idle' })}
-            className="h-12 flex-1 rounded-full border-2 border-ink bg-transparent text-base font-bold text-ink"
-          >
-            না, তালিকা থেকে
-          </button>
-        </div>
-      </form>
-    )
-  }
+  if (state.step === 'found') return <FoundUnion id={state.id} name={state.name} next={next} onNo={() => setState({ step: 'idle' })} />
 
   return (
     <div className="flex flex-col gap-2">
@@ -83,5 +68,50 @@ export default function LocateUnion({ next }: { next: string }) {
         </p>
       )}
     </div>
+  )
+}
+
+/** «এটাই?», answered with a tap or by voice. */
+function FoundUnion({ id, name, next, onNo }: { id: string; name: string; next: string; onNo: () => void }) {
+  const mic = useHearing()
+  const yes = useRef<HTMLButtonElement>(null)
+  const [message, setMessage] = useState<string | null>(null)
+
+  async function answer() {
+    setMessage(null)
+    const heard = await mic.listen()
+    if (heard === 'stopped') return
+    const reply = 'text' in heard ? replyIn(heard.text) : null
+    if (reply === 'yes') return yes.current?.click()
+    if (reply === 'no') return onNo()
+    const why = 'problem' in heard ? PROMPT[heard.problem] : PROMPT.sayYesNo
+    setMessage(why)
+    void read(why)
+  }
+
+  return (
+    <form action={chooseUnion} className="flex flex-col gap-2.5 rounded-[16px] border-2 border-ink bg-sun-soft p-3.5">
+      <input type="hidden" name="next" value={next} />
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-[0.9375rem] font-semibold">আপনার অবস্থানের সবচেয়ে কাছের ইউনিয়ন:</span>
+        <ListenButton main text={foundUnionSpeech(name)} label="ইউনিয়নের নাম শোনান" />
+      </div>
+      <span className="font-display text-xl leading-[1.3] font-extrabold">{name}</span>
+      <span className="text-base font-bold">এটাই?</span>
+      <div className="flex gap-2.5">
+        <button ref={yes} type="submit" name="union" value={id} className="h-12 flex-1 rounded-full border-0 bg-sun text-base font-bold text-ink">
+          হ্যাঁ, এটাই
+        </button>
+        <button type="button" onClick={onNo} className="h-12 flex-1 rounded-full border-2 border-ink bg-transparent text-base font-bold text-ink">
+          না, তালিকা থেকে
+        </button>
+      </div>
+      {message && (
+        <p role="alert" className="m-0 text-[0.9375rem] leading-[1.45] font-semibold">
+          {message}
+        </p>
+      )}
+      <MicButton mic={mic} label="মুখে বলুন" onSpeak={() => void answer()} />
+    </form>
   )
 }
