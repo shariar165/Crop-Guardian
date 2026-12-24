@@ -6,7 +6,9 @@ import { authClient } from '@/lib/auth/client'
 import { OTP_LENGTH, RESEND_SECONDS, SIGN_IN_ERROR, type SignInError, signInError } from '@/lib/auth/signIn'
 import { fromBnDigits, toBnDigits } from '@/lib/bn'
 import { formatBdPhone, normalizeBdPhone } from '@/lib/phone'
+import { signInSpeech } from '@/lib/voice/speeches'
 import { outlineClass, primaryClass } from './Buttons'
+import ListenButton from './ListenButton'
 
 const INPUT =
   'h-14 w-full rounded-[14px] border-2 border-field bg-paper px-3 text-xl font-semibold tracking-wide text-ink focus:border-teal focus:outline-none'
@@ -81,6 +83,7 @@ export default function SignInForm({ next }: { next: string }) {
         <p className="m-0 text-[1.0625rem] leading-[1.45] font-medium">
           আপনার মোবাইল নম্বর দিন। নম্বরে একটা কোড পাঠানো হবে, সেটা লিখলেই ঢুকে যাবেন।
         </p>
+        <ListenButton main text={signInSpeech('phone')} label="পড়ে শোনান" className="self-start" />
         <label className="flex flex-col gap-1 text-sm font-semibold text-muted">
           মোবাইল নম্বর
           <input
@@ -112,6 +115,7 @@ export default function SignInForm({ next }: { next: string }) {
       <p className="m-0 text-[1.0625rem] leading-[1.45] font-medium">
         <b>{formatBdPhone(step.phone)}</b> নম্বরে SMS-এ {toBnDigits(OTP_LENGTH)} অঙ্কের কোড গেছে। সেটা লিখুন।
       </p>
+      <ListenButton key="code" main text={signInSpeech('code')} label="পড়ে শোনান" className="self-start" />
       <label className="flex flex-col gap-1 text-sm font-semibold text-muted">
         কোড
         <input

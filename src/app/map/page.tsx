@@ -117,7 +117,7 @@ export default async function MapPage() {
             </Link>
           </span>
         </div>
-        <ListenButton text={speechFor(area, risks, counts, reports)} label="ম্যাপের সারাংশ শোনান" />
+        <ListenButton main text={speechFor(area, risks, counts, reports)} label="ম্যাপের সারাংশ শোনান" />
       </header>
 
       <MapView area={area} risksByCrop={risks} counts={counts} reports={reports} mine={place.union?.id ?? null} />

@@ -5,7 +5,9 @@ import { CROPS, type CropId, SEASONS } from '@/lib/crops'
 import { HUMID_RH, HUTTON_HUMID_HOURS, MIN_TEMP_C } from '@/lib/risk'
 import { EMERGENCE_DAYS, HARVEST_DAYS } from '@/lib/season'
 import { listBn, toBnDigits } from '@/lib/bn'
+import { DAY_STATE } from '@/lib/data'
 import { canDiagnose, PHOTO_CROPS } from '@/lib/diagnosis/crops'
+import { sectionSpeech, type Speech } from '@/lib/voice/speeches'
 
 export type GuideIcon =
   | 'pin'
@@ -203,21 +205,33 @@ export const GUIDE: GuideSection[] = [
     lines: [
       'ওষুধ সবসময় বোতলের লেবেল অনুযায়ী মেপে দিন। স্প্রের সময় মাস্ক আর গ্লাভস পরুন।',
       'অ্যাপটি পরীক্ষামূলক। সন্দেহ হলে উপসহকারী কৃষি কর্মকর্তার পরামর্শ নিন।',
-      'যেকোনো পাতায় «শুনুন» বোতাম চাপলে পড়ে শোনাবে।',
     ],
+  },
+  {
+    id: 'talk',
+    title: 'মুখে প্রশ্ন, মুখে উত্তর',
+    icon: 'doc',
+    lines: [
+      'পাতার প্রশ্নে হলুদ মাইক বোতাম চেপে বলুন: হ্যাঁ, না, বা জানি না। কী বুঝলাম তা বলে শোনাব। ভুল বুঝলে ঠিক উত্তরের ছবিটা চাপুন।',
+      '«কৃষি সহায়ক» পাতায় মাইক চেপে প্রশ্ন বলুন। বলা শেষ হলে নিজেই পাঠাব, আর উত্তর পড়ে শোনাব।',
+      'মুখে বলতে নেট লাগে। Google-এর সেবা কথাটা শুনে লেখে। আপনার কথার রেকর্ডিং আমরা রাখি না।',
+    ],
+    link: { href: '/ask', label: 'মুখে প্রশ্ন করুন' },
   },
   {
     id: 'listen',
     title: 'বাংলায় পড়ে শোনানো',
     icon: 'doc',
     lines: [
-      'ফোনে বাংলা কণ্ঠ না থাকলে «শুনুন» ঠিকমতো পড়তে পারে না। একবার নামিয়ে নিলেই হবে, তারপর নেট ছাড়াও চলে।',
+      'যেকোনো পাতায় «শুনুন» বোতাম চাপলে পড়ে শোনাবে। «সেটিংস»-এ «নিজে থেকে» বেছে নিলে পাতা খুললেই পড়বে, চাপতে হবে না।',
+      'অ্যাপের নিজের কণ্ঠ না পেলে ফোনের কণ্ঠে পড়ে। ফোনে বাংলা কণ্ঠ না থাকলে একবার নামিয়ে নিন, তারপর নেট ছাড়াও চলে।',
       ...BENGALI_VOICE_STEPS,
     ],
   },
 ]
 
-// The four cards shown once, the first time the app opens.
+// The four cards shown once, the first time the app opens, and the key that remembers they were seen.
+export const INTRO_SEEN_KEY = 'crop-guardian:intro-seen'
 export const INTRO: { title: string; text: string; icon: GuideIcon }[] = [
   {
     icon: 'risk',
@@ -241,4 +255,8 @@ export const INTRO: { title: string; text: string; icon: GuideIcon }[] = [
   },
 ]
 
-export const speechOf = (s: { title: string; lines?: string[]; text?: string }) => [s.title, ...(s.lines ?? []), s.text ?? ''].filter(Boolean).join('। ')
+// What «শুনুন» reads for a section: the risk section also says what each colour means, which its page draws.
+export const guideSpeech = (s: GuideSection): Speech => [
+  ...sectionSpeech(s),
+  ...(s.id === 'risk' ? RISK_MEANING.map((m) => `${DAY_STATE[m.risk].word}: ${m.text}`) : []),
+]

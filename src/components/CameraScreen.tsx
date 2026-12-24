@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import CameraControls from '@/components/CameraControls'
 import { CameraIcon, CheckIcon, ClockIcon, OfflineIcon, RestartIcon, WarnIcon } from '@/components/icons'
 import { ViewfinderBackdrop, ViewfinderOutline } from '@/components/illustrations'
@@ -24,6 +24,9 @@ import { useChosenSeason, useFields } from '@/lib/fields'
 import { FOLLOW_UP_KEY } from '@/lib/followUp'
 import { ANALYSIS_WIDTH, assessQuality, confirmText, coverSourceRect, isAcceptable, topHint } from '@/lib/imageQuality'
 import type { LeafLimits, QualityReport } from '@/lib/imageQuality'
+import { useLinkParam } from '@/lib/useLinkParam'
+import { keepVoice } from '@/lib/voice/offline'
+import { cameraSpeech } from '@/lib/voice/speeches'
 
 // Saved photos: longest side in px, and JPEG quality.
 const MAX_SIDE = 1024
@@ -50,17 +53,6 @@ function pills(r: QualityReport | null, leaf: LeafLimits): Pill[] {
     ...(distance ? [{ label: LEAF_LABEL[r.leaf], state: r.leaf === 'ok' ? 'ok' : 'warn' } as Pill] : []),
     { label: FOCUS_LABEL[r.focus], state: r.focus === 'ok' ? 'ok' : 'warn' },
   ]
-}
-
-const noSubscribe = () => () => {}
-
-// A query parameter, read after hydration (null before), so the page stays static and works offline.
-function useLinkParam(name: string): string | null {
-  return useSyncExternalStore(
-    noSubscribe,
-    () => new URLSearchParams(window.location.search).get(name),
-    () => null,
-  )
 }
 
 // Shown only once more than one crop has a model. Switching starts a fresh pair of photos. Five crops
@@ -190,6 +182,11 @@ export default function CameraScreen() {
   useEffect(() => {
     return loadModel(configUrl, setModel)
   }, [configUrl])
+  // Then its recordings, so they don't slow the model down.
+  const modelReady = model.phase === 'ready'
+  useEffect(() => {
+    if (modelReady) void keepVoice(crop)
+  }, [modelReady, crop])
 
   function pickCrop(c: CropId) {
     setPicked(c)
@@ -385,7 +382,7 @@ export default function CameraScreen() {
   const hint = live && report ? topHint(report) : null
   const title = hint ?? stepTitle
   const HintGlyph = hint ? WarnIcon : step === 2 ? RestartIcon : CameraIcon
-  const speech = `${title}। ${hint ? stepTitle + '। ' : ''}${sub}। ছবি ${toBnDigits(step)} এর ২।`
+  const speech = cameraSpeech({ hint, title: stepTitle, sub, step })
 
   return (
     <div className="flex flex-1 flex-col bg-night text-cream [--focus-ring:var(--color-sun)]">
@@ -394,7 +391,7 @@ export default function CameraScreen() {
         title="পাতার ছবি"
         height={72}
         dark
-        right={<ListenButton variant="glass" label="নির্দেশনা পড়ে শোনান" text={speech} />}
+        right={<ListenButton key={step} main variant="glass" label="নির্দেশনা পড়ে শোনান" text={speech} />}
       />
 
       <div className="relative mx-3 flex min-h-[260px] flex-1 flex-col overflow-hidden rounded-3xl bg-[#1F2A17]">

@@ -14,7 +14,6 @@ import SprayButton from '@/components/SprayButton'
 import { CROP_IDS, type CropId, CROPS, ruleOf, WEATHER_CROPS } from '@/lib/crops'
 import { DAY_STATE, type Risk, RISK_VIEW } from '@/lib/data'
 import { viewerAlerts } from '@/lib/alertDb'
-import { AUDIO_KEY, type SpeechPart } from '@/lib/audioKeys'
 import { bnWeekday } from '@/lib/bn'
 import { GUIDE_CROPS } from '@/lib/cropGuides'
 import { todayIn } from '@/lib/dates'
@@ -24,6 +23,7 @@ import { upazilaCounts } from '@/lib/reportDb'
 import { type AreaCount, upazilaLine } from '@/lib/reports'
 import { showcaseActive } from '@/lib/showcase'
 import { buildDecision, type RiskAssessment } from '@/lib/risk'
+import { homeSpeech, noRuleSpeech } from '@/lib/voice/speeches'
 import { fetchHourlyForecast, type HourlyForecast } from '@/lib/weather'
 
 // The live forecast at the farmer's place, or null when it can't be fetched. Never a made-up one.
@@ -99,14 +99,7 @@ function cropPanels(crop: CropId, live: RiskAssessment, place: string, viewer: V
   const BadgeIcon = BADGE_ICON[risk]
   const days = live.days.map((d, i) => ({ ...d, name: i === 0 ? 'আজ' : bnWeekday(d.date), ...DAY_STATE[d.risk] }))
   const decision = buildDecision(live.days, risk, spec.decision, alerts)
-  // Fixed parts can be read from a recording (src/lib/audioKeys.ts); the place and the numbers can't.
-  const speech: SpeechPart[] = [
-    { text: `${place}। ${spec.riskTitle}:` },
-    { text: view.word + '।', audio: AUDIO_KEY.riskWord(risk) },
-    { text: reason + '।' },
-    { text: view.title + '।', audio: AUDIO_KEY.riskTitle(risk) },
-    { text: decision, audio: decision === spec.decision[risk] ? AUDIO_KEY.decision(crop, risk) : undefined },
-  ]
+  const speech = homeSpeech({ place, riskTitle: spec.riskTitle, word: view.word, reason, title: view.title, decision, experimental: CROPS[crop].experimental })
 
   return {
     risk,
@@ -181,7 +174,7 @@ function noRulePanels(crop: CropId, place: string): Omit<CropPanels, 'area'> {
   return {
     risk: null,
     header: (
-      <HomeHeader view={RISK_VIEW.safe} place={place} speech={`${place}। ${spec.nameBn}। ${title}। ${advice}`}>
+      <HomeHeader view={RISK_VIEW.safe} place={place} speech={noRuleSpeech({ place, crop: spec.nameBn, title, advice })}>
         <span className="text-[0.9375rem] font-medium">{spec.nameBn}</span>
         <h1 className="m-0 font-display text-[1.625rem] leading-[1.15] font-extrabold">{title}</h1>
       </HomeHeader>

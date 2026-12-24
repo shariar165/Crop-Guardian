@@ -13,7 +13,7 @@ describe('isAppKey', () => {
 
   it('covers every localStorage key the app writes', () => {
     // Each key is a string constant in the source; one with another prefix would survive «মুছুন».
-    const files = ['lib/fields.ts', 'lib/followUp.ts', 'lib/sprayLog.ts', 'lib/speech.ts', 'lib/textSize.ts', 'components/FirstRunIntro.tsx', 'components/SmsOffer.tsx', 'components/AskChat.tsx']
+    const files = ['lib/fields.ts', 'lib/followUp.ts', 'lib/sprayLog.ts', 'lib/speech.ts', 'lib/textSize.ts', 'lib/guide.ts', 'components/SmsOffer.tsx', 'components/AskChat.tsx']
     for (const file of files) {
       const src = readFileSync(join(process.cwd(), 'src', file), 'utf8')
       const keys = [...src.matchAll(/_KEY = '([^']+)'|const STORE = '([^']+)'/g)].map((m) => m[1] ?? m[2])

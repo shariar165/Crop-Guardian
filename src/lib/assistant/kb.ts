@@ -8,7 +8,7 @@ import { CLASS_CONTENT, sourceOf } from '@/lib/diagnosis/content'
 import { PHOTO_CROPS, PHOTO_SPECS } from '@/lib/diagnosis/crops'
 import { GUIDE, type GuideSection, RISK_COLOURS, RISK_MEANING } from '@/lib/guide'
 import { GUIDES } from '@/lib/cropGuides'
-import { wordsOf } from './tokens'
+import { namedCrops } from './cropWords'
 
 // What the database returns for a passage.
 export type KbPassage = {
@@ -148,36 +148,6 @@ export const inScope = (c: KbChunk, s: KbScope): boolean =>
   (s.crop === null || c.crop === null || c.crop === s.crop) && (s.disease === null || c.disease === null || c.disease === s.disease)
 
 export const idsInScope = (s: KbScope): string[] => KB.filter((c) => inScope(c, s)).map((c) => c.id)
-
-// The endings a crop word takes in a question (আলুর, আলুতে, ধানের, ধানে, শীষে, হিমাগারে), and a few
-// compounds (ধানক্ষেত, আলুচাষ). Nothing else, so a word only counts whole: প্রধান, সমাধান and
-// আমন্ত্রণ aren't paddy, and once mango joins, আমার and আমি won't be mango.
-const ENDINGS = new Set(
-  ['', 'র', 'ের', 'এর', 'ে', 'তে', 'য়', 'কে', 'টা', 'টি', 'ও', 'ই', 'সহ', 'গুলো', 'গুলোর', 'গুলোতে', 'চাষ', 'চাষে', 'চাষের', 'ক্ষেত', 'ক্ষেতে', 'ক্ষেতের', 'গাছ', 'গাছে', 'গাছের', 's'].map((e) =>
-    e.normalize('NFC'),
-  ),
-)
-const cropWord = (stems: string[]) => {
-  const list = stems.map((s) => s.normalize('NFC'))
-  return (word: string) => list.some((s) => word.startsWith(s) && ENDINGS.has(word.slice(s.length)))
-}
-
-// The crop's name and things only that crop has.
-const CROP_WORD: Record<CropId, (word: string) => boolean> = {
-  potato: cropWord(['আলু', 'ধসা', 'হিমাগার', 'potato', 'potatoe']),
-  paddy: cropWord(['ধান', 'বোরো', 'আমন', 'ব্লাস্ট', 'টুংরো', 'শীষ', 'paddy', 'rice']),
-  // বেগুনি (purple) takes no listed ending, so a purple spot names no crop.
-  brinjal: cropWord(['বেগুন', 'ফোমপসিস', 'brinjal', 'eggplant', 'aubergine']),
-  // ভূট্টা is a common spelling. Not মোচা: it is also the banana flower.
-  maize: cropWord(['ভুট্টা', 'ভূট্টা', 'আর্মিওয়ার্ম', 'maize', 'corn']),
-  // আম takes only the listed endings, so আমার, আমি, আমরা and আমন aren't mango.
-  mango: cropWord(['আম', 'আমবাগান', 'mango', 'mangoe']),
-}
-
-export const namedCrops = (text: string): CropId[] => {
-  const words = wordsOf(text)
-  return CROP_IDS.filter((c) => words.some((w) => CROP_WORD[c](w)))
-}
 
 // The farmer's own words beat everything: naming a crop is not a judgement call, and a wrong guess
 // here is how one crop's advice reaches the other. Then the model's reading (given only for a

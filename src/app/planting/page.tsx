@@ -8,15 +8,11 @@ import UnionPicker from '@/components/UnionPicker'
 import { viewerAlerts } from '@/lib/alertDb'
 import { CROP_IDS, CROPS } from '@/lib/crops'
 import { getPlace } from '@/lib/place'
+import { plantingSpeech } from '@/lib/voice/speeches'
 
 export const metadata = { title: 'আমার জমি — সবুজবিধি' }
 
-const SPEECH = [
-  'প্রথমে আপনার এলাকা বেছে নিন: আমার অবস্থান বোতাম চাপুন, অথবা জেলা, তারপর উপজেলা, তারপর ইউনিয়নের নাম চাপুন।',
-  `তারপর ফসল বেছে নিন: ${CROP_IDS.map((c) => CROPS[c].nameBn).join(', ')}। ধান হলে বোরো না আমন, সেটাও বেছে নিন।`,
-  'তারপর কবে লাগিয়েছেন: আজ, কয়েক সপ্তাহ আগে, এক মাস আগে, বা অন্য তারিখ চাপুন, তারপর তারিখ রাখুন চাপুন।',
-  'আমের তারিখ লাগে না, শুধু জমি যোগ করুন চাপুন। একাধিক ফসলের জমি রাখা যায়।',
-].join(' ')
+const SPEECH = plantingSpeech(CROP_IDS.map((c) => CROPS[c].nameBn))
 
 const BACK: Record<string, string> = { ledger: '/ledger', intro: '/', guide: '/guide', account: '/account', settings: '/settings' }
 
@@ -34,7 +30,7 @@ export default async function PlantingPage({ searchParams }: PageProps<'/plantin
   const [place, sms] = await Promise.all([getPlace(), viewerAlerts()])
   return (
     <div className="flex flex-1 flex-col">
-      <TopBar back={back} title="আমার জমি" right={<ListenButton text={SPEECH} label="পড়ে শোনান" />} />
+      <TopBar back={back} title="আমার জমি" right={<ListenButton main text={SPEECH} label="পড়ে শোনান" />} />
       <div className="flex shrink-0 flex-col gap-3 px-4">
         <SectionRule label="১. আপনার এলাকা" />
         <p className="m-0 text-[0.9375rem] leading-[1.45]">জমি কোথায়? জেলা, উপজেলা আর ইউনিয়ন বেছে নিন। সেখানকার আবহাওয়া দেখে ঝুঁকি বলব, ম্যাপেও দেখাব।</p>

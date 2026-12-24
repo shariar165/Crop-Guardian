@@ -2,6 +2,10 @@
 // ListenButton, the questions and /settings. Client-only.
 import { store } from '@/lib/deviceStore'
 
+// «সব পাতা নিজে থেকে পড়ে শোনাও», on the first cards and in /settings: for a farmer who can't read, each
+// screen's main «শুনুন» starts by itself.
+export const AUTO_READ_KEY = 'crop-guardian:auto-read'
+
 export type SpeechRate = 'slow' | 'normal'
 export const SPEECH_RATE_KEY = 'crop-guardian:speech-rate'
 export const RATE: Record<SpeechRate, number> = { slow: 0.75, normal: 0.9 }

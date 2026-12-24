@@ -10,7 +10,12 @@ import { useHydrated } from '@/lib/deviceStore'
 import { type Field, readFields, removeField, saveField, useFields } from '@/lib/fields'
 import { plantingChips } from '@/lib/plantingChips'
 import { seasonFor } from '@/lib/season'
+import { plantingIn } from '@/lib/voice/planting'
+import { read } from '@/lib/voice/player'
+import { plantedSpeech, PROMPT, type Speech, WHEN_PLANTED } from '@/lib/voice/speeches'
+import { useHearing } from '@/lib/voice/useHearing'
 import { primaryClass } from './Buttons'
+import MicButton from './MicButton'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const daysInMonth = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate()
@@ -23,6 +28,12 @@ export default function PlantingPicker({ back, start }: { back: string; start: s
   const hydrated = useHydrated()
   const fields = useFields()
   const [season, setSeason] = useState<SeasonId | null>(isSeasonId(start) ? start : null)
+  const [spoken, setSpoken] = useState<string | null>(null)
+  // A tap on another crop or field leaves the spoken date behind: it was this one's.
+  const pick = (s: SeasonId, date: string | null = null) => {
+    setSeason(s)
+    setSpoken(date)
+  }
   // Until the farmer picks, open on the first field they have, else potato.
   const current: SeasonId = season ?? fields[0]?.season ?? 'potato'
   const field = fields.find((f) => f.season === current) ?? null
@@ -30,15 +41,61 @@ export default function PlantingPicker({ back, start }: { back: string; start: s
 
   return (
     <div className="mt-3 flex shrink-0 flex-col gap-4 px-4">
-      {fields.length > 0 && <FieldList fields={fields} onPick={setSeason} />}
-      <CropChoice season={current} onChange={setSeason} />
-      {/* Remount per season and saved date, so the form starts from that field's date. A tree crop
-          has no date, so it is kept with one button. */}
+      {fields.length > 0 && <FieldList fields={fields} onPick={pick} />}
+      <SpokenField onHeard={pick} />
+      <CropChoice season={current} onChange={pick} />
+      {/* Remount per season and saved or spoken date, so the form starts from that date. A tree crop has no
+          date, so it is kept with one button. */}
       {SEASONS[current].perennial ? (
         <PerennialForm key={current} season={current} field={field} back={back} />
       ) : (
-        <DateForm key={`${current}:${field?.planted ?? 'new'}`} season={current} field={field} back={back} />
+        <DateForm key={`${current}:${field?.planted ?? 'new'}:${spoken ?? ''}`} season={current} field={field} spoken={spoken} back={back} />
       )}
+    </div>
+  )
+}
+
+// Asked again by itself this often: the crop, then the date, each perhaps misheard once.
+const TRIES = 4
+
+/** «কোন ফসল, কবে লাগিয়েছেন?» answered by voice. It fills in the form below, which the farmer keeps with a tap. */
+function SpokenField({ onHeard }: { onHeard: (season: SeasonId, date: string | null) => void }) {
+  const mic = useHearing()
+  const [message, setMessage] = useState<string | null>(null)
+  if (!mic.supported) return null
+
+  const tell = (text: string, speech: Speech = [text]) => {
+    setMessage(text)
+    return read(speech).done
+  }
+
+  async function speak() {
+    let season: SeasonId | null = null
+    let date: string | null = null
+    setMessage(null)
+    for (let left = TRIES; left > 0; left--) {
+      const heard = await mic.listen()
+      if (heard === 'stopped') return
+      if ('problem' in heard) return void tell(PROMPT[heard.problem])
+      const said = plantingIn(heard.text, todayIn())
+      season = said.season ?? season
+      date = said.date ?? date
+      if (season) onHeard(season, date)
+      if (season && (date || SEASONS[season].perennial)) {
+        setMessage(null)
+        void read(plantedSpeech({ season: SEASONS[season].nameBn, date }))
+        return
+      }
+      if ((await (season ? tell(WHEN_PLANTED.join(' '), WHEN_PLANTED) : tell(PROMPT.sayCrop))) === 'stopped') return
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <MicButton mic={mic} label="মুখে বলুন" onSpeak={() => void speak()} />
+      <p role={message ? 'alert' : undefined} className={`m-0 text-[0.9375rem] leading-[1.45] ${message ? 'font-semibold' : 'text-muted'}`}>
+        {message ?? 'যেমন: দুই সপ্তাহ আগে আলু লাগিয়েছি। বা নিচে চেপে বেছে নিন।'}
+      </p>
     </div>
   )
 }
@@ -181,17 +238,18 @@ function DeleteField({ season, back }: { season: SeasonId; back: string }) {
   )
 }
 
-function DateForm({ season, field, back }: { season: SeasonId; field: Field | null; back: string }) {
+function DateForm({ season, field, spoken, back }: { season: SeasonId; field: Field | null; spoken: string | null; back: string }) {
   const router = useRouter()
   const today = todayIn()
   const crop = CROPS[SEASONS[season].crop]
   // Nothing is picked for the farmer: today, picked by itself, was saved with one tap on the button below,
   // and a crop planted weeks ago then got no risk news.
-  const [date, setDate] = useState<string | null>(field?.planted ?? null)
+  const first = spoken ?? field?.planted ?? null
+  const [date, setDate] = useState<string | null>(first)
   const [error, setError] = useState<string | null>(null)
   const chips = plantingChips(today, season)
-  // The dropdowns open for "অন্য তারিখ", or for a saved date no chip matches.
-  const [custom, setCustom] = useState(field !== null && !chips.some((c) => c.date === field.planted))
+  // The dropdowns open for "অন্য তারিখ", or for a saved or spoken date no chip matches.
+  const [custom, setCustom] = useState(first !== null && !chips.some((c) => c.date === first))
 
   const [year, month, day] = (date ?? today).split('-').map(Number)
   const thisYear = Number(today.slice(0, 4))

@@ -144,17 +144,23 @@ export function isAcceptable(r: QualityReport): boolean {
   return r.light === 'ok' && r.focus === 'ok' && r.leaf === 'ok'
 }
 
+// What the camera tells the farmer to fix. Read aloud too (src/lib/voice/lines.ts).
+export const HINT = {
+  dark: 'আলো কম',
+  bright: 'আলো খুব বেশি',
+  absent: 'পাতা ফ্রেমের ভেতরে আনুন',
+  far: 'আরো কাছে আনুন',
+  blurry: 'ফোন স্থির রাখুন',
+} as const
+
 /**
  * The single most important thing to fix. Light comes first, since blur and
  * green can't be judged reliably in a dark or washed-out frame.
  */
 export function topHint(r: QualityReport): string | null {
-  if (r.light === 'dark') return 'আলো কম'
-  if (r.light === 'bright') return 'আলো খুব বেশি'
-  if (r.leaf === 'absent') return 'পাতা ফ্রেমের ভেতরে আনুন'
-  if (r.leaf === 'far') return 'আরো কাছে আনুন'
-  if (r.focus === 'blurry') return 'ফোন স্থির রাখুন'
-  return null
+  if (r.light !== 'ok') return HINT[r.light]
+  if (r.leaf !== 'ok') return HINT[r.leaf]
+  return r.focus === 'blurry' ? HINT.blurry : null
 }
 
 /** The "keep it anyway?" question for a photo that failed the checks, e.g. "ছবি ঝাপসা/অন্ধকার — তবুও রাখবেন?". */

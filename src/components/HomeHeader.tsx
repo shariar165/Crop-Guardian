@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import type { SpeechPart } from '@/lib/audioKeys'
 import type { RiskView } from '@/lib/data'
+import type { Speech } from '@/lib/voice/speeches'
 import { GearIcon, PinIcon } from './icons'
 import { FieldStrip, LogoMark, SkyScene } from './illustrations'
 import ListenButton from './ListenButton'
@@ -14,7 +14,7 @@ export default function HomeHeader({
 }: {
   view: RiskView
   place: string
-  speech: string | SpeechPart[]
+  speech: Speech
   children: React.ReactNode
 }) {
   return (
@@ -30,7 +30,7 @@ export default function HomeHeader({
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          <ListenButton text={speech} label="পুরো স্ক্রিন পড়ে শোনান" variant="sky" />
+          <ListenButton main text={speech} label="পুরো স্ক্রিন পড়ে শোনান" variant="sky" />
           <Link
             href="/guide"
             aria-label="কীভাবে ব্যবহার করবেন"

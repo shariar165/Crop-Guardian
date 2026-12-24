@@ -7,11 +7,11 @@ import GuideIcon from '@/components/GuideIcon'
 import ListenButton from '@/components/ListenButton'
 import Modal from '@/components/Modal'
 import { toBnDigits } from '@/lib/bn'
-import { AUDIO_KEY } from '@/lib/audioKeys'
 import { store, useHydrated, useStored } from '@/lib/deviceStore'
-import { INTRO, speechOf } from '@/lib/guide'
-
-export const INTRO_SEEN_KEY = 'crop-guardian:intro-seen'
+import { INTRO, INTRO_SEEN_KEY } from '@/lib/guide'
+import { AUTO_READ_KEY } from '@/lib/speech'
+import { AUTO_READ_HINT, sectionSpeech } from '@/lib/voice/speeches'
+import { CheckIcon } from './icons'
 
 /**
  * Four short cards over Home, the first time the app opens on this phone; then never again. In
@@ -22,6 +22,7 @@ export default function FirstRunIntro({ showcase = false }: { showcase?: boolean
   const seen = useStored(INTRO_SEEN_KEY)
   const router = useRouter()
   const [step, setStep] = useState(0)
+  const autoRead = useStored(AUTO_READ_KEY) === '1'
   if (!hydrated || seen) return null
 
   const card = INTRO[step]
@@ -49,7 +50,18 @@ export default function FirstRunIntro({ showcase = false }: { showcase?: boolean
           {card.title}
         </h1>
         <p className="m-0 text-[1.0625rem] leading-[1.5]">{card.text}</p>
-        <ListenButton text={speechOf(card)} audio={AUDIO_KEY.intro(step)} label="পড়ে শোনান" />
+        <ListenButton text={step === 0 && !autoRead ? [...sectionSpeech(card), AUTO_READ_HINT] : sectionSpeech(card)} label="পড়ে শোনান" auto={autoRead} />
+        {/* A farmer who can't read hears of this button on the first card (AUTO_READ_HINT). */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={autoRead}
+          onClick={() => store(AUTO_READ_KEY, autoRead ? null : '1')}
+          className={`flex min-h-12 items-center gap-2 rounded-full border-2 px-4 text-base font-bold text-ink ${autoRead ? 'border-sun bg-sun-soft' : 'border-line bg-paper'}`}
+        >
+          {autoRead && <CheckIcon size={20} weight={2.6} />}
+          <span>সব পাতা নিজে থেকে পড়ে শোনাও</span>
+        </button>
       </div>
 
       <div className="flex shrink-0 justify-center gap-2 pb-4" aria-hidden="true">

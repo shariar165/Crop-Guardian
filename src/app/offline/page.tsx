@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { PrimaryLink } from '@/components/Buttons'
 import { CameraIcon, OfflineIcon } from '@/components/icons'
 import LastResult from '@/components/LastResult'
+import ListenButton from '@/components/ListenButton'
+import { OFFLINE_PAGE } from '@/lib/voice/speeches'
 
 export const metadata = { title: 'নেট নেই — সবুজবিধি' }
 
@@ -19,6 +21,7 @@ export default function OfflinePage() {
       <p className="m-0 text-base leading-[1.45]">
         আগে একবার নেট থাকতে ছবি দেখানো হয়ে থাকলে, পাতার ছবি নেট ছাড়াও দেখা যাবে।
       </p>
+      <ListenButton main text={OFFLINE_PAGE} label="পড়ে শোনান" />
       <PrimaryLink href="/camera" className="mt-2 min-h-[64px] w-full gap-2.5 font-display text-xl font-extrabold">
         <CameraIcon size={26} weight={2.2} />
         পাতার ছবি তুলুন

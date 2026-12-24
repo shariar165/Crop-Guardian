@@ -1,5 +1,5 @@
 // Creates the app's own tables: cases farmers send to the agriculture officer, SMS risk alerts, area
-// reports, and the assistant's knowledge base and question counts. Safe to run again.
+// reports, the assistant's knowledge base and question counts, and the voice's clips. Safe to run again.
 // Run after `npm run auth:migrate` (it references Better Auth's "user" table):
 //   npm run db:migrate   (DATABASE_URL from .env.local)
 import { existsSync } from 'node:fs'
@@ -108,6 +108,15 @@ CREATE TABLE IF NOT EXISTS ask_cache (
   "answer"    jsonb NOT NULL,
   "createdAt" timestamptz NOT NULL DEFAULT now()
 );
+
+-- Lines the voice has said that have no recording (src/lib/voice/server.ts), as MP3, by a hash of their
+-- words and the voice. The oldest go first.
+CREATE TABLE IF NOT EXISTS voice_clip (
+  "key"       text PRIMARY KEY,
+  "audio"     bytea NOT NULL,
+  "createdAt" timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS voice_clip_created_idx ON voice_clip ("createdAt");
 `
 
 async function main() {
@@ -115,7 +124,7 @@ async function main() {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL })
   try {
     await pool.query(SQL)
-    console.log('The "case", "alert", "alert_state", "report", "report_sms", "kb_chunk", "ask_rate" and "ask_cache" tables are ready.')
+    console.log('The "case", "alert", "alert_state", "report", "report_sms", "kb_chunk", "ask_rate", "ask_cache" and "voice_clip" tables are ready.')
   } finally {
     await pool.end()
   }

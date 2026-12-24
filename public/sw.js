@@ -2,10 +2,12 @@
 // The model, its config and the wasm runtime are cached by the model worker itself (Cache API
 // 'crop-guardian-model'), so this worker leaves /model/ and /ort/ alone.
 
-const SHELL = 'crop-guardian-shell-v10'
+const SHELL = 'crop-guardian-shell-v11'
 // Hashed build files never change, so they are kept across versions.
 const STATIC = 'crop-guardian-static'
-const KEEP = [SHELL, STATIC, 'crop-guardian-model']
+// Recordings of the app's voice. src/lib/voice/offline.ts adds a crop's, and drops the ones no longer used.
+const VOICE = 'crop-guardian-voice'
+const KEEP = [SHELL, STATIC, VOICE, 'crop-guardian-model']
 
 // The screens of the diagnosis flow, the guide, the crop guides (/potato, /brinjal, /maize, /mango) and settings,
 // which must open with no internet. Home is not here: its weather risk would be stale, so offline it
@@ -53,8 +55,9 @@ self.addEventListener('activate', (event) => {
 // Saving is a bonus: on a full phone it fails, and that mustn't take the page down with it.
 const save = (cache, key, res) => cache.put(key, res).catch((err) => console.warn('Could not save for offline use:', err))
 
-async function staticFirst(request) {
-  const cache = await caches.open(STATIC)
+// For files whose name changes with what is in them.
+async function keptFirst(name, request) {
+  const cache = await caches.open(name)
   const hit = await cache.match(request)
   if (hit) return hit
   const res = await fetch(request)
@@ -85,7 +88,8 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
   if (request.method !== 'GET' || url.origin !== self.location.origin) return
-  if (url.pathname.startsWith('/_next/static/')) return event.respondWith(staticFirst(request))
+  if (url.pathname.startsWith('/_next/static/')) return event.respondWith(keptFirst(STATIC, request))
+  if (url.pathname.startsWith('/audio/')) return event.respondWith(keptFirst(VOICE, request))
   if (request.mode === 'navigate') return event.respondWith(page(event))
   // Everything else (the risk API, the model, client-side navigation data) goes to the network as usual.
 })
