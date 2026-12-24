@@ -9,7 +9,7 @@ import { formatBdPhone, normalizeBdPhone } from '@/lib/phone'
 import { outlineClass, primaryClass } from './Buttons'
 
 const INPUT =
-  'h-14 w-full rounded-[14px] border-2 border-line bg-paper px-3 text-xl font-semibold tracking-wide text-ink focus:border-teal focus:outline-none'
+  'h-14 w-full rounded-[14px] border-2 border-field bg-paper px-3 text-xl font-semibold tracking-wide text-ink focus:border-teal focus:outline-none'
 
 type Step = { at: 'phone' } | { at: 'code'; phone: string }
 

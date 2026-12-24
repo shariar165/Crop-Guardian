@@ -7,6 +7,7 @@ import HomeHeader from '@/components/HomeHeader'
 import InstallButton from '@/components/InstallButton'
 import { CameraIcon, CheckIcon, OfflineIcon, PinIcon, SearchIcon, SprayIcon, SproutIcon, WarnIcon } from '@/components/icons'
 import { DayGlyph } from '@/components/illustrations'
+import LastResult from '@/components/LastResult'
 import LedgerPill from '@/components/LedgerPill'
 import SmsOffer from '@/components/SmsOffer'
 import SprayButton from '@/components/SprayButton'
@@ -250,6 +251,7 @@ export default async function Home() {
 
       <div className="flex shrink-0 flex-col gap-2.5 px-4 pb-3.5">
         <HomeCameraButton today={todayIn()} risks={riskByCrop} />
+        <LastResult />
         <GuideLink today={todayIn()} risks={riskByCrop} guides={GUIDE_CROPS} />
         <InstallButton />
         {/* Showcase mode only (src/lib/showcase.ts): the English page for a competition's judges. */}

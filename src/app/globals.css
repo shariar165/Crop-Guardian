@@ -5,6 +5,8 @@
   --color-ink: #2b1e16;
   --color-paper: #fffdf8;
   --color-line: #e6d8bc;
+  /* Edges of boxes a farmer types or picks in: `line` is too faint to see in sunlight (1.4:1). */
+  --color-field: #94805a;
   --color-stitch: #c4a979;
   --color-sand: #efe6d4;
   --color-sun: #e8b931;
@@ -34,7 +36,15 @@
 
 @layer base {
   html {
+    /* The app has one, light theme. Without this, Chrome's «darken websites» repaints it: white text on
+       the yellow buttons, and no way to tell which crop is picked. */
+    color-scheme: only light;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The page behind an open pop-up (src/components/Modal.tsx) doesn't scroll. */
+  html:has(dialog:modal) {
+    overflow: hidden;
   }
 
   /* Set from /settings (src/lib/textSize.ts). Font sizes are in rem, so they all follow. */
@@ -58,18 +68,42 @@
     cursor: pointer;
   }
 
+  /* Even lines, so a heading never leaves one word behind: «এটা আমি চিনতে পারছি» / «না» reads as the
+     opposite at a glance. */
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  /* Dark screens set --focus-ring, since teal can't be seen on them. */
   :focus-visible {
-    outline: 3px solid var(--color-teal);
+    outline: 3px solid var(--focus-ring, var(--color-teal));
     outline-offset: 2px;
   }
 }
 
-/* The design's signature card: solid border plus an inset dashed "stitch". */
+/* How wide the app is: the whole phone, and the phone frame's 390px once there is room for it (sm). */
+@utility phone-width {
+  width: 100%;
+  max-width: 480px;
+
+  @media (width >= 40rem) {
+    max-width: 390px;
+  }
+}
+
+/* The design's signature card: solid border plus an inset dashed "stitch". The stitch is an outline, so
+   a card that is itself a link or button gives it up to show the focus ring. */
 @utility stitch {
   background: var(--color-paper);
   border: 1.5px solid var(--color-line);
   outline: 1.5px dashed var(--color-stitch);
   outline-offset: -7px;
+
+  &:focus-visible {
+    outline: 3px solid var(--focus-ring, var(--color-teal));
+    outline-offset: 2px;
+  }
 }
 
 /* The loading screen's dots (src/app/loading.tsx): each hops in turn, delays set inline. */
@@ -99,4 +133,9 @@
   border: 1.5px solid var(--color-line);
   outline: 1.5px dashed var(--color-stitch);
   outline-offset: -8px;
+
+  &:focus-visible {
+    outline: 3px solid var(--focus-ring, var(--color-teal));
+    outline-offset: 2px;
+  }
 }

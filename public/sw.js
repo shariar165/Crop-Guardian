@@ -2,7 +2,7 @@
 // The model, its config and the wasm runtime are cached by the model worker itself (Cache API
 // 'crop-guardian-model'), so this worker leaves /model/ and /ort/ alone.
 
-const SHELL = 'crop-guardian-shell-v9'
+const SHELL = 'crop-guardian-shell-v10'
 // Hashed build files never change, so they are kept across versions.
 const STATIC = 'crop-guardian-static'
 const KEEP = [SHELL, STATIC, 'crop-guardian-model']
@@ -13,6 +13,9 @@ const KEEP = [SHELL, STATIC, 'crop-guardian-model']
 const PAGES = ['/camera', '/result', '/result/uncertain', '/questions', '/unknown', '/offline', '/guide', '/potato', '/brinjal', '/maize', '/mango', '/settings']
 
 const ASSET = /\/_next\/static\/[^"'\s\\)]+/g
+
+// How long a weak signal may keep the farmer waiting for a page that is already on the phone.
+const PATIENCE_MS = 3000
 
 async function precache() {
   const shell = await caches.open(SHELL)
@@ -47,26 +50,35 @@ self.addEventListener('activate', (event) => {
   )
 })
 
+// Saving is a bonus: on a full phone it fails, and that mustn't take the page down with it.
+const save = (cache, key, res) => cache.put(key, res).catch((err) => console.warn('Could not save for offline use:', err))
+
 async function staticFirst(request) {
   const cache = await caches.open(STATIC)
   const hit = await cache.match(request)
   if (hit) return hit
   const res = await fetch(request)
-  if (res.ok) await cache.put(request, res.clone())
+  if (res.ok) await save(cache, request, res.clone())
   return res
 }
 
-// Online: the fresh page (and a fresh copy for later). Offline: the saved page, or /offline.
-async function page(request) {
+// Online: the fresh page (and a fresh copy for later). Offline: the saved page, or /offline. A saved
+// page also opens when the network is too slow to answer, or the server answers with an error.
+async function page(event) {
+  const { request } = event
   const path = new URL(request.url).pathname
   const shell = await caches.open(SHELL)
-  try {
-    const res = await fetch(request)
-    if (res.ok && PAGES.includes(path)) await shell.put(path, res.clone())
+  const saved = PAGES.includes(path) ? await shell.match(path) : undefined
+  const fresh = fetch(request).then(async (res) => {
+    if (res.ok && PAGES.includes(path)) await save(shell, path, res.clone())
     return res
-  } catch (err) {
-    return (await shell.match(path)) ?? (await shell.match('/offline')) ?? Promise.reject(err)
-  }
+  })
+  if (!saved) return fresh.catch(async (err) => (await shell.match('/offline')) ?? Promise.reject(err))
+  // Keeps this worker running until a slow answer is saved for next time.
+  event.waitUntil(fresh.catch(() => {}))
+  const late = new Promise((resolve) => setTimeout(resolve, PATIENCE_MS))
+  const res = await Promise.race([fresh, late]).catch(() => undefined)
+  return res?.ok ? res : saved
 }
 
 self.addEventListener('fetch', (event) => {
@@ -74,6 +86,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (request.method !== 'GET' || url.origin !== self.location.origin) return
   if (url.pathname.startsWith('/_next/static/')) return event.respondWith(staticFirst(request))
-  if (request.mode === 'navigate') return event.respondWith(page(request))
+  if (request.mode === 'navigate') return event.respondWith(page(event))
   // Everything else (the risk API, the model, client-side navigation data) goes to the network as usual.
 })

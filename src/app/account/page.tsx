@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import AlertToggle from '@/components/AlertToggle'
 import BottomNav from '@/components/BottomNav'
-import { tealClass } from '@/components/Buttons'
+import { outlineClass, tealClass } from '@/components/Buttons'
 import { PersonIcon } from '@/components/icons'
 import SignOutButton from '@/components/SignOutButton'
 import TopBar from '@/components/TopBar'
@@ -47,7 +47,14 @@ export default async function AccountPage() {
         <Link href="/guide" className="text-center text-base font-bold text-teal">
           কীভাবে ব্যবহার করবেন
         </Link>
-        <SignOutButton />
+        {showcase ? (
+          // Nobody is signed in, so there is nothing to sign out of; a real farmer still needs a way in.
+          <Link href="/sign-in?next=/account" className={`${outlineClass} min-h-[52px] text-base font-bold`}>
+            নিজের মোবাইল নম্বর দিয়ে ঢুকুন
+          </Link>
+        ) : (
+          <SignOutButton />
+        )}
       </div>
       <div className="min-h-4 flex-1" />
       <BottomNav />

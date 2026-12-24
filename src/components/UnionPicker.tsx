@@ -41,7 +41,7 @@ export default function UnionPicker({
             return (
               <button key={x.id} type="submit" name="union" value={x.id} aria-pressed={selected} className={`${BUTTON} ${selected ? ON : OFF}`}>
                 {selected && <CheckIcon size={18} weight={2.8} />}
-                {x.nameBn}
+                <span>{x.nameBn}</span>
               </button>
             )
           })}
@@ -72,7 +72,7 @@ export default function UnionPicker({
           <CheckIcon size={18} weight={2.8} className="shrink-0" />
           {fullName(current)}
         </span>
-        <Link href={href('d', upazilaById(current.upazilaId)!.districtId)} className="shrink-0 text-base font-bold text-teal">
+        <Link href={href('d', upazilaById(current.upazilaId)!.districtId)} className="shrink-0 text-base font-bold text-teal-deep">
           বদলান
         </Link>
       </div>
@@ -84,7 +84,7 @@ export default function UnionPicker({
       <LocateUnion next={base} />
       {DIVISIONS.map((v) => (
         <section key={v.id} className="flex flex-col gap-2">
-          <h3 className="m-0 text-[0.9375rem] font-bold text-muted-2">{v.nameBn}</h3>
+          <h2 className="m-0 text-[0.9375rem] font-bold text-muted-2">{v.nameBn}</h2>
           <div className="grid grid-cols-2 gap-2">
             {byName(v.districts).map((x) => (
               <Link key={x.id} href={href('d', x.id)} className={`${BUTTON} ${current && upazilaById(current.upazilaId)?.districtId === x.id ? ON : OFF}`}>

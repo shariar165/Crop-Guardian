@@ -3,10 +3,12 @@
 import { bnGenitive } from '@/lib/bn'
 import type { CropId } from '@/lib/crops'
 import { DAY_STATE, type Risk } from '@/lib/data'
+import type { DiagnosisRecord } from '@/lib/captureStore'
 import type { CombinedResult } from './combine'
 import type { DiagnosisConfig } from './config'
-import { mustConfirm, PHOTO_SPECS } from './crops'
+import { cropOfRecord, mustConfirm, PHOTO_SPECS } from './crops'
 import type { PhotoResult } from './decide'
+import { finalOf } from './flow'
 
 // "ছবিতে মিলেছে", not "নিশ্চিত": it sits next to "পরীক্ষামূলক", and the model can be wrong.
 export const CONFIDENCE_WORD = { confident: 'ছবিতে মিলেছে', uncertain: 'নিশ্চিত নই', unknown: 'চিনতে পারিনি' } as const
@@ -20,6 +22,13 @@ export const sureWord = (crop: CropId, id: string) => (mustConfirm(crop, id) ? G
 type Labels = Pick<DiagnosisConfig, 'labelsBn'>
 
 export const labelOf = (id: string, config: Labels) => config.labelsBn[id] ?? id
+
+// A whole diagnosis in a word or two, for the link back to it: the final answer's name, or why there is
+// none. A disease still waiting for the farmer's "yes" isn't named.
+export function resultWord(record: DiagnosisRecord): string {
+  const final = finalOf(record)
+  return final ? labelOf(final.id, PHOTO_SPECS[cropOfRecord(record)]) : CONFIDENCE_WORD[record.result.decision === 'unknown' ? 'unknown' : 'uncertain']
+}
 
 // "নাবি ধসা বা আগাম ধসা"
 export const orList = (ids: string[], config: Labels) => ids.map((id) => labelOf(id, config)).join(' বা ')

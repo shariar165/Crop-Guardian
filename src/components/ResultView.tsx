@@ -3,12 +3,12 @@
 import { PrimaryLink, SectionRule, tealClass } from '@/components/Buttons'
 import CapturedThumb from '@/components/CapturedThumb'
 import { Loading, NoDiagnosis, ValidationBadge, WhyCard } from '@/components/DiagnosisParts'
-import { CameraIcon, CheckIcon, DocIcon, HomeIcon, PersonIcon, WarnIcon } from '@/components/icons'
+import { CameraIcon, CheckIcon, DocIcon, PersonIcon, WarnIcon } from '@/components/icons'
 import { CandidateThumb } from '@/components/illustrations'
 import ListenButton from '@/components/ListenButton'
 import OfficerShareButton from '@/components/OfficerShareButton'
 import ReportOffer from '@/components/ReportOffer'
-import TopBar, { RoundLink } from '@/components/TopBar'
+import TopBar, { HomeLink } from '@/components/TopBar'
 import { toBnDigits } from '@/lib/bn'
 import { useEffect } from 'react'
 import { CROPS } from '@/lib/crops'
@@ -68,11 +68,7 @@ export default function ResultView() {
         back="/camera"
         title="ফলাফল"
         height={60}
-        right={
-          <RoundLink href="/" label="হোমে যান">
-            <HomeIcon size={22} weight={2.2} />
-          </RoundLink>
-        }
+        right={<HomeLink />}
       />
 
       <div className="flex shrink-0 flex-col gap-1.5 px-[18px]">

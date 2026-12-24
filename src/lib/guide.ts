@@ -4,7 +4,7 @@ import { BLAST_WET_HOURS, WET_MAX_C, WET_MIN_C } from '@/lib/blast'
 import { CROPS, type CropId, SEASONS } from '@/lib/crops'
 import { HUMID_RH, HUTTON_HUMID_HOURS, MIN_TEMP_C } from '@/lib/risk'
 import { EMERGENCE_DAYS, HARVEST_DAYS } from '@/lib/season'
-import { toBnDigits } from '@/lib/bn'
+import { listBn, toBnDigits } from '@/lib/bn'
 import { canDiagnose, PHOTO_CROPS } from '@/lib/diagnosis/crops'
 
 export type GuideIcon =
@@ -48,7 +48,6 @@ export const RISK_RULE: Partial<Record<CropId, string>> = { potato: POTATO_RULE,
 
 // "এক নজরে" at the top of /guide: the whole app in four lines, for a farmer who reads nothing else.
 // «আলু, ধান, বেগুন, ভুট্টা আর আম»: the crops the camera knows, from the registry, so a new crop is named here too.
-const listBn = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} আর ${names.at(-1)}`)
 export const PHOTO_CROP_NAMES = listBn(PHOTO_CROPS.map((c) => CROPS[c].nameBn))
 
 export const GUIDE_SUMMARY = [
@@ -84,7 +83,7 @@ export const GUIDE: GuideSection[] = [
     lines: [
       '«আমার জমি» পাতায় জেলা, উপজেলা আর ইউনিয়ন বেছে নিন। দেশের ৬৪টি জেলার সব উপজেলা আর ইউনিয়ন আছে। সেখানকার আবহাওয়া দেখে ঝুঁকি বলব।',
       `ফসল বেছে নিন, তারপর কবে লাগিয়েছেন সেই তারিখ দিন। আলুতে চারা গজানো (রোপণের ${toBnDigits(EMERGENCE_DAYS)} দিন পর) থেকে ফসল তোলা (${toBnDigits(HARVEST_DAYS)} দিন) পর্যন্ত ঝুঁকির খবর দেব।`,
-      'আলু, বোরো আর আমন ধান, প্রতিটার জমি আলাদা করে রাখা যায়। একসাথে একাধিক জমির মৌসুম চললে হোমে ওপরে বোতাম চেপে বদলান।',
+      'প্রতিটা ফসলের জমি আলাদা করে রাখা যায়, বোরো আর আমন ধানেরও। আম গাছের তারিখ লাগে না। একসাথে একাধিক জমির মৌসুম চললে হোমে ওপরে বোতাম চেপে বদলান।',
       'তারিখ আর স্প্রের হিসাব আপনার ফোনেই রাখা থাকে। SMS চালু করলে শুধু ইউনিয়ন আর রোপণের তারিখ আমাদের কাছে যায়, ঠিক সময়ে খবর দিতে।',
     ],
     link: { href: '/planting?from=guide', label: 'আমার জমি' },
@@ -179,14 +178,14 @@ export const GUIDE: GuideSection[] = [
     link: { href: '/map', label: 'ম্যাপ দেখুন' },
   },
   {
-    id: 'potato',
-    title: 'আলু চাষের পরামর্শ',
+    // Its links, one per crop with a guide, are added by the page (src/app/guide/page.tsx).
+    id: 'crops',
+    title: 'ফসল চাষের পরামর্শ',
     icon: 'sprout',
     lines: [
-      'লাগানো, নাবি ধসা, ঢলে পড়া, আলু তোলা আর ঘরে বা হিমাগারে রাখার পরামর্শ আলাদা পাতায় আছে, বাংলাদেশের গবেষণা থেকে।',
-      'এই পাতাও নেট ছাড়া খোলে।',
+      'লাগানো, রোগ, পোকা আর ফসল তোলার পরামর্শ ফসলভেদে আলাদা পাতায় আছে, বাংলাদেশের গবেষণা থেকে। আলু ঘরে বা হিমাগারে রাখার পরামর্শও আছে।',
+      'এই পাতাগুলো নেট ছাড়াও খোলে।',
     ],
-    link: { href: '/potato', label: 'পরামর্শ দেখুন' },
   },
   {
     id: 'offline',

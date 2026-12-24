@@ -8,6 +8,7 @@ import { todayIn } from '@/lib/dates'
 import { store, useStored } from '@/lib/deviceStore'
 import { fieldCrop } from '@/lib/fieldList'
 import { useChosenSeason, useFields } from '@/lib/fields'
+import { PHOTO_CROP_NAMES } from '@/lib/guide'
 import { primaryClass } from './Buttons'
 import { SendIcon } from './icons'
 import ListenButton from './ListenButton'
@@ -17,8 +18,16 @@ type Source = { id: string; title: string; source: string; href: string }
 type Answer = { answer: string; sources: Source[]; escalate: boolean; askCrop?: boolean; note: string | null }
 type Turn = { q: string; a: Answer }
 
-const EXAMPLES = ['কুয়াশা পড়ছে, আলুতে কী করব?', 'আজ আমার এলাকায় ধসার ঝুঁকি কেমন?', 'আলু হিমাগারে কীভাবে রাখব?', 'ঢলে পড়া রোগ কীভাবে চিনব?']
-const OFFLINE = 'নেট নেই। নেট এলে আবার জিজ্ঞেস করুন। ততক্ষণ «আলু চাষের পরামর্শ» পাতা নেট ছাড়াও খোলে।'
+// One for each crop, all from the regression set (src/lib/assistant/evalSet.ts), so each has a good answer.
+const EXAMPLES = [
+  'আজ আমার এলাকায় ধসার ঝুঁকি কেমন?',
+  'ধানের ব্লাস্ট রোগ দেখতে কেমন?',
+  'বেগুনের ডগা নেতিয়ে পড়ছে, ফলে ফুটো। কী করব?',
+  'ভুট্টায় ফেরোমন ফাঁদ কত দূরে দূরে দেব?',
+  'আমের পাতায় সাদা গুঁড়া, কী রোগ?',
+]
+const OFFLINE = 'নেট নেই। নেট এলে আবার পাঠান। নির্দেশিকা আর ফসল চাষের পরামর্শের পাতা নেট ছাড়াও খোলে।'
+const FAILED = 'উত্তর আনা গেল না। একটু পরে আবার পাঠান।'
 // Kept on this phone only, so earlier answers can be read again offline; nothing is kept on the server.
 const STORE = 'cg-ask'
 const KEPT_TURNS = 20
@@ -42,6 +51,9 @@ export default function AskChat() {
   // The question being answered, shown until the answer arrives.
   const [pending, setPending] = useState<string | null>(null)
   const busy = pending !== null
+  // Why the last question got no answer.
+  const [problem, setProblem] = useState<string | null>(null)
+  const [clearing, setClearing] = useState(false)
   // The question box; scrolled to after each turn, so the newest answer sits just above it.
   const box = useRef<HTMLFormElement>(null)
 
@@ -49,7 +61,7 @@ export default function AskChat() {
   // hand it to React as the cleanup, which then crashes the page on the next render.
   useEffect(() => {
     box.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [turns, pending])
+  }, [turns, pending, problem])
 
   // `crop` is the farmer's answer to «কোন ফসলের কথা বলছেন?»: the question they asked goes again with it, and
   // that exchange leaves the chat, so it never goes back to a model as history.
@@ -58,8 +70,15 @@ export default function AskChat() {
     if (!q || busy) return
     setPending(q)
     setInput('')
+    setProblem(null)
+    setClearing(false)
     const kept = turns.filter((t) => !t.a.askCrop)
-    let a: Answer
+    // Not kept as an answer, or it would go back to the model as part of the chat. The question returns to
+    // the box instead, to send again with one tap.
+    const fail = (why: string) => {
+      setProblem(why)
+      if (!crop) setInput((typed) => typed || q)
+    }
     try {
       const res = await fetch('/api/ask', {
         method: 'POST',
@@ -70,12 +89,15 @@ export default function AskChat() {
           history: kept.slice(-HISTORY_TURNS).map((t) => ({ q: t.q, a: t.a.answer })),
         }),
       })
-      a = await res.json()
-      if (typeof a.answer !== 'string') throw new Error('No answer')
-    } catch {
-      a = { answer: OFFLINE, sources: [], escalate: false, note: null }
+      const a: Answer = await res.json()
+      if (typeof a.answer !== 'string') throw new Error(`No answer: HTTP ${res.status}`)
+      // The daily limit, or the assistant is down: the server says which.
+      if (!res.ok) fail(a.answer)
+      else store(STORE, JSON.stringify([...kept, { q, a }].slice(-KEPT_TURNS)))
+    } catch (err) {
+      console.error('Question failed', err)
+      fail(navigator.onLine ? FAILED : OFFLINE)
     }
-    store(STORE, JSON.stringify([...kept, { q, a }].slice(-KEPT_TURNS)))
     setPending(null)
   }
 
@@ -85,7 +107,7 @@ export default function AskChat() {
         {turns.length === 0 && (
           <div className="stitch-lg flex flex-col gap-2.5 rounded-[20px] p-4">
             <p className="m-0 text-[1rem] leading-[1.45]">
-              আলুর রোগ, চাষ, ধানের ব্লাস্ট বা অ্যাপ নিয়ে প্রশ্ন লিখুন। অ্যাপের পরামর্শ থেকে উত্তর দেব, সাথে সূত্র।
+              {PHOTO_CROP_NAMES}: এই ফসলগুলোর রোগ, পোকা আর চাষ, বা অ্যাপ নিয়ে প্রশ্ন লিখুন। অ্যাপের পরামর্শ থেকে উত্তর দেব, সাথে সূত্র।
             </p>
             <div className="flex flex-wrap gap-1.5">
               {EXAMPLES.map((e) => (
@@ -105,7 +127,7 @@ export default function AskChat() {
               {t.a.askCrop && i === turns.length - 1 && (
                 <div className="flex flex-wrap gap-2">
                   {CROP_IDS.map((crop) => (
-                    <button key={crop} type="button" disabled={busy} onClick={() => send(t.q, crop)} className={`${primaryClass} min-h-11 px-5 disabled:opacity-50`}>
+                    <button key={crop} type="button" disabled={busy} onClick={() => send(t.q, crop)} className={`${primaryClass} min-h-11 px-5 text-base font-bold disabled:opacity-50`}>
                       {CROPS[crop].nameBn}
                     </button>
                   ))}
@@ -144,10 +166,34 @@ export default function AskChat() {
             </p>
           </>
         )}
-        {turns.length > 0 && !pending && (
-          <button type="button" onClick={() => store(STORE, null)} className="self-center border-0 bg-transparent text-base font-semibold text-muted">
+        {problem && (
+          <p role="alert" className="m-0 rounded-[14px] bg-amber-soft px-3.5 py-2.5 text-[0.9375rem] leading-[1.45] font-semibold text-[#6B4A00]">
+            {problem}
+          </p>
+        )}
+        {turns.length > 0 && !pending && !clearing && (
+          <button type="button" onClick={() => setClearing(true)} className="min-h-11 self-center border-0 bg-transparent px-2 text-base font-semibold text-muted">
             আলাপ মুছে ফেলুন
           </button>
+        )}
+        {/* Asks once, in place: the answers are kept nowhere else. */}
+        {turns.length > 0 && !pending && clearing && (
+          <div role="group" aria-label="আলাপ মুছবেন?" className="flex flex-wrap items-center justify-center gap-2">
+            <span className="text-base font-semibold">সব প্রশ্ন আর উত্তর মুছবেন?</span>
+            <button
+              type="button"
+              onClick={() => {
+                store(STORE, null)
+                setClearing(false)
+              }}
+              className="min-h-11 rounded-full border-0 bg-danger px-4 text-base font-bold text-white"
+            >
+              হ্যাঁ, মুছুন
+            </button>
+            <button type="button" autoFocus onClick={() => setClearing(false)} className="min-h-11 rounded-full border-2 border-ink bg-transparent px-4 text-base font-bold text-ink">
+              থাক
+            </button>
+          </div>
         )}
       </div>
 
@@ -171,7 +217,7 @@ export default function AskChat() {
           maxLength={MAX_QUESTION}
           rows={2}
           placeholder="প্রশ্ন লিখুন…"
-          className="min-h-14 flex-1 resize-none rounded-[14px] border-2 border-line bg-paper px-3 py-2 text-[1.0625rem] leading-[1.35] text-ink focus:border-teal focus:outline-none"
+          className="min-h-14 flex-1 resize-none rounded-[14px] border-2 border-field bg-paper px-3 py-2 text-[1.0625rem] leading-[1.35] text-ink focus:border-teal focus:outline-none"
         />
         <VoiceInput value={input} onChange={setInput} disabled={busy} />
         <button type="submit" disabled={busy || !input.trim()} aria-label="পাঠান" className={`${primaryClass} size-14 shrink-0 disabled:opacity-50`}>

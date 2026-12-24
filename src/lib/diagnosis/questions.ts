@@ -16,7 +16,7 @@ export type AnswerArtKind =
 export type Question = {
   id: string
   text: string
-  // What the answer is about, for "আপনার উত্তর: …".
+  // What the answer is about, for "আপনার উত্তর: …" (answerLine).
   subject: string
   art: { yes: AnswerArtKind; no: AnswerArtKind }
   rulesOut: { yes: string[]; no: string[] }
@@ -343,7 +343,8 @@ export function questionCount(candidates: string[], answers: AnswerRecord[], cro
 
 const ANSWER_TAIL: Record<Answer, string> = { yes: 'আছে', no: 'নেই', unsure: 'আছে কি না জানা নেই' }
 
-export function answerLine({ question, answer }: AnswerRecord, crop: CropId): string | null {
+// `reader`: the farmer reads "আপনার উত্তর", and the officer they send it to "কৃষকের উত্তর".
+export function answerLine({ question, answer }: AnswerRecord, crop: CropId, reader: 'farmer' | 'officer' = 'farmer'): string | null {
   const q = QUESTIONS[crop].find((q) => q.id === question)
-  return q ? `আপনার উত্তর: ${q.subject} ${ANSWER_TAIL[answer]}` : null
+  return q ? `${reader === 'farmer' ? 'আপনার' : 'কৃষকের'} উত্তর: ${q.subject} ${ANSWER_TAIL[answer]}` : null
 }

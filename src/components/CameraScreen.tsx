@@ -6,6 +6,7 @@ import CameraControls from '@/components/CameraControls'
 import { CameraIcon, CheckIcon, ClockIcon, OfflineIcon, RestartIcon, WarnIcon } from '@/components/icons'
 import { ViewfinderBackdrop, ViewfinderOutline } from '@/components/illustrations'
 import ListenButton from '@/components/ListenButton'
+import { Sheet } from '@/components/Modal'
 import TopBar from '@/components/TopBar'
 import { toBnDigits } from '@/lib/bn'
 import { clearCaptures, saveCapture, saveDiagnosis } from '@/lib/captureStore'
@@ -196,7 +197,6 @@ export default function CameraScreen() {
     sampleId.current = undefined
     setStep(1)
     setPending(null)
-    clearCaptures().catch(() => {})
   }
 
   // Showcase mode is decided on the server; the page itself stays static so it works offline.
@@ -211,11 +211,6 @@ export default function CameraScreen() {
     return () => {
       cancelled = true
     }
-  }, [])
-
-  // Each visit starts a fresh pair of photos.
-  useEffect(() => {
-    clearCaptures().catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -299,6 +294,9 @@ export default function CameraScreen() {
     const slot = step === 1 ? 'top' : 'under'
     photos.current[slot] = capture
     try {
+      // The last pair and its result go only now, not on opening the camera: Back from a result comes
+      // here, and that result must still be there.
+      if (step === 1) await clearCaptures()
       await saveCapture(slot, capture)
     } catch (err) {
       console.error('Could not save the photo', err)
@@ -365,7 +363,9 @@ export default function CameraScreen() {
       photos.current = { top: capture, under: capture }
       sampleId.current = sample.id
       setPicked(crop)
-      await Promise.all([saveCapture('top', capture), saveCapture('under', capture)]).catch((err) => console.error('Could not save the sample', err))
+      await clearCaptures()
+        .then(() => Promise.all([saveCapture('top', capture), saveCapture('under', capture)]))
+        .catch((err) => console.error('Could not save the sample', err))
       await analyse()
     } catch (err) {
       console.error('Could not load the sample', err)
@@ -379,6 +379,7 @@ export default function CameraScreen() {
   }
 
   const live = status === 'live'
+  const blocked = status === 'denied' || status === 'unsupported'
   const samples = showcase ? samplesFor(crop) : []
   const { title: stepTitle, sub, counter } = PHOTO_SPECS[crop].photos[step === 1 ? 'top' : 'under']
   const hint = live && report ? topHint(report) : null
@@ -387,34 +388,36 @@ export default function CameraScreen() {
   const speech = `${title}। ${hint ? stepTitle + '। ' : ''}${sub}। ছবি ${toBnDigits(step)} এর ২।`
 
   return (
-    <div className="flex flex-1 flex-col bg-night text-cream">
+    <div className="flex flex-1 flex-col bg-night text-cream [--focus-ring:var(--color-sun)]">
       <TopBar
         back="/"
         title="পাতার ছবি"
         height={72}
         dark
-        right={<ListenButton variant="glass" label="নির্দেশনা পড়ে শোনান" text={speech} requireVoice />}
+        right={<ListenButton variant="glass" label="নির্দেশনা পড়ে শোনান" text={speech} />}
       />
 
-      <div className="relative mx-3 min-h-[260px] flex-1 overflow-hidden rounded-3xl bg-[#1F2A17]">
+      <div className="relative mx-3 flex min-h-[260px] flex-1 flex-col overflow-hidden rounded-3xl bg-[#1F2A17]">
         <video ref={videoRef} autoPlay playsInline muted className="absolute inset-0 size-full object-cover" />
         {!live && <ViewfinderBackdrop />}
         <ViewfinderOutline className="absolute top-[92px] left-1/2 h-[calc(100%-160px)] w-auto -translate-x-1/2" />
 
-        <div
-          className="absolute top-3.5 right-3.5 left-3.5 flex items-center gap-2.5 rounded-2xl bg-sun px-3.5 py-3 text-ink"
-          aria-live="polite"
-        >
-          <HintGlyph size={30} weight={2.2} />
-          <div className="flex flex-col leading-[1.3]">
-            <span className="font-display text-lg font-extrabold">{title}</span>
-            <span className="text-sm font-medium">{hint ? stepTitle : sub}</span>
+        {!blocked && (
+          <div
+            className="absolute top-3.5 right-3.5 left-3.5 flex items-center gap-2.5 rounded-2xl bg-sun px-3.5 py-3 text-ink"
+            aria-live="polite"
+          >
+            <HintGlyph size={30} weight={2.2} />
+            <div className="flex flex-col leading-[1.3]">
+              <span className="font-display text-lg font-extrabold">{title}</span>
+              <span className="text-sm">{hint ? stepTitle : sub}</span>
+            </div>
           </div>
-        </div>
+        )}
 
-        {(status === 'denied' || status === 'unsupported') && (
-          <div className="absolute inset-x-6 top-1/2 flex -translate-y-1/2 flex-col items-center gap-3 rounded-2xl bg-[rgba(23,18,14,0.88)] p-5 text-center">
-            <CameraIcon size={36} />
+        {/* Takes the banner's place, so it says which photo to take. In the flow: the box grows to fit it. */}
+        {blocked && (
+          <div className="relative flex flex-1 flex-col items-center justify-center gap-3 bg-[rgba(23,18,14,0.88)] p-5 text-center">
             <p className="m-0 font-display text-xl font-extrabold">
               {status === 'denied' ? 'ক্যামেরার অনুমতি দিন' : 'লাইভ ক্যামেরা চালু হচ্ছে না'}
             </p>
@@ -427,16 +430,19 @@ export default function CameraScreen() {
               <button
                 type="button"
                 onClick={retry}
-                className="flex h-12 items-center gap-2 rounded-full border-0 bg-sun px-5 text-base font-bold text-ink"
+                className="flex min-h-12 items-center gap-2 rounded-full border-0 bg-sun px-5 text-base font-bold text-ink"
               >
                 <RestartIcon size={20} />
                 আবার চেষ্টা করুন
               </button>
             )}
+            <p className="m-0 text-base leading-[1.35] font-bold text-sun" aria-live="polite">
+              {stepTitle}
+            </p>
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="flex h-12 items-center gap-2 rounded-full border-2 border-cream/60 bg-transparent px-5 text-base font-bold text-cream"
+              className="flex min-h-12 items-center gap-2 rounded-full border-2 border-cream/60 bg-transparent px-5 text-base font-bold text-cream"
             >
               <CameraIcon size={20} />
               ছবি তুলুন
@@ -505,72 +511,68 @@ export default function CameraScreen() {
             )}
           </div>
         )}
-
-        {samplesOpen && (
-          <div className="absolute inset-0 flex items-end bg-black/55 p-3.5">
-            <div role="dialog" aria-modal="true" aria-labelledby="samples-title" className="flex w-full flex-col gap-3 rounded-2xl bg-cream p-4 text-ink">
-              <span id="samples-title" className="font-display text-lg leading-[1.3] font-extrabold">
-                {SAMPLE_BUTTON}
-              </span>
-              <div className="grid grid-cols-3 gap-2">
-                {samples.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => trySample(s)}
-                    className="flex flex-col items-center gap-1 rounded-xl border-2 border-line bg-paper p-1.5 text-sm leading-[1.25] font-semibold text-ink"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- a fixed local sample, decoded by the model as is */}
-                    <img src={s.src} alt="" className="aspect-square w-full rounded-lg object-cover" />
-                    <span>{s.truthBn}</span>
-                    <span lang="en" className="text-muted">
-                      {s.truthEn}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <button type="button" autoFocus onClick={() => setSamplesOpen(false)} className="h-11 rounded-full border-2 border-ink bg-transparent text-base font-bold text-ink">
-                বন্ধ করুন
-              </button>
-            </div>
-          </div>
-        )}
-
-        {pending && (
-          <div className="absolute inset-0 flex items-end bg-black/55 p-3.5">
-            <div
-              role="alertdialog"
-              aria-modal="true"
-              aria-labelledby="confirm-title"
-              className="flex w-full flex-col gap-3 rounded-2xl bg-cream p-4 text-ink"
-            >
-              <div className="flex items-center gap-2.5">
-                <WarnIcon size={28} weight={2.2} />
-                <span id="confirm-title" className="font-display text-lg leading-[1.3] font-extrabold">
-                  {confirmText(pending.quality)}
-                </span>
-              </div>
-              <div className="flex gap-2.5">
-                <button
-                  type="button"
-                  autoFocus
-                  onClick={() => setPending(null)}
-                  className="h-12 flex-1 rounded-full border-0 bg-sun text-base font-bold text-ink"
-                >
-                  আবার তুলুন
-                </button>
-                <button
-                  type="button"
-                  onClick={() => keep(pending)}
-                  className="h-12 flex-1 rounded-full border-2 border-ink bg-transparent text-base font-bold text-ink"
-                >
-                  তবুও রাখুন
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
+
+      {samplesOpen && (
+        <Sheet labelledBy="samples-title" onClose={() => setSamplesOpen(false)}>
+          <h2 id="samples-title" className="m-0 font-display text-lg leading-[1.3] font-extrabold">
+            {SAMPLE_BUTTON}
+          </h2>
+          <div className="grid grid-cols-3 gap-2">
+            {samples.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => trySample(s)}
+                className="flex flex-col items-center gap-1 rounded-xl border-2 border-line bg-paper p-1.5 text-sm leading-[1.25] font-semibold text-ink"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- a fixed local sample, decoded by the model as is */}
+                <img src={s.src} alt="" className="aspect-square w-full rounded-lg object-cover" />
+                <span>{s.truthBn}</span>
+                <span lang="en" className="text-muted">
+                  {s.truthEn}
+                </span>
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            data-autofocus
+            onClick={() => setSamplesOpen(false)}
+            className="min-h-11 rounded-full border-2 border-ink bg-transparent text-base font-bold text-ink"
+          >
+            বন্ধ করুন
+          </button>
+        </Sheet>
+      )}
+
+      {pending && (
+        <Sheet role="alertdialog" labelledBy="confirm-title" onClose={() => setPending(null)}>
+          <div className="flex items-center gap-2.5">
+            <WarnIcon size={28} weight={2.2} className="shrink-0" />
+            <h2 id="confirm-title" className="m-0 font-display text-lg leading-[1.3] font-extrabold">
+              {confirmText(pending.quality)}
+            </h2>
+          </div>
+          <div className="flex gap-2.5">
+            <button
+              type="button"
+              data-autofocus
+              onClick={() => setPending(null)}
+              className="min-h-12 flex-1 rounded-full border-0 bg-sun text-base font-bold text-ink"
+            >
+              আবার তুলুন
+            </button>
+            <button
+              type="button"
+              onClick={() => keep(pending)}
+              className="min-h-12 flex-1 rounded-full border-2 border-ink bg-transparent text-base font-bold text-ink"
+            >
+              তবুও রাখুন
+            </button>
+          </div>
+        </Sheet>
+      )}
 
       <div className="flex shrink-0 flex-col justify-center gap-3 px-6 pt-3 pb-2.5">
         <CropSwitch crop={crop} onPick={pickCrop} disabled={busy || analysis === 'running'} />
@@ -593,7 +595,7 @@ export default function CameraScreen() {
             type="button"
             onClick={() => setSamplesOpen(true)}
             disabled={busy || analysis === 'running'}
-            className="h-11 self-center rounded-full border-2 border-sun bg-transparent px-4 text-[0.9375rem] font-bold text-sun disabled:opacity-50"
+            className="min-h-11 self-center rounded-full border-2 border-sun bg-transparent px-4 py-1 text-[0.9375rem] leading-[1.3] font-bold text-sun disabled:opacity-50"
           >
             {SAMPLE_BUTTON}
           </button>

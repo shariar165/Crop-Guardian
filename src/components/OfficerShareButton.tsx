@@ -44,14 +44,17 @@ export default function OfficerShareButton({
   return (
     <div className="flex flex-col gap-1">
       <button type="button" onClick={send} disabled={state === 'busy'} aria-busy={state === 'busy'} className={className}>
-        {sent ? (
-          <>
-            <CheckIcon size={24} weight={2.6} />
-            পাঠানো হয়েছে · আবার পাঠান
-          </>
-        ) : (
-          children
-        )}
+        {/* Swapped as one element, not as loose text: see the note in ListenButton. */}
+        <span key={sent ? 'sent' : 'send'} className="contents">
+          {sent ? (
+            <>
+              <CheckIcon size={24} weight={2.6} />
+              পাঠানো হয়েছে · আবার পাঠান
+            </>
+          ) : (
+            children
+          )}
+        </span>
       </button>
       {sent && (
         <p role="status" className="m-0 text-center text-sm leading-[1.4] font-semibold text-muted">

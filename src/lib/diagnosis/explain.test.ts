@@ -6,7 +6,7 @@ import type { DiagnosisRecord } from '@/lib/captureStore'
 import type { CombinedResult } from '@/lib/diagnosis/combine'
 import { allSteps, CLASS_CONTENT, sourceOf, stepsFor } from '@/lib/diagnosis/content'
 import { classesOf, PHOTO_SPECS } from '@/lib/diagnosis/crops'
-import { CONFIDENCE_WORD, knownList, photoLine, riskLine } from '@/lib/diagnosis/explain'
+import { CONFIDENCE_WORD, knownList, photoLine, resultWord, riskLine } from '@/lib/diagnosis/explain'
 import { finalOf } from '@/lib/diagnosis/flow'
 import { QUESTIONS } from '@/lib/diagnosis/questions'
 import { configOf, fixtureDiagnosis, realConfig } from '@/lib/diagnosis/__fixtures__'
@@ -20,6 +20,16 @@ const sureOf = (crop: DiagnosisRecord['crop'], id: string, answers: DiagnosisRec
   crop,
   result: { decision: 'confident', candidates: [id] } as CombinedResult,
   answers,
+})
+
+describe('resultWord', () => {
+  it('names a final answer, and never a disease the farmer has yet to confirm', () => {
+    assert.equal(resultWord(sureOf('potato', 'healthy')), 'সুস্থ')
+    assert.equal(resultWord(sureOf('potato', 'late_blight')), CONFIDENCE_WORD.uncertain)
+    assert.equal(resultWord(sureOf('potato', 'late_blight', [{ question: 'spores', answer: 'yes' }])), 'নাবি ধসা')
+    assert.equal(resultWord(fixtureDiagnosis('uncertain', realConfig)), CONFIDENCE_WORD.uncertain)
+    assert.equal(resultWord(fixtureDiagnosis('unknown', realConfig)), CONFIDENCE_WORD.unknown)
+  })
 })
 
 describe('class content', () => {

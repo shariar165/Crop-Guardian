@@ -104,9 +104,13 @@ export default function SmsOffer({
           এখন না
         </button>
       </div>
-      {!signedIn && <span className="text-sm leading-[1.4] text-muted">মোবাইল নম্বর দিয়ে ঢুকতে হবে। SMS-এ একটা কোড যাবে।</span>}
+      {!signedIn && (
+        <span className="text-sm leading-[1.4] text-muted">
+          মোবাইল নম্বর দিয়ে ঢুকতে হবে। <span className="whitespace-nowrap">SMS-এ</span> একটা কোড যাবে।
+        </span>
+      )}
       {state === 'error' && (
-        <p role="alert" className="m-0 text-[0.9375rem] font-semibold text-danger">
+        <p role="alert" className="m-0 text-[0.9375rem] font-semibold text-danger-deep">
           {error}
         </p>
       )}

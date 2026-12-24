@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import BottomNav from '@/components/BottomNav'
+import { outlineClass } from '@/components/Buttons'
 import GuideIcon from '@/components/GuideIcon'
 import InstallButton from '@/components/InstallButton'
 import { DayGlyph } from '@/components/illustrations'
@@ -7,6 +8,8 @@ import ListenButton from '@/components/ListenButton'
 import OpenOnHash from '@/components/OpenOnHash'
 import TopBar from '@/components/TopBar'
 import { toBnDigits } from '@/lib/bn'
+import { GUIDE_CROPS } from '@/lib/cropGuides'
+import { CROPS } from '@/lib/crops'
 import { DAY_STATE } from '@/lib/data'
 import { GUIDE, GUIDE_SUMMARY, RISK_MEANING, speechOf } from '@/lib/guide'
 
@@ -24,7 +27,7 @@ export default function GuidePage() {
         <h2 id="summary-title" className="m-0 font-display text-xl font-extrabold">
           এক নজরে
         </h2>
-        <ol className="m-0 flex flex-col gap-1.5 pl-5 text-base leading-[1.45]">
+        <ol className="m-0 flex list-[bengali] flex-col gap-1.5 pl-6 text-base leading-[1.45]">
           {GUIDE_SUMMARY.map((line) => (
             <li key={line}>{line}</li>
           ))}
@@ -87,6 +90,17 @@ export default function GuidePage() {
                     </Link>
                   )}
                 </div>
+                {s.id === 'crops' && (
+                  <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                    {GUIDE_CROPS.map((crop) => (
+                      <li key={crop}>
+                        <Link href={`/${crop}`} className={`${outlineClass} min-h-11 px-4 text-base font-bold`}>
+                          {CROPS[crop].nameBn}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </details>
           </li>

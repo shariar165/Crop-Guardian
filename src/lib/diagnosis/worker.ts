@@ -64,7 +64,10 @@ async function fetchAll(urls: string[]): Promise<ArrayBuffer[]> {
         report()
       }
       const blob = new Blob(chunks as BlobPart[])
-      await cache?.put(urls[i], new Response(blob, { headers: { 'content-type': res.headers.get('content-type') ?? '' } }))
+      // A full phone can't keep the file for next time, but it can still use it now.
+      await cache
+        ?.put(urls[i], new Response(blob, { headers: { 'content-type': res.headers.get('content-type') ?? '' } }))
+        .catch((err) => console.error('Could not keep the model for offline use', err))
       return blob.arrayBuffer()
     }),
   )

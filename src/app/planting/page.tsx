@@ -6,12 +6,17 @@ import SmsOffer from '@/components/SmsOffer'
 import TopBar from '@/components/TopBar'
 import UnionPicker from '@/components/UnionPicker'
 import { viewerAlerts } from '@/lib/alertDb'
+import { CROP_IDS, CROPS } from '@/lib/crops'
 import { getPlace } from '@/lib/place'
 
 export const metadata = { title: 'আমার জমি — সবুজবিধি' }
 
-const SPEECH =
-  'প্রথমে আপনার এলাকা বেছে নিন: আমার অবস্থান বোতাম চাপুন, অথবা জেলা, তারপর উপজেলা, তারপর ইউনিয়নের নাম চাপুন। তারপর ফসল বেছে নিন, আলু না ধান। ধান হলে বোরো না আমন, সেটাও বেছে নিন। তারপর কবে লাগিয়েছেন: আজ, কয়েক সপ্তাহ আগে, এক মাস আগে, বা অন্য তারিখ চাপুন, তারপর তারিখ রাখুন চাপুন। আলু আর ধান, দুই জমিই রাখা যায়।'
+const SPEECH = [
+  'প্রথমে আপনার এলাকা বেছে নিন: আমার অবস্থান বোতাম চাপুন, অথবা জেলা, তারপর উপজেলা, তারপর ইউনিয়নের নাম চাপুন।',
+  `তারপর ফসল বেছে নিন: ${CROP_IDS.map((c) => CROPS[c].nameBn).join(', ')}। ধান হলে বোরো না আমন, সেটাও বেছে নিন।`,
+  'তারপর কবে লাগিয়েছেন: আজ, কয়েক সপ্তাহ আগে, এক মাস আগে, বা অন্য তারিখ চাপুন, তারপর তারিখ রাখুন চাপুন।',
+  'আমের তারিখ লাগে না, শুধু জমি যোগ করুন চাপুন। একাধিক ফসলের জমি রাখা যায়।',
+].join(' ')
 
 const BACK: Record<string, string> = { ledger: '/ledger', intro: '/', guide: '/guide', account: '/account', settings: '/settings' }
 
