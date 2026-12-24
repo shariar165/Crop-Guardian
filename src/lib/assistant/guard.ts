@@ -149,13 +149,14 @@ const ONCE_CONFIRMED = 'নিশ্চিত হলে তবেই'
 
 const bn = (pattern: string) => new RegExp(pattern.normalize('NFC'))
 
+const PLANT = '(?:(?<!আ)গাছ|পাতা|ডাল|(?:আক্রান্ত|ক্ষতিগ্রস্ত|শুকনো|শুকানো|মরা)\\s+অংশ)'
 // Pulling up, cutting off, burning or burying. A photo, the harvest and a drain are lifted or cut too.
 const DESTROY = '(?:পুঁতে|পুড়িয়ে|উপড়|ছেঁটে|(?<!(?:ছবি|আলু|ফল|ফসল|ধান|বেগুন|ভুট্টা|মোচা|আম|মাটি|আইল|নালা)\\s)(?:কেটে|(?:তুলে|ছিঁড়ে)\\s+(?:ফেল|নষ্ট|ধ্বংস|দূরে|সরি)))'
 // Not an order: what an insect or a disease does to a leaf, cutting to look inside, or "don't".
 const NOT_AN_ORDER = '(?!\\S*\\s+(?:দেখ|খায়|দেয়|ফেলে(?!\\s+দি))|\\S*(?:\\s+[^\\s,;]+){0,2}?\\s*(?:বেন|হবে|উচিত|ঠিক|দরকার|প্রয়োজন)\\s+(?:না(?![\\u0980-\\u09ff])|নয়|নেই))'
 const DESTROYING = bn(DESTROY + NOT_AN_ORDER)
-const DESTROYS = bn(`(?:(?<!আ)গাছ|পাতা|ডাল).*${DESTROY}${NOT_AN_ORDER}`)
-const REMOVES = bn('(?:(?<!আ)গাছ|পাতা|ডাল)(?:টি|টা|গুলো|গুলি)?\\s+(?:(?:দ্রুত|দূরে|(?:জমি|ক্ষেত|খেত|মাঠ)\\s+থেকে)\\s+)*(?:সরিয়ে\\s+(?:ফেলুন|দিন|নিন)|(?:নষ্ট|ধ্বংস)\\s+করুন)')
+const DESTROYS = bn(`${PLANT}.*${DESTROY}${NOT_AN_ORDER}`)
+const REMOVES = bn(`${PLANT}(?:টি|টা|গুলো|গুলি)?\\s+(?:(?:দ্রুত|দূরে|(?:জমি|ক্ষেত|খেত|মাঠ)\\s+থেকে)\\s+)*(?:সরিয়ে\\s+(?:ফেলুন|দিন|নিন)|(?:নষ্ট|ধ্বংস)\\s+করুন)`)
 const NOT_THE_CROP = bn('তোলার পর|পুরোনো|অবশিষ্ট|স্তূপ|ডিম|পোকা হাতে')
 const SAYS_CONFIRM = bn('নিশ্চিত (?:হলে|হয়ে|হওয়ার পর|করলে|করে|করার পর)')
 const ASKS_TO_CONFIRM = bn('নিশ্চিত (?:হয়ে নিন|হোন|হন|করুন)')
@@ -169,22 +170,27 @@ export const destroysPlants = (sentence: string): boolean => {
 // An answer that speaks of confirming also offers the camera and the officer, who can.
 export const needsConfirming = (text: string): boolean => /নিশ্চিত (?:হ|কর)/.test(text)
 
-// "পুঁতে ফেলুন এবং ছত্রাকনাশক স্প্রে করুন": each order becomes a sentence of its own, or the condition
-// on the first would be read as a condition on the spray.
+// "রোগ ছড়ায়, তাই গাছ পুঁতে ফেলুন এবং ছত্রাকনাশক স্প্রে করুন": what is so and each order become sentences
+// of their own, or the condition on one order would be read as a condition on the spray. What follows
+// "যদি" or "যে গাছে" is part of its order.
 const ORDER = '(?:(?:ফেল|কর|দেখ|তুল|রাখ)ুন|(?:ে|নাশক|ওষুধ|সেচ|পানি|সার)\\s+দিন|নিন|সরান|কমান)'
 const AND = '(?:এবং|আর|ও|তারপর|এরপর)'
-const NEXT_ORDER = bn(`(?<=${ORDER})(?:\\s*[,;]\\s*(?:${AND}\\s+)?|\\s+${AND}\\s+)(?!যেন|যাতে|কারণ)(?=.*${ORDER})`)
+const NEXT_ORDER = `(?<=${ORDER})(?:\\s*[,;]\\s*(?:${AND}\\s+)?|\\s+${AND}\\s+)(?!যেন|যাতে|কারণ)(?=.*${ORDER})`
+const IS_SO = '(?:চ্ছে|েছে|আছে|হয়|যায়|দেয়|থাকে|বাড়ে|পড়ে|পারে|ছড়ায়|শুকায়|দেখায়|খায়|লক্ষণ)'
+const SO = '(?:তাই|সেজন্য|এজন্য|সুতরাং|কাজেই)'
+const THEN_ORDER = `(?:(?<=${IS_SO})(?<!(?:যদি|যখন|যেসব|যেখানে|যে\\s).*)\\s*,\\s*(?:${SO}\\s+)?|,?\\s+${SO}\\s+)(?=.*${DESTROY})`
+const PARTS = bn(`${NEXT_ORDER}|${THEN_ORDER}`)
 
 // "দাগ দেখলেই গাছ তুলে ফেলুন": the sign is worth keeping, but it leads to confirming, not to the step.
 const SIGN_VERB = '(?<![\\u0980-\\u09ff])(?:(?:দেখ|গে|দি|থাক|পে|হ|পড়|ধর|লাগ|মিল|বাড়|ছড়া|শুকা)লে|তাহলে|তবে)|(?:দেখা|দেওয়া|পাওয়া|হওয়া|যাওয়া|ধরা)(?:\\s?মাত্র|র\\s+(?:সাথে সাথে|সঙ্গে সঙ্গে))'
 const ON_A_SIGN = bn(`^(.*(?:(?:${SIGN_VERB})ই?,?|যদি\\s[^,]+,))\\s+(.*${DESTROY}.*)$`)
-const JOINING_WORD = bn('^(?:তারপর|এরপর|এবং|আর|তাহলে|তবে|তখনই?)[,\\s]+')
+const JOINING_WORD = bn(`^(?:${SO}|তারপর|এরপর|এবং|আর|তাহলে|তবে|তখনই?)[,\\s]+`)
 
 // One sentence that destroys plants, as the result screen would have it: confirm first, and the step
 // only then. `asked` when the answer has already told the farmer to confirm.
 function onceConfirmed(sentence: string, asked: boolean): string[] {
   const out: string[] = []
-  for (const part of sentence.normalize('NFC').split(NEXT_ORDER)) {
+  for (const part of sentence.normalize('NFC').split(PARTS)) {
     const order = /[।.!?]$/.test(part) ? part : `${part}।`
     if (!DESTROYING.test(plainOf(order)) && !REMOVES.test(plainOf(order))) {
       out.push(order)
