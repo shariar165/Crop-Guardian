@@ -3,9 +3,11 @@ import { z } from 'zod'
 import { placeOf, unionById } from '@/lib/areas'
 import { KB, questionScope } from '@/lib/assistant/kb'
 import { searchKb } from '@/lib/assistant/retrieve'
+import { clientIp, underDailyLimit } from '@/lib/assistant/server'
 import { type CropId, ruleOf, WEATHER_CROPS } from '@/lib/crops'
 import { daysBetween, isIsoDate, todayIn } from '@/lib/dates'
 import { db } from '@/lib/db'
+import { PHOTO_CROPS } from '@/lib/diagnosis/crops'
 import { diagnosisClasses, findUnions } from '@/lib/mcpTools'
 import { riskAt } from '@/lib/riskAt'
 import { fetchHourlyPast, MAX_PAST_DAYS } from '@/lib/weather'
@@ -13,6 +15,7 @@ import { fetchHourlyPast, MAX_PAST_DAYS } from '@/lib/weather'
 // সবুজবিধি as an MCP server (Streamable HTTP), so an agriculture officer's AI assistant or
 // another agent can use the same risk engine, area index and advice as the app. Read-only.
 // With MCP_SECRET set, every call needs "Authorization: Bearer <MCP_SECRET>".
+const secret = process.env.MCP_SECRET
 
 // What each crop's weather rule forecasts, for the tools' description.
 const CROP_RULE_EN: Partial<Record<CropId, string>> = { potato: 'late blight (Hutton criteria)', paddy: 'rice blast (draft rule)' }
@@ -84,12 +87,14 @@ const handler = createMcpHandler(
       'search_guide',
       {
         title: "Search the app's advice",
-        description: "Search সবুজবিধি's Bengali advice (potato growing, late blight, storage, paddy blast, using the app). Returns the matching passages with their sources. Never contains doses.",
+        description: `Search সবুজবিধি's Bengali advice (${PHOTO_CROPS.join(', ')}: growing, diseases and pests; storing potatoes; using the app). Returns the matching passages with their sources. Never contains doses.`,
         inputSchema: z.object({ query: z.string().min(1).describe('A Bengali question or phrase') }),
         annotations: { readOnlyHint: true },
       },
       async ({ query }) => {
         try {
+          // Each search spends the free embedding quota that farmers' questions need.
+          if (!secret && !(await underDailyLimit(await clientIp(), null))) return fail('The daily limit is reached. Try again tomorrow.')
           const pool = db()
           const chunks = await searchKb((sql, params) => pool.query(sql, params), query, [], questionScope(query))
           return json(chunks.map(({ id, title, source, href, text }) => ({ id, title, source, href, text })))
@@ -103,7 +108,7 @@ const handler = createMcpHandler(
       'diagnosis_classes',
       {
         title: 'What the photo diagnosis can name',
-        description: "The potato and paddy leaf diseases the app's on-device models recognise (paddy is experimental), how a farmer can see each, and the app's steps.",
+        description: `The diseases and pests the app's on-device models recognise in ${PHOTO_CROPS.join(', ')} photos (all experimental), how a farmer can see each, and the app's steps.`,
         inputSchema: z.object({}),
         annotations: { readOnlyHint: true },
       },
@@ -122,7 +127,6 @@ const handler = createMcpHandler(
   { serverInfo: { name: 'crop-guardian', version: '1.0.0' } },
 )
 
-const secret = process.env.MCP_SECRET
 const authed = withMcpAuth(handler, (_req, token) => (secret && token === secret ? { token, clientId: 'crop-guardian', scopes: [] } : undefined), {
   required: Boolean(secret),
 })

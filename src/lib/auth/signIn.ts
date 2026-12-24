@@ -3,6 +3,9 @@
 export const DEFAULT_NEXT = '/account'
 export const OTP_LENGTH = 6
 export const RESEND_SECONDS = 60
+// Codes one number can be sent in a day (src/lib/auth/auth.ts), and the error past that.
+export const CODES_PER_DAY = 10
+export const TOO_MANY_CODES = 'TOO_MANY_CODES'
 
 // Only a path on this site, so a link can't send a farmer elsewhere after signing in.
 export function safeNext(value: unknown): string {
@@ -17,6 +20,7 @@ export const SIGN_IN_ERROR = {
   expired: 'কোডের সময় শেষ। নতুন কোড নিন।',
   tooMany: 'অনেকবার ভুল হয়েছে। নতুন কোড নিন।',
   slowDown: 'একটু পরে আবার চেষ্টা করুন।',
+  dayLimit: 'এই নম্বরে আজ আর কোড পাঠানো যাবে না। কাল আবার চেষ্টা করুন।',
   offline: 'নেট নেই। নেট ফিরলে আবার চেষ্টা করুন।',
   failed: 'কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।',
 } as const
@@ -27,6 +31,7 @@ export type SignInError = keyof typeof SIGN_IN_ERROR
 // never reached the server.
 export function signInError(error: { code?: string; status?: number } | null): SignInError {
   if (!error) return 'offline'
+  if (error.code === TOO_MANY_CODES) return 'dayLimit'
   if (error.status === 429) return 'slowDown'
   switch (error.code) {
     case 'INVALID_PHONE_NUMBER':

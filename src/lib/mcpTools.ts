@@ -24,7 +24,7 @@ export function findUnions(query: string): { id: string; name: string; nameEn: s
   return [...exact, ...partial].slice(0, MAX_MATCHES).map((u) => ({ id: u.id, name: fullName(u), nameEn: u.nameEn }))
 }
 
-// What the on-device models can say about a potato or paddy leaf, with the app's advice for each.
+// What the on-device models can say about a photo of each crop, with the app's advice for each.
 // The labels in PHOTO_SPECS are tested against each crop's model config.
 export function diagnosisClasses() {
   return {
